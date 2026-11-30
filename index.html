@@ -431,6 +431,17 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 /* 고정 중에는 표지 자리의 썸네일을 감춘다 — 영상 테두리 1px 틈으로 밝은 그림이 새어 나오지 않게 */
 body.yt-fs-pinning .fs-art.is-video{border-color:transparent;box-shadow:none}
 body.yt-fs-pinning .fs-art.is-video #fs-art-img{opacity:0}
+/* 2차 방법 — 위 고정으로도 #fs 뒤로 가려지는 기기(iOS 합성 레이어가 계속 붙잡는 경우) (11/30)
+   영상을 위로 올리는 대신 방 화면 전체를 #fs(90) 위(91)로 올리고, 그 안에서는 영상만 남긴다.
+   올린 방 화면이 전체 화면을 덮지 않게 배경은 투명 · 나머지 내용은 visibility:hidden */
+body.yt-fs-pinning.yt-fs-pin-raise #screen-room{
+  position:fixed;top:0;right:0;bottom:0;left:0;
+  z-index:91;background:transparent !important;pointer-events:none;
+  overflow:hidden !important;-webkit-overflow-scrolling:auto !important;
+}
+body.yt-fs-pinning.yt-fs-pin-raise #screen-room .room-shell{visibility:hidden}
+body.yt-fs-pinning.yt-fs-pin-raise #screen-room #yt-stage,
+body.yt-fs-pinning.yt-fs-pin-raise #screen-room #yt-stage *{visibility:visible !important}
 /* backdrop-filter 는 position:fixed 의 기준 상자를 만들어 좌표를 틀어놓는다
    → 고정하는 동안만 카드에서 끈다 (카드는 전체 화면에 가려 보이지 않는다) */
 .yt-card.yt-pinning{backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -442,9 +453,16 @@ body.yt-fs-pinning .fs-art.is-video #fs-art-img{opacity:0}
      (전체 화면이 방 화면을 덮고 있어서 바뀌는 순간도 보이지 않는다)
      + .screen.in 의 animation-fill-mode(both)도 transform 을 계속 붙잡아 같은 문제를 만든다
    · animation·transform·filter·backdrop-filter·will-change·contain 은 모두 fixed 의 기준 상자나
-     stacking context 를 새로 만들어 좌표를 틀거나 다시 가두므로 함께 끈다 */
+     stacking context 를 새로 만들어 좌표를 틀거나 다시 가두므로 함께 끈다
+   · iOS Safari 는 -webkit-overflow-scrolling:touch 로 만든 '합성 스크롤 레이어' 안의 fixed 자손을
+     그 레이어(스크롤 컨텐츠)에 붙여 그린다 → z-index:92 가 방 화면 레이어 안에 갇혀 #fs(90) 뒤로 사라지고,
+     스크롤 컨테이너의 clip 에도 잘린다 (WebKit bug 160953 · 80003, iOS 에서만 재현).
+     방 화면(.screen)은 세로 스크롤 + -webkit-overflow-scrolling:touch 라서 정확히 이 경우다
+     → 고정하는 동안만 스크롤을 꺼서 합성 레이어를 없앤다 (스크롤 위치는 PIN.scroll 로 되돌린다) */
 body.yt-fs-pinning #screen-room{
   position:absolute;
+  overflow:hidden !important;
+  -webkit-overflow-scrolling:auto !important;
   animation:none !important;
   transform:none !important;
   filter:none !important;
@@ -471,6 +489,7 @@ body.yt-fs-pinning #yt-card.is-collapsed .yt-body{
   max-height:none !important;
   height:auto !important;
   overflow:visible !important;
+  -webkit-overflow-scrolling:auto !important;
   opacity:1 !important;
   pointer-events:auto !important;
   /* opacity 전환 중(0→1)에는 잠시 stacking context 가 생겨 영상이 또 갇힌다 → 고정 중엔 전환을 끊는다 */
@@ -613,6 +632,8 @@ body.yt-fs-pinning #yt-card.is-collapsed .yt-body{
    · 평소엔 은은하게(opacity .62), 손을 올리거나 포커스가 가면 또렷하게
    · 검색 칸·후보는 같은 구석에서 위로 펼쳐진다 (absolute 라 가사 공간을 밀지 않는다) */
 .fs-view{position:relative}
+/* 가사 뷰는 오른쪽 아래 구석 알약(⚙ 가사 박자)이 앉을 자리를 비워 둔다 — 마지막 줄이 알약 밑으로 들어가지 않게 (11/30) */
+#fs-view-lyrics{padding-bottom:48px}
 .fs-lyr-tools{
   position:absolute;right:10px;bottom:10px;z-index:4;
   display:flex;flex-direction:column;align-items:flex-end;gap:6px;
@@ -1427,6 +1448,10 @@ html.tv-lite .sheet-backdrop{backdrop-filter:none;-webkit-backdrop-filter:none;b
   .fs-lyr{border-radius:12px}
   .fs-lyr .lyr-lines{padding:30% 6px 30%}
   .fs-lyr .lyr-line{--lyr-sz-fs:15px;line-height:1.45;padding:3px 0}
+  /* 눕힌 화면은 높이가 짧아 가사 마지막 줄이 구석 알약(⚙ 가사 박자) 밑으로 들어간다
+     → 알약이 앉을 만큼 아래에 자리를 비워 둔다 (11/30 실기기 제보) */
+  #fs-view-lyrics{padding-bottom:38px}
+  .fs-lyr-tools{right:8px;bottom:3px}
   .fs-lyr-state{font-size:9.5px}
   .fs-lyr-tools{gap:5px}
   .fs-find{height:23px;padding:0 9px;font-size:9.5px;border-radius:8px}
@@ -6193,6 +6218,8 @@ function fsOpen(){
     var p = document.documentElement.requestFullscreen();
     if (p && p.catch) p.catch(function(){});
   } } catch (e) {}
+  /* 전체 화면을 열 때마다 영상 자리를 새로 시도한다 (지난번 못 띄웠던 기기도 이번엔 다를 수 있다) */
+  try { PIN.gaveUp = false; } catch (eG) {}
   moveLyrToFs(true);
   fsLyrSearch(false);              // 열 때마다 가사부터 바로 보이게 (검색 패널은 접어 둔다)
   fsSetView('lyrics');             // 기본 뷰 = 실시간 가사
@@ -6410,10 +6437,15 @@ function fsTitleMarqueeSync(force){
      → 부모는 그대로 두고 position:fixed 좌표만 .fs-art 에 맞춘다
    · #fs(90) 위 · 시트(95) 아래 = 92 → 설정/공유/박자 시트가 열리면 뒤로 가려진다
    ========================================================= */
-var PIN = { on: false, raf: 0, scroll: null };
+var PIN = { on: false, raf: 0, scroll: null, qa: 0, qn: 0, gaveUp: false, gw: 0, gh: 0, raise: false };
 
 function ytPinWanted(){
   var fs = $('fs');
+  /* 이 기기에서 영상을 띄울 수 없다고 판명났으면(11/30) 화면 크기가 바뀔 때만 다시 시도한다 */
+  if (PIN.gaveUp) {
+    if (PIN.gw === window.innerWidth && PIN.gh === window.innerHeight) return false;
+    PIN.gaveUp = false;
+  }
   return !!(FS.open && isYouTube() && fs && fs.classList && fs.classList.contains('show'));
 }
 
@@ -6430,6 +6462,9 @@ function ytPinCard(stage){
 function ytPinOff(){
   var stage = $('yt-stage');
   PIN.on = false;
+  PIN.raise = false;
+  try { if (document.body && document.body.classList) document.body.classList.remove('yt-fs-pin-raise'); } catch (eR) {}
+  if (PIN.qa) { try { clearTimeout(PIN.qa); } catch (eQ) {} PIN.qa = 0; }
   /* 방 화면을 원래의 fixed 로 되돌리고, 바뀌는 사이에 흘렀을 수 있는 스크롤 위치도 돌려 놓는다 */
   try { if (document.body && document.body.classList) document.body.classList.remove('yt-fs-pinning'); } catch (e0) {}
   var room = $('screen-room');
@@ -6487,7 +6522,69 @@ function ytPinSync(force){
   var card = ytPinCard(stage);
   if (card && card.classList) card.classList.add('yt-pinning');
   PIN.on = true;
+  /* 정말로 표지 자리 위에 그려졌는지 한 프레임 뒤에 확인한다 (11/30) */
+  ytPinVerifySoon();
   return true;
+}
+
+/* =========================================================
+   고정된 영상이 실제로 보이는지 스스로 확인한다 (11/30 · 아이폰 제보)
+   ---------------------------------------------------------
+   iOS Safari 는 합성 스크롤 레이어(-webkit-overflow-scrolling:touch) 안의 fixed 자손을
+   그 레이어에 붙여 그려 z-index 를 무시하고 #fs 뒤로 가두기도 한다.
+   그런 기기에서는 영상 대신 '검은 네모 + ♪' 만 남으므로,
+   표지 한가운데를 elementFromPoint 로 찍어 무엇이 덮고 있는지 확인한다.
+     · ok      = #yt-stage 가 덮고 있다 (영상 보임)
+     · covered = 전체 화면(#fs) 안의 다른 것이 덮고 있다 (영상 안 보임)
+     · unknown = 아직 잴 수 없거나 판단 보류 (건드리지 않는다)
+   ========================================================= */
+function ytPinCheck(){
+  var stage = $('yt-stage'), art = $('fs-art'), fs = $('fs');
+  if (!stage || !art) return 'unknown';
+  var r = art.getBoundingClientRect ? art.getBoundingClientRect() : null;
+  if (!r || !(r.width > 4) || !(r.height > 4)) return 'unknown';
+  var hit = null;
+  try { hit = document.elementFromPoint(Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)); } catch (e) { return 'unknown'; }
+  if (!hit) return 'unknown';
+  var el = hit;
+  while (el && el !== document.body && el !== document.documentElement) {
+    if (el === stage) return 'ok';
+    if (el === art || el === fs) return 'covered';
+    el = el.parentNode;
+  }
+  return 'unknown';
+}
+
+/* 늦게 그려지는 경우가 있어 몇 번 더 본다 · 계속 가려져 있으면 표지를 되살린다 */
+function ytPinVerifySoon(){
+  if (PIN.qa) { try { clearTimeout(PIN.qa); } catch (e) {} PIN.qa = 0; }
+  PIN.qn = 0;
+  var tick = function(){
+    PIN.qa = 0;
+    if (!PIN.on) return;
+    var st = ytPinCheck();
+    if (st === 'ok' || st === 'unknown') return;
+    if (PIN.qn < 2) { PIN.qn++; PIN.qa = setTimeout(tick, 90); return; }
+    /* 1차(방 화면을 absolute 로 풀기)로 안 되면 → 2차: 방 화면 전체를 #fs 위로 올린다 */
+    if (!PIN.raise) { ytPinRaise(); PIN.qn = 0; PIN.qa = setTimeout(tick, 140); return; }
+    ytPinGiveUp();
+  };
+  PIN.qa = setTimeout(tick, 80);
+}
+
+/* 2차 방법 — 방 화면을 #fs(90) 위(91)로 올리고 그 안에서는 영상만 보이게 (CSS 규칙 참고) */
+function ytPinRaise(){
+  PIN.raise = true;
+  try { if (document.body && document.body.classList) document.body.classList.add('yt-fs-pin-raise'); } catch (eR) {}
+}
+
+/* 영상을 못 띄우는 기기 — 고정을 풀고 표지(썸네일)를 되살려 '검은 네모'가 남지 않게 한다 */
+function ytPinGiveUp(){
+  PIN.gaveUp = true;
+  PIN.gw = window.innerWidth;
+  PIN.gh = window.innerHeight;
+  ytPinOff();
+  try { if (window.console && console.debug) console.debug('[sync] yt pin not visible on this device — keep thumbnail'); } catch (e) {}
 }
 
 /* 레이아웃이 바뀌는 순간(열기·닫기·뷰 전환·회전·리사이즈) 한 번에 맞춘다 */
