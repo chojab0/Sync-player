@@ -48,10 +48,16 @@
 html,body{height:100%;margin:0}
 /* 세로 화면·노치 영역까지 흰 여백 없이 검정으로 채운다 */
 html{background:#000;height:-webkit-fill-available;height:100vh;height:100dvh}
+/* 아이폰 사파리 아래 빈칸 (11/30 제보)
+   · 사파리 하단 툴바가 접혔다 펴질 때 100vh/100dvh 는 화면보다 짧게 잡힐 때가 있다
+   · 그러면 화면 맨 아래에 배경도 없는 순검은 띠가 남는다
+   · 100lvh(가장 큰 뷰포트)를 마지막에 두어 html·body 배경이 홈 인디케이터 뒤까지 늘 이어진다 */
+html{min-height:100lvh}
 body{
   min-height:100vh;
   min-height:-webkit-fill-available;
   min-height:100dvh;
+  min-height:100lvh;          /* 사파리 툴바 뒤까지 배경을 채운다 */
   background-color:#000;
   background-image:radial-gradient(130% 80% at 50% -20%, #1c1c1e 0%, #0a0a0b 48%, #000 100%);
   background-repeat:no-repeat;
@@ -73,7 +79,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .screen{
   /* inset 단축 속성을 모르는 구형 스마트 TV(구형 Chromium/WebKit)에서도 화면을 꽉 채우도록 네 방향을 따로 쓴다 */
   position:fixed;top:0;right:0;bottom:0;left:0;width:100%;max-width:100%;display:none;flex-direction:column;
-  height:100%;
+  /* height:100% 는 사파리의 짧은 뷰포트를 그대로 받아 아래에 빈칸을 남겼다 (11/30)
+     → top/bottom 0 으로 고정 뷰포트를 따라가고, 가장 큰 뷰포트(lvh) 이상은 늘 채운다 */
+  height:auto;min-height:100vh;min-height:100dvh;min-height:100lvh;
   padding:calc(env(safe-area-inset-top,0px) + 14px) 22px calc(env(safe-area-inset-bottom,0px) + 24px);
   overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;
 }
@@ -502,6 +510,7 @@ body.yt-fs-pinning #yt-card.is-collapsed .yt-body{
 }
 .yt-cover.hide{display:none}
 .yt-cover span{font-size:26px;line-height:1;opacity:.9}
+.yt-cover .yt-cover-ico{opacity:.9}
 .yt-bar{display:flex;align-items:center;gap:10px;margin-top:14px}
 .yt-info{flex:1;min-width:0}
 .yt-info strong{display:block;font-size:13.5px;font-weight:650;letter-spacing:-.012em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -622,9 +631,10 @@ body.yt-fs-pinning #yt-card.is-collapsed .yt-body{
 .fs-lyr-state{margin:0;font-size:10.5px;color:var(--dim2);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:0}
 .fs-lyr-state:empty{display:none}
 .fs-lyr{flex:1;min-height:0;border-radius:16px;overflow:hidden;position:relative;
-  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 16%,#000 84%,transparent 100%);
-  mask-image:linear-gradient(180deg,transparent 0,#000 16%,#000 84%,transparent 100%)}
-.fs-lyr .lyr-lines{padding:38% 4px 38%;height:100%;max-height:none}
+  /* 위아래 페더를 짧게 — 활성 줄이 가장자리에서 흐려지거나 잘려 보이지 않게 (11/30) */
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 11%,#000 89%,transparent 100%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 11%,#000 89%,transparent 100%)}
+.fs-lyr .lyr-lines{padding:38% 4px 38%;padding-right:calc(4px + 6%);height:100%;max-height:none}
 .fs-lyr .lyr-line{--lyr-sz:calc(var(--lyr-sz-fs,17px) * var(--lyr-scale-fs,1));font-size:var(--lyr-sz);line-height:1.5;padding:6px 0}
 .fs-lyr .lyr-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;padding:0 18px}
 .fs-lyr .lyr-empty[hidden]{display:none}
@@ -777,9 +787,48 @@ input[type=range]:disabled::-webkit-slider-thumb{background:#8e8e93;box-shadow:n
 .play-btn.playing svg{margin-left:0}
 .play-btn.guest-dim{background:rgba(255,255,255,.1);box-shadow:none;color:#9a9aa0}
 .play-btn.guest-dim svg{fill:#9a9aa0}
-.under{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+.under{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
 .under span{font-size:11px;color:var(--dim2);font-variant-numeric:tabular-nums}
 .under .ghost-btn{padding:6px 10px;font-size:11px}
+/* 메인 재생 줄 — 이전 곡 · 5초 뒤 · 재생 · 5초 앞 · 다음 곡 (11/30 요청) */
+.transport .tbtn{
+  flex:0 0 46px;width:46px;height:46px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;color:#f5f5f7;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);
+  transition:transform .14s ease,background .14s ease,opacity .14s ease;
+}
+.transport .tbtn svg{width:19px;height:19px;fill:currentColor;stroke:none}
+.transport .tbtn svg text{font-family:inherit}
+.transport .tbtn:active{transform:scale(.94);background:rgba(255,255,255,.14)}
+.transport .tbtn[disabled],.transport .tbtn.is-off{opacity:.36}
+.transport .play-btn{flex:0 0 72px;height:72px}
+/* 수동 보정(±ms) 패널 — 버튼을 눌렀을 때만 펼친다 */
+.nudge-panel{display:flex;align-items:center;gap:6px;margin-top:10px}
+.nudge-panel[hidden]{display:none}
+.nudge-panel .nudge{height:38px;border-radius:12px}
+.nudge-panel .ghost-btn{flex:0 0 auto;height:38px;padding:0 10px;font-size:10.5px;border-radius:12px}
+/* 재생 방식(반복·셔플·재생한 곡 빼기) — 방 화면·전체 화면 공통 (11/30) */
+.q-modes{display:flex;align-items:center;gap:5px;margin:2px 0 9px;flex-wrap:wrap}
+.q-mode{
+  display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 9px;border-radius:999px;
+  font-size:10.5px;font-weight:600;letter-spacing:-.01em;color:var(--dim);
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);
+  transition:background .14s ease,color .14s ease,transform .14s ease;
+}
+.q-mode:active{transform:scale(.96)}
+.q-ic{width:12.5px;height:12.5px;flex:0 0 auto}
+.q-mode .q-one{display:none;font-size:9px;font-weight:800;line-height:1;margin-left:-3px;margin-right:-1px;color:inherit}
+.q-mode[data-state="2"] .q-one{display:inline}
+.q-mode.on{color:var(--mint);background:rgba(var(--mint-rgb),.16);border-color:rgba(var(--mint-rgb),.34)}
+.q-mode.on .q-ic{stroke:var(--mint)}
+.q-mode[disabled]{opacity:.42}
+.fs-qmodes{display:flex;align-items:center;gap:5px;flex:0 0 auto;padding:1px 0 4px;flex-wrap:wrap}
+.fs-qmodes .q-mode{height:28px;font-size:11px;padding:0 10px}
+.fs-qmodes .q-ic{width:13.5px;height:13.5px}
+/* 상단·하단 바 아이콘 — 이모지 대신 선 아이콘 (currentColor) */
+.icon-btn svg{width:19px;height:19px}
+.set-btn svg{width:15px;height:15px}
+.fs-find svg{display:block}
 
 .event-line{
   margin-top:auto;padding:10px 4px 0;text-align:center;font-size:12px;color:var(--dim);
@@ -815,8 +864,8 @@ input[type=range]:disabled::-webkit-slider-thumb{background:#8e8e93;box-shadow:n
   position:relative;margin-top:11px;height:154px;border-radius:16px;overflow:hidden;
   background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));
   border:1px solid rgba(255,255,255,.07);
-  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 22%,#000 78%,transparent 100%);
-  mask-image:linear-gradient(180deg,transparent 0,#000 22%,#000 78%,transparent 100%);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 86%,transparent 100%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 86%,transparent 100%);
 }
 .lyr-body.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 18px;-webkit-mask-image:none;mask-image:none}
 .lyr-lines{
@@ -826,8 +875,17 @@ input[type=range]:disabled::-webkit-slider-thumb{background:#8e8e93;box-shadow:n
   /* isolation — mask + overflow 스크롤 안에서 줄마다 합성 레이어가 갈라지며
      뒤쪽 오로라(보라/핑크)가 1px 세로선으로 비치던 iOS Safari 아티팩트를 막는다 (11/29) */
   isolation:isolate;
-  list-style:none;margin:0;padding:62px 18px;max-height:100%;overflow-y:auto;
+  list-style:none;margin:0;padding:62px 18px;max-height:100%;
+  /* 가사는 위아래로만 움직인다 (11/30 아이폰 제보 "가사가 위아래로만 이동되게")
+     · 활성 줄(.cur)이 scale(1.06) 로 커지면 스크롤 상자의 가로 넘침이 생겨
+       overflow-y:auto 옆의 가로 스크롤까지 열리고, 손가락으로 밀면 줄 왼쪽 첫 글자가 잘린 채 굳었다
+     · overflow-x:clip 은 가로 스크롤 상자 자체를 만들지 않는다(hidden 보다 확실 · 못 쓰는 브라우저는 hidden 으로 폴백)
+     · touch-action:pan-y 로 터치 드래그의 가로 성분을 브라우저가 무시한다 */
+  overflow-x:hidden;overflow-x:clip;overflow-y:auto;
+  touch-action:pan-y;overscroll-behavior-x:contain;overscroll-behavior-y:contain;
   scrollbar-width:none;-webkit-overflow-scrolling:touch;
+  /* 활성 줄이 6% 커진 만큼 오른쪽에 자리를 비워 둔다 — 확대된 줄 끝이 잘리지 않게 (11/30) */
+  padding-right:calc(18px + 6%);
   /* scroll-behavior:smooth 는 CSS 에서 끈다 — JS 가 한 번만 scrollTo(smooth) 하고 쿨다운을 건다 */
 }
 .lyr-lines::-webkit-scrollbar{display:none}
@@ -853,6 +911,21 @@ input[type=range]:disabled::-webkit-slider-thumb{background:#8e8e93;box-shadow:n
 .lyr-line.is-bg.cur{font-weight:calc(var(--lyr-wght) + 40);transform:scale(1.02);text-shadow:0 0 18px rgba(255,255,255,.22)}
 .lyr-line.is-bg.on{opacity:1}
 .lyr-line.is-bg.past{opacity:.34}
+/* 백보컬 줄은 나오는 순간에만 펼쳐 보이고, 지나가면 다시 접혀 자리를 차지하지 않는다 (11/30 요청)
+   · 감상 화면(방 가사 박스 · 전체화면 가사)에서만 — 싱크 찍기·가사 편집 중에는 아래 body.tap-open 규칙으로 항상 보인다 */
+#lyr-lines .lyr-line.is-bg{
+  max-height:0;min-height:0;padding-top:0;padding-bottom:0;opacity:0;overflow:hidden;
+  transition:max-height .32s cubic-bezier(.22,1,.36,1),opacity .26s ease,padding-top .32s ease,padding-bottom .32s ease;
+}
+#lyr-lines .lyr-line.is-bg.on,
+#lyr-lines .lyr-line.is-bg.cur{
+  max-height:7em;padding-top:5px;padding-bottom:5px;opacity:.92;
+}
+#lyr-lines .lyr-line.is-bg.cur{opacity:1}
+body.tap-open #lyr-lines .lyr-line.is-bg{
+  max-height:7em;padding-top:5px;padding-bottom:5px;opacity:.72;
+}
+body.tap-open #lyr-lines .lyr-line.is-bg.on{opacity:1}
 /* 단어별 싱크 — 현재 줄의 단어가 왼쪽에서 오른쪽으로 차오른다 (Apple Music Sing)
    · background-clip:text + 투명 글자 조합은 iOS Safari 에서 뒤쪽 앨범아트 블러 색(핑크)이
      글자 안으로 비쳐 나오는 렌더링 버그가 있었다. 색·밝기·그림자만으로 밝힌다 (11/29) */
@@ -1210,14 +1283,56 @@ html.tv-lite .lyr-inter i{animation:none;opacity:.6}
 }
 .tap-big:active{transform:scale(.975);box-shadow:0 4px 14px rgba(34,211,138,.34)}
 .tap-big.done{background:rgba(255,255,255,.1);color:var(--dim2);box-shadow:none}
-.tap-acts{display:flex;gap:6px;margin-top:10px}
+.tap-acts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 .tap-btn{
-  flex:1;height:40px;border-radius:12px;font-size:12.5px;font-weight:600;letter-spacing:-.01em;
+  flex:1 1 calc(33.333% - 6px);min-width:0;height:40px;border-radius:12px;font-size:12.5px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;
   background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09);color:#e5e5ea;
 }
+.tap-btn#tap-tune{flex:1 1 calc(50% - 6px)}
 .tap-btn:active{background:rgba(255,255,255,.14)}
 .tap-bot{padding:12px 16px 14px}
 .tap-submit-row{display:flex;gap:8px}
+/* 제출 정보 — 곡 제목·가수는 지금 곡에서 미리 채운다 (11/30) */
+.tap-meta-row{display:flex;gap:8px;margin-bottom:8px}
+.tap-meta-row .tap-nick{height:38px;font-size:12.5px}
+.tap-anon{
+  width:100%;height:38px;margin-top:8px;border-radius:12px;font-size:12px;font-weight:600;letter-spacing:-.01em;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);color:var(--dim);
+}
+.tap-anon:active{background:rgba(255,255,255,.13)}
+/* 싱크 다듬기 (11/30) */
+.tap-tune{
+  margin-top:10px;padding:10px 11px 11px;border-radius:14px;
+  background:rgba(var(--mint-rgb),.07);border:1px solid rgba(var(--mint-rgb),.22);
+}
+.tap-tune[hidden]{display:none}
+.tap-tune-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.tap-tune-head strong{font-size:12px;font-weight:700;letter-spacing:-.01em;color:var(--mint)}
+.tap-tune-head span{font-size:10.5px;color:var(--dim2);font-variant-numeric:tabular-nums}
+.tap-tune-hint{margin:4px 0 8px;font-size:10.5px;line-height:1.45;color:var(--dim2);letter-spacing:-.01em;word-break:keep-all}
+.tap-tune-row{display:flex;gap:6px}
+.tt-btn{
+  flex:1;height:34px;border-radius:10px;font-size:12px;font-weight:700;letter-spacing:-.01em;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);color:#f5f5f7;
+  font-variant-numeric:tabular-nums;
+}
+.tt-btn:active{background:rgba(255,255,255,.18)}
+.tap-tune-row2{display:flex;gap:6px;margin-top:6px}
+.tt-ghost{
+  flex:1;height:28px;border-radius:9px;font-size:10.5px;font-weight:600;letter-spacing:-.01em;
+  background:transparent;border:1px solid rgba(255,255,255,.1);color:var(--dim);
+}
+.tt-ghost:active{background:rgba(255,255,255,.1)}
+.tap-btn.on{background:rgba(var(--mint-rgb),.18);border-color:rgba(var(--mint-rgb),.35);color:var(--mint)}
+.tap-btn svg{vertical-align:-2px;margin-right:3px}
+/* 다듬는 동안 가사 줄 선택 */
+.tap-line-row.sel{background:rgba(var(--mint-rgb),.14);border-color:rgba(var(--mint-rgb),.36)}
+.tap-line-row .tap-sel-box{
+  flex:0 0 auto;width:14px;height:14px;border-radius:5px;border:1.5px solid rgba(255,255,255,.25);
+  display:inline-flex;align-items:center;justify-content:center;margin-right:2px;
+}
+.tap-line-row.sel .tap-sel-box{background:var(--mint);border-color:var(--mint)}
+.tap-line-row.sel .tap-sel-box::after{content:'';width:6px;height:3px;border-left:1.6px solid #05221a;border-bottom:1.6px solid #05221a;transform:rotate(-45deg) translateY(-1px)}
 .tap-nick{
   flex:1;min-width:0;height:42px;padding:0 12px;border-radius:12px;background:rgba(0,0,0,.35);
   border:1px solid rgba(255,255,255,.1);color:#f5f5f7;font-family:inherit;font-size:13px;letter-spacing:-.01em;
@@ -1405,7 +1520,7 @@ html.tv-lite .sheet-backdrop{backdrop-filter:none;-webkit-backdrop-filter:none;b
   .fs-tabs{justify-content:flex-start}
   .fs-tabs button{flex:0 0 auto;min-width:78px;max-width:none;height:36px;padding:0 18px}
   .fs-lyr .lyr-line{--lyr-sz-fs:22px;padding:8px 0}
-  .fs-lyr .lyr-lines{padding:36% 8px 36%}
+  .fs-lyr .lyr-lines{padding:36% 8px 36%;padding-right:calc(8px + 6%)}
   .fs-find{height:30px;font-size:11px}
 }
 /* =========================================================
@@ -1428,10 +1543,20 @@ html.tv-lite .sheet-backdrop{backdrop-filter:none;-webkit-backdrop-filter:none;b
   .fs-art{width:96px;height:96px;width:clamp(60px,32vh,148px);max-width:none;height:clamp(60px,32vh,148px);aspect-ratio:auto;border-radius:12px}
   /* 눕힌 화면 — 영상은 높이로만 키우고 제목은 옆에 둔다 (가사 자리를 지킨다) */
   .fs-art-wrap.is-video{flex-direction:row;align-items:center;gap:10px}
-  .fs-art.is-video{width:auto;max-width:100%;height:clamp(52px,22vh,120px);max-height:none;aspect-ratio:16/9;border-radius:10px}
+  .fs-art.is-video{width:auto;max-width:100%;height:clamp(50px,20vh,104px);max-height:none;aspect-ratio:16/9;border-radius:10px}
   .fs-art-fallback{font-size:22px}
   .fs-info strong{font-size:14.5px}
   .fs-info small{margin-top:1px;font-size:10.5px}
+  /* 영상 모드에서는 왼쪽 칸을 조금 넓히고 제목을 두 줄까지 보여 준다 (11/30 아이폰 제보)
+     · 예전에는 제목 자리가 160px 남짓이라 긴 곡명이 오른쪽에서 뚝 잘렸다
+     · 흐르는(마퀴) 대신 두 줄 줄임표를 쓴다 — 좁은 창에서는 흐르는 글자가 더 답답했다 */
+  #fs.has-video .fs-left{flex:0 0 46%;max-width:420px}
+  #fs.has-video .fs-info strong{
+    font-size:13.5px;line-height:1.3;white-space:normal;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:clip;
+  }
+  #fs.has-video .fs-info .fs-title-in{display:inline;white-space:normal}
+  #fs.has-video .fs-info small{font-size:10px}
   .fs-controls{gap:5px}
   .fs-progress{gap:0}
   .fs-times{font-size:9.5px}
@@ -1446,7 +1571,7 @@ html.tv-lite .sheet-backdrop{backdrop-filter:none;-webkit-backdrop-filter:none;b
   .fs-tabs button{flex:0 0 auto;min-width:0;max-width:none;height:27px;padding:0 12px;font-size:10.5px;border-radius:9px}
   .fs-view{gap:6px}
   .fs-lyr{border-radius:12px}
-  .fs-lyr .lyr-lines{padding:30% 6px 30%}
+  .fs-lyr .lyr-lines{padding:30% 6px 30%;padding-right:calc(6px + 6%)}
   .fs-lyr .lyr-line{--lyr-sz-fs:15px;line-height:1.45;padding:3px 0}
   /* 눕힌 화면은 높이가 짧아 가사 마지막 줄이 구석 알약(⚙ 가사 박자) 밑으로 들어간다
      → 알약이 앉을 만큼 아래에 자리를 비워 둔다 (11/30 실기기 제보) */
@@ -2311,7 +2436,9 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
 <!-- ───────── join ───────── -->
 <section id="screen-join" class="screen">
   <header class="topbar">
-    <button class="icon-btn" id="join-back" aria-label="뒤로">←</button>
+    <button class="icon-btn" id="join-back" aria-label="뒤로">
+      <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5.5 8.5 12 15 18.5"/></svg>
+    </button>
     <span class="topbar-title">방 참여</span>
     <span style="width:42px"></span>
   </header>
@@ -2342,13 +2469,17 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
 <section id="screen-room" class="screen">
   <div class="room-shell">
   <header class="topbar">
-    <button class="icon-btn" id="room-leave" aria-label="나가기">←</button>
+    <button class="icon-btn" id="room-leave" aria-label="나가기">
+      <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5.5 8.5 12 15 18.5"/></svg>
+    </button>
     <div class="room-head">
       <div class="room-code"><span>코드</span><b id="room-code-label">0000</b></div>
     </div>
     <div class="top-right">
       <button class="ghost-btn top-share" id="btn-share" type="button">공유</button>
-      <button class="icon-btn set-btn" id="btn-settings" type="button" aria-label="설정">⚙</button>
+      <button class="icon-btn set-btn" id="btn-settings" type="button" aria-label="설정" title="설정">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.1.4.4.75.8 1H21a2 2 0 1 1 0 4h-.09c-.4 0-.75.35-.85.75z"/></svg>
+      </button>
       <div class="status-pill conn" id="status-pill"><i></i><span>연결 중</span></div>
     </div>
   </header>
@@ -2415,7 +2546,7 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
     <div class="yt-stage" id="yt-stage">
       <div id="yt-player"></div>
       <div class="yt-cover" id="yt-cover">
-        <span>▶</span>
+        <svg class="yt-cover-ico" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M8 5.2v13.6c0 .8.9 1.3 1.6.9l10.3-6.8c.6-.4.6-1.4 0-1.8L9.6 4.3C8.9 3.9 8 4.4 8 5.2z" fill="currentColor"/></svg>
         <small id="yt-cover-text">호스트가 링크를 불러오면 여기에서 함께 재생돼요</small>
       </div>
     </div>
@@ -2434,20 +2565,35 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
     <div class="times"><span id="t-now">0:00</span><span id="t-total">0:00</span></div>
     <input type="range" id="seek" min="0" max="1000" step="1" value="0" aria-label="재생 위치">
     <div class="transport">
-      <button class="nudge" data-nudge="-50">−50<span>ms</span></button>
-      <button class="nudge" data-nudge="-10">−10<span>ms</span></button>
+      <button class="tbtn" id="btn-prev" type="button" aria-label="이전 곡" title="이전 곡">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5.6v12.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M18.4 6.5v11c0 .84-.93 1.35-1.63.9l-8.2-5.5a1.07 1.07 0 0 1 0-1.8l8.2-5.5c.7-.45 1.63.06 1.63.9z"/></svg>
+      </button>
+      <button class="tbtn skip" id="btn-back5" type="button" aria-label="5초 뒤로" title="5초 뒤로">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.9a6.6 6.6 0 1 0 6.57 5.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12.3 3.1 9.4 6l2.9 2.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><text x="12.2" y="16.7" text-anchor="middle" font-size="8.4" font-weight="700" fill="currentColor">5</text></svg>
+      </button>
       <button class="play-btn" id="btn-play" aria-label="재생">
         <svg id="ico-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6c0 .8.9 1.3 1.6.9l10.3-6.8c.6-.4.6-1.4 0-1.8L9.6 4.3C8.9 3.9 8 4.4 8 5.2z"/></svg>
         <svg id="ico-pause" viewBox="0 0 24 24" style="display:none"><path d="M7 4.5h3.6c.5 0 .9.4.9.9v13.2c0 .5-.4.9-.9.9H7c-.5 0-.9-.4-.9-.9V5.4c0-.5.4-.9.9-.9zm6.4 0H17c.5 0 .9.4.9.9v13.2c0 .5-.4.9-.9.9h-3.6c-.5 0-.9-.4-.9-.9V5.4c0-.5.4-.9.9-.9z"/></svg>
       </button>
-      <button class="nudge" data-nudge="10">+10<span>ms</span></button>
-      <button class="nudge" data-nudge="50">+50<span>ms</span></button>
+      <button class="tbtn skip" id="btn-fwd5" type="button" aria-label="5초 앞으로" title="5초 앞으로">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.9a6.6 6.6 0 1 1-6.57 5.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M11.7 3.1 14.6 6l-2.9 2.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><text x="11.8" y="16.7" text-anchor="middle" font-size="8.4" font-weight="700" fill="currentColor">5</text></svg>
+      </button>
+      <button class="tbtn" id="btn-next" type="button" aria-label="다음 곡" title="다음 곡">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5.6v12.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M5.6 6.5v11c0 .84.93 1.35 1.63.9l8.2-5.5a1.07 1.07 0 0 0 0-1.8l-8.2-5.5c-.7-.45-1.63.06-1.63.9z"/></svg>
+      </button>
     </div>
     <div class="under">
       <span id="nudge-label">수동 보정 0ms</span>
-      <span class="kbd-hint"><i class="kbd">Space</i> 재생 · <i class="kbd">←</i><i class="kbd">→</i> 5초</span>
-      <button class="ghost-btn" id="btn-nudge-reset">보정 초기화</button>
+      <button class="ghost-btn" id="btn-nudge-toggle" type="button" aria-expanded="false" aria-controls="nudge-panel">수동 보정</button>
       <button class="ghost-btn" id="btn-fs" type="button">전체 화면</button>
+    </div>
+    <!-- 수동 보정(±ms)은 평소 숨겨 두고 위 버튼을 눌렀을 때만 펼친다 (11/30 요청) -->
+    <div class="nudge-panel" id="nudge-panel" hidden>
+      <button class="nudge" data-nudge="-50" type="button">−50<span>ms</span></button>
+      <button class="nudge" data-nudge="-10" type="button">−10<span>ms</span></button>
+      <button class="nudge" data-nudge="10" type="button">+10<span>ms</span></button>
+      <button class="nudge" data-nudge="50" type="button">+50<span>ms</span></button>
+      <button class="ghost-btn" id="btn-nudge-reset" type="button">보정 초기화</button>
     </div>
   </div>
 
@@ -2460,6 +2606,23 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
       <span class="q-title">재생목록</span>
       <span class="q-count" id="q-count">0곡</span>
       <button class="ghost-btn" id="btn-q-clear" type="button" hidden>비우기</button>
+    </div>
+    <!-- 재생 방식 — 반복(끔·전체·한 곡) · 셔플 · 재생한 곡 빼기 (11/30)
+         · 호스트가 정하고 게스트 화면에도 같은 상태가 보인다 (게스트는 읽기 전용) -->
+    <div class="q-modes" id="q-modes" role="group" aria-label="재생 방식">
+      <button class="q-mode" id="q-mode-repeat" data-qmode="repeat" data-state="0" type="button" aria-pressed="false" aria-label="반복 재생" title="반복 재생">
+        <svg class="q-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.6l3.4 3.4L17 9.4"/><path d="M3.6 11.4V9.6a3.6 3.6 0 0 1 3.6-3.6h13.2"/><path d="M7 21.4 3.6 18 7 14.6"/><path d="M20.4 12.6v1.8a3.6 3.6 0 0 1-3.6 3.6H3.6"/></svg>
+        <b class="q-one" aria-hidden="true">1</b>
+        <span class="q-lbl">반복 끔</span>
+      </button>
+      <button class="q-mode" id="q-mode-shuffle" data-qmode="shuffle" type="button" aria-pressed="false" aria-label="셔플" title="셔플">
+        <svg class="q-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3.4h4.6v4.6"/><path d="M20.6 3.4 4 20"/><path d="M20.6 16v4.6H16"/><path d="M14.4 14.4 20.6 20.6"/><path d="M4 4l4.2 4.2"/></svg>
+        <span class="q-lbl">셔플</span>
+      </button>
+      <button class="q-mode" id="q-mode-autoout" data-qmode="autoout" type="button" aria-pressed="false" aria-label="재생한 곡은 목록에서 빼기" title="재생한 곡은 목록에서 빼기">
+        <svg class="q-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h12"/><path d="M4 12h8"/><path d="M4 17.5h6"/><path d="M15.6 17.5h5.2"/><path d="M18.2 12.6v3.4"/></svg>
+        <span class="q-lbl">재생한 곡 빼기</span>
+      </button>
     </div>
     <div class="q-reqs" id="q-reqs" hidden>
       <div class="q-reqs-head">
@@ -2483,7 +2646,7 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
       <span class="lyr-title">가사</span>
       <span class="lyr-badge" id="lyr-badge" hidden>커뮤니티 싱크</span>
       <span class="lyr-state" id="lyr-state">곡을 고르면 자동으로 찾아요</span>
-      <button class="ghost-btn" id="btn-lyr-beat" type="button">박자 찍기</button>
+      <button class="ghost-btn" id="btn-lyr-beat" type="button">싱크 찍기</button>
       <button class="ghost-btn" id="btn-lyr-tools" type="button">검색·불러오기</button>
     </div>
     <!-- 관리자 검수 미리보기 중 — 검수함으로 돌아가거나 바로 승인/반려 (11/29) -->
@@ -2494,8 +2657,8 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
       <button class="lyr-adm-btn no" id="lyr-adm-no" type="button">반려</button>
     </div>
     <div class="lyr-pvbar" id="lyr-pvbar" hidden>
-      <span class="lyr-pv-text">미리보기 중 · 이 박자 그대로 제출할 수 있어요</span>
-      <button class="lyr-pv-btn" id="lyr-pv-more" type="button">박자 찍기 이어서</button>
+      <span class="lyr-pv-text">미리보기 중 · 이 싱크 그대로 제출할 수 있어요</span>
+      <button class="lyr-pv-btn" id="lyr-pv-more" type="button">싱크 찍기 이어서</button>
       <button class="lyr-pv-btn solid" id="lyr-pv-submit" type="button">바로 제출하기</button>
     </div>
     <div class="lyr-body empty" id="lyr-body">
@@ -2553,7 +2716,9 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
   <div class="fs-bg" id="fs-bg"></div>
   <div class="fs-inner">
     <div class="fs-bar">
-      <button class="icon-btn" id="fs-close" type="button" aria-label="전체 화면 닫기">⌄</button>
+      <button class="icon-btn" id="fs-close" type="button" aria-label="전체 화면 닫기" title="닫기">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5 12 15.5 18 9.5"/></svg>
+      </button>
       <span class="fs-head">지금 재생</span>
       <span class="fs-mode" id="fs-mode">SYNC</span>
     </div>
@@ -2575,15 +2740,19 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
             <div class="fs-times"><span id="fs-now">0:00</span><span id="fs-total">0:00</span></div>
           </div>
           <div class="fs-transport">
-            <button class="fs-tbtn" id="fs-prev" type="button" aria-label="이전 곡">⏮</button>
+            <button class="fs-tbtn" id="fs-prev" type="button" aria-label="이전 곡" title="이전 곡">
+              <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M6 5.6v12.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M18.4 6.5v11c0 .84-.93 1.35-1.63.9l-8.2-5.5a1.07 1.07 0 0 1 0-1.8l8.2-5.5c.7-.45 1.63.06 1.63.9z"/></svg>
+            </button>
             <button class="fs-tbtn main" id="fs-play" type="button" aria-label="재생">
               <svg class="ico-play" viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M8 5.2v13.6c0 .8.9 1.3 1.6.9l10.3-6.8c.6-.4.6-1.4 0-1.8L9.6 4.3C8.9 3.9 8 4.4 8 5.2z"/></svg>
               <svg class="ico-pause" viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M7 4.5h3.6c.5 0 .9.4.9.9v13.2c0 .5-.4.9-.9.9H7c-.5 0-.9-.4-.9-.9V5.4c0-.5.4-.9.9-.9zm6.4 0H17c.5 0 .9.4.9.9v13.2c0 .5-.4.9-.9.9h-3.6c-.5 0-.9-.4-.9-.9V5.4c0-.5.4-.9.9-.9z"/></svg>
             </button>
-            <button class="fs-tbtn" id="fs-next" type="button" aria-label="다음 곡">⏭</button>
+            <button class="fs-tbtn" id="fs-next" type="button" aria-label="다음 곡" title="다음 곡">
+              <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M18 5.6v12.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M5.6 6.5v11c0 .84.93 1.35 1.63.9l8.2-5.5a1.07 1.07 0 0 0 0-1.8l-8.2-5.5c-.7-.45-1.63.06-1.63.9z"/></svg>
+            </button>
           </div>
           <div class="fs-vol">
-            <span aria-hidden="true">🔈</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z"/><path d="M15.6 9.2a4 4 0 0 1 0 5.6"/><path d="M18.2 6.6a7.6 7.6 0 0 1 0 10.8"/></svg>
             <input type="range" id="fs-vol" min="0" max="100" step="1" value="100" aria-label="볼륨">
           </div>
         </div>
@@ -2603,9 +2772,11 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
             </div>
             <div class="fs-lyr-tools">
               <div class="fs-corner" id="fs-corner">
-                <button class="fs-find icon" id="fs-settings" type="button" aria-label="설정 · 테마" title="설정 · 테마">⚙</button>
+                <button class="fs-find icon" id="fs-settings" type="button" aria-label="설정 · 테마" title="설정 · 테마">
+                  <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.1.4.4.75.8 1H21a2 2 0 1 1 0 4h-.09c-.4 0-.75.35-.85.75z"/></svg>
+                </button>
                 <button class="fs-find" id="fs-lyr-find" type="button" title="다른 가사 찾기">가사</button>
-                <button class="fs-find" id="fs-lyr-beat" type="button" title="박자 찍기">박자</button>
+                <button class="fs-find" id="fs-lyr-beat" type="button" title="싱크 찍기">싱크</button>
               </div>
               <div class="fs-search" id="fs-lyr-search" hidden>
                 <input id="fs-lyr-q" type="search" placeholder="곡명 또는 아티스트 - 곡명" autocomplete="off" enterkeyhint="search" aria-label="가사 검색어">
@@ -2618,6 +2789,21 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
             <div class="fs-link" id="fs-link"></div>
           </div>
           <div class="fs-view" id="fs-view-queue" hidden>
+            <div class="fs-qmodes" id="fs-qmodes" role="group" aria-label="재생 방식">
+              <button class="q-mode" id="fs-mode-repeat" data-qmode="repeat" data-state="0" type="button" aria-pressed="false" aria-label="반복 재생" title="반복 재생">
+                <svg class="q-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.6l3.4 3.4L17 9.4"/><path d="M3.6 11.4V9.6a3.6 3.6 0 0 1 3.6-3.6h13.2"/><path d="M7 21.4 3.6 18 7 14.6"/><path d="M20.4 12.6v1.8a3.6 3.6 0 0 1-3.6 3.6H3.6"/></svg>
+                <b class="q-one" aria-hidden="true">1</b>
+                <span class="q-lbl">반복 끔</span>
+              </button>
+              <button class="q-mode" id="fs-mode-shuffle" data-qmode="shuffle" type="button" aria-pressed="false" aria-label="셔플" title="셔플">
+                <svg class="q-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3.4h4.6v4.6"/><path d="M20.6 3.4 4 20"/><path d="M20.6 16v4.6H16"/><path d="M14.4 14.4 20.6 20.6"/><path d="M4 4l4.2 4.2"/></svg>
+                <span class="q-lbl">셔플</span>
+              </button>
+              <button class="q-mode" id="fs-mode-autoout" data-qmode="autoout" type="button" aria-pressed="false" aria-label="재생한 곡은 목록에서 빼기" title="재생한 곡은 목록에서 빼기">
+                <svg class="q-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h12"/><path d="M4 12h8"/><path d="M4 17.5h6"/><path d="M15.6 17.5h5.2"/><path d="M18.2 12.6v3.4"/></svg>
+                <span class="q-lbl">재생한 곡 빼기</span>
+              </button>
+            </div>
             <div class="fs-qlist" id="fs-queue"></div>
           </div>
         </div>
@@ -2684,11 +2870,11 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
   <div class="sheet tap-sheet" role="dialog" aria-modal="true" aria-labelledby="tap-title">
     <div class="sheet-group tap-top">
       <div class="tap-head">
-        <strong id="tap-title">박자 찍기</strong>
+        <strong id="tap-title">싱크 찍기</strong>
         <button class="tap-x" id="tap-close" type="button" aria-label="닫기">✕</button>
       </div>
-      <p class="tap-sub" id="tap-sub">가사 위를 왼쪽에서 오른쪽으로 밀면 지나간 글자에 박자가 찍혀요</p>
-      <p class="tap-note" id="tap-sync-note" hidden>이미 박자가 맞춰진 가사예요 · 더 세밀하게 맞추고 싶다면 그대로 진행해도 돼요</p>
+      <p class="tap-sub" id="tap-sub">가사 위를 왼쪽에서 오른쪽으로 밀면 지나간 글자에 싱크가 찍혀요</p>
+      <p class="tap-note" id="tap-sync-note" hidden>이미 싱크가 맞춰진 가사예요 · 더 세밀하게 맞추고 싶다면 그대로 진행해도 돼요</p>
       <div class="tap-modes">
         <button class="tap-mode on" id="tap-mode-line" data-mode="line" type="button">줄별</button>
         <button class="tap-mode" id="tap-mode-word" data-mode="word" type="button">단어별</button>
@@ -2716,7 +2902,7 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
     </div>
     <div class="sheet-group tap-mid">
       <p class="tap-ref" id="tap-ref" hidden></p>
-      <div class="tap-pad" id="tap-pad" role="application" aria-label="가사 위를 왼쪽에서 오른쪽으로 밀어 박자 찍기">
+      <div class="tap-pad" id="tap-pad" role="application" aria-label="가사 위를 왼쪽에서 오른쪽으로 밀어 싱크 찍기">
         <div class="tap-pad-guide" id="tap-pad-guide" aria-hidden="true">
           <svg class="tap-finger" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74c-3.6-.76-3.54-.75-3.67-.75-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/>
@@ -2725,22 +2911,49 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
         <div class="tap-pad-line" id="tap-pad-line"><span class="tap-pad-empty">가사를 준비해 주세요</span></div>
         <div class="tap-pad-hint" id="tap-pad-hint">가사를 <b>밀어서</b> 맞추기</div>
       </div>
-      <div class="tap-now" id="tap-now">찍은 박자 0 / 0</div>
+      <div class="tap-now" id="tap-now">찍은 싱크 0 / 0</div>
       <div class="tap-curline" id="tap-curline">가사를 준비해 주세요</div>
-      <button class="tap-big" id="tap-big" type="button" aria-label="박자 찍기">TAP</button>
+      <button class="tap-big" id="tap-big" type="button" aria-label="싱크 찍기">TAP</button>
       <div class="tap-acts">
         <button class="tap-btn" id="tap-undo" type="button">되돌리기</button>
         <button class="tap-btn" id="tap-gap" type="button">+ 간주</button>
         <button class="tap-btn" id="tap-reset" type="button">처음부터</button>
+        <button class="tap-btn" id="tap-tune" type="button" aria-expanded="false" aria-controls="tap-tune-panel"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17.5h7"/><path d="M15 17.5h5"/><circle cx="13" cy="17.5" r="2"/><path d="M4 6.5h4"/><path d="M12 6.5h8"/><circle cx="10" cy="6.5" r="2"/></svg> 싱크 다듬기</button>
         <button class="tap-btn" id="tap-preview" type="button">미리보기</button>
+      </div>
+      <!-- 싱크 다듬기 — 전체 또는 고른 줄만 앞·뒤로 미룬다 (11/30) -->
+      <div class="tap-tune" id="tap-tune-panel" hidden>
+        <div class="tap-tune-head">
+          <strong>싱크 다듬기</strong>
+          <span id="tap-tune-info">전체 줄</span>
+        </div>
+        <p class="tap-tune-hint" id="tap-tune-hint">줄을 눌러 고르면 그 줄들만 옮겨요. 아무것도 고르지 않으면 전체가 옮겨져요.</p>
+        <div class="tap-tune-row">
+          <button class="tt-btn" data-tune="-100" type="button">−0.1초</button>
+          <button class="tt-btn" data-tune="-50" type="button">−0.05초</button>
+          <button class="tt-btn" data-tune="50" type="button">+0.05초</button>
+          <button class="tt-btn" data-tune="100" type="button">+0.1초</button>
+        </div>
+        <div class="tap-tune-row2">
+          <button class="tt-ghost" id="tap-tune-all" type="button">전체 선택</button>
+          <button class="tt-ghost" id="tap-tune-none" type="button">선택 해제</button>
+          <button class="tt-ghost" id="tap-tune-undo" type="button">되돌리기</button>
+          <button class="tt-ghost" id="tap-tune-reset" type="button">초기화</button>
+        </div>
       </div>
       <div class="tap-line-list" id="tap-line-list" aria-label="전체 가사 줄"></div>
     </div>
     <div class="sheet-group tap-bot">
+      <!-- 제출 정보 — 지금 곡에서 제목·가수를 미리 채우고, 닉네임은 마지막에 쓴 것을 기억한다 (11/30) -->
+      <div class="tap-meta-row">
+        <input class="tap-nick" id="tap-title-in" type="text" maxlength="120" placeholder="곡 제목" autocomplete="off" aria-label="곡 제목">
+        <input class="tap-nick" id="tap-artist-in" type="text" maxlength="120" placeholder="가수" autocomplete="off" aria-label="가수">
+      </div>
       <div class="tap-submit-row">
         <input class="tap-nick" id="tap-nick" type="text" maxlength="16" placeholder="닉네임 (비우면 익명)" autocomplete="off">
         <button class="tap-submit" id="tap-submit" type="button">제출하기</button>
       </div>
+      <button class="tap-anon" id="tap-anon-submit" type="button">익명으로 올리기</button>
       <p class="tap-msg" id="tap-msg"></p>
       <button class="tap-admin" id="tap-open-admin" type="button">검수함(관리자)</button>
     </div>
@@ -2754,11 +2967,32 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
     <div class="sheet-group">
       <div class="sheet-copy">
         <strong id="tap-confirm-title">정말로 처음부터 다시 찍을까요?</strong>
-        <p id="tap-confirm-body">지금까지 찍은 박자가 모두 초기화되고, 노래가 처음(0:00)부터 다시 재생돼요.</p>
+        <p id="tap-confirm-body">지금까지 찍은 싱크가 모두 초기화되고, 노래가 처음(0:00)부터 다시 재생돼요.</p>
       </div>
     </div>
     <button class="sheet-btn danger" id="tap-confirm-go" type="button">처음부터 다시 찍기</button>
     <button class="sheet-btn" id="tap-confirm-cancel" type="button">계속 이어서 찍기</button>
+  </div>
+</div>
+
+<!-- ───────── 싱크 제출 확인 · 이름 정하기 (11/30) ───────── -->
+<div class="sheet-wrap hidden" id="tap-submit-sheet">
+  <div class="sheet-backdrop" id="tap-submit-backdrop"></div>
+  <div class="sheet tap-confirm-sheet" role="dialog" aria-modal="true" aria-labelledby="tap-submit-title">
+    <div class="sheet-group">
+      <div class="sheet-copy">
+        <strong id="tap-submit-title">싱크 제출하기</strong>
+        <p id="tap-submit-sum">제출 전에 올리는 사람 이름을 확인해 주세요</p>
+      </div>
+      <div class="tap-meta-row">
+        <input class="tap-nick" id="tap-sub-title" type="text" maxlength="120" placeholder="곡 제목" autocomplete="off" aria-label="곡 제목">
+        <input class="tap-nick" id="tap-sub-artist" type="text" maxlength="120" placeholder="가수" autocomplete="off" aria-label="가수">
+      </div>
+      <input class="tap-nick" id="tap-sub-nick" type="text" maxlength="16" placeholder="올리는 사람 이름 (비우면 익명)" autocomplete="off" aria-label="작성자 이름">
+    </div>
+    <button class="sheet-btn primary" id="tap-submit-go" type="button">이 이름으로 제출하기</button>
+    <button class="sheet-btn" id="tap-submit-anon" type="button">익명으로 올리기</button>
+    <button class="sheet-btn" id="tap-submit-cancel" type="button">취소</button>
   </div>
 </div>
 
@@ -2944,6 +3178,12 @@ var S = {
   srcMode: 'file', ytId: '', ytTitle: '', ytTitleSent: false, ytErrorShown: false, ytHintShown: false, ytCh: '',
   /* 재생목록 · list = [{id,title,ch,dur}] 유튜브 영상만 · listCur = 지금 곡의 위치(-1이면 목록 밖 곡) */
   list: [], listCur: -1,
+  /* 재생 방식 (11/30) — 호스트가 정하고 게스트에도 그대로 전해진다
+     · repeat: 0 = 반복 끔 · 1 = 전체 반복 · 2 = 한 곡 반복
+     · shuffle: 재생목록에서 무작위로 다음 곡을 고른다 (한 바퀴 = bag)
+     · autoOut: 곡을 틀면 그 곡을 재생목록에서 뺀다 (기본 꺼짐 — 예전 동작 유지) */
+  repeat: 0, shuffle: false, autoOut: false,
+  bag: [], hist: [], bagPlayed: 0,
   /* 게스트가 보내온 곡 추가 요청 · 호스트 화면 재생목록 카드 안에 인라인으로 뜼다 */
   reqs: [],
   /* 직접 연결 · 호스트는 게스트별 peer(job.peers), 게스트는 S.rtcPc 하나 */
@@ -5096,39 +5336,54 @@ function ytPosition(){
   if (!YT.player || !YT.ready) return 0;
   try { var t = YT.player.getCurrentTime(); return isFinite(t) ? Math.max(0, t) : 0; } catch (e) { return 0; }
 }
-/* 가사·UI 전용 부드러운 위치 (11/29)
+/* 가사·UI 전용 부드러운 위치 (11/29 · 11/30 수정)
    · getCurrentTime() 은 내부적으로 250~500ms 에 한 번씩만 갱신돼 rAF 가 60fps 여도
      위치가 0.25초마다 계단처럼 튄다 → 글자 와이프/페이드인이 뚝뚝 끊겨 보였다
    · 직전 샘플과 같은 값이면 재생 중일 때 경과 시간만큼 선형으로 이어 준다 (최대 0.45초)
-   · 새 샘플이 직전 출력값과 0.25초 안쪽이면(플레이어 내부 보정 오차) 결과를 단조롭게 이어 붙여
-     뒤로 꺾이거나 뚝 튀지 않게 한다 — 실제 탐색은 ytSmoothReset() 이 즉시 기준을 다시 잡는다 */
-var YT_SMOOTH = { raw: -1, at: 0, out: -1 };
+   · 11/30 아이폰 제보 "가사가 조금씩 빨라지거나 느려진다"
+     원인은 작은 오차를 기준점(prevOut)으로 덮어쓰던 래칫이었다 — 실제 시각과 기준점이
+     계속 어긋나며 출력이 실제 음원에서 서서히 밀렸다. 이제 기준점에는 언제나 실제 시각만 넣는다.
+     · 보간은 '재생 중(getPlayerState()===1)' 일 때만 · 멈춤·버퍼링 중에는 실제 위치에 머무름
+     · 뒤로 튀는 건 0.15초 이내만 잠깐 홀드, 그보다 큰 차이는 즉시 실제 위치로 따라간다 */
+var YT_SMOOTH = { raw: -1, at: 0, out: -1, st: -1, stAt: 0 };
+/* 재생 상태 — 매 프레임 iframe 브리지를 부르지 않게 250ms 에 한 번만 확인한다 */
+function ytSmoothState(now){
+  if (YT_SMOOTH.st >= 0 && (now - YT_SMOOTH.stAt) < 250) return YT_SMOOTH.st;
+  var st = -1;
+  try { if (YT.player && YT.player.getPlayerState) st = YT.player.getPlayerState(); } catch (e) { st = -1; }
+  if (typeof st !== 'number' || st < 0) st = (typeof S.ytState === 'number' && S.ytState >= 0) ? S.ytState : -1;
+  YT_SMOOTH.st = (typeof st === 'number') ? st : -1;
+  YT_SMOOTH.stAt = now;
+  return YT_SMOOTH.st;
+}
 function ytSmoothPos(){
   if (!YT.player || !YT.ready) return 0;
   var raw;
   try { var t = YT.player.getCurrentTime(); raw = isFinite(t) ? Math.max(0, t) : 0; } catch (e) { return 0; }
   var now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-  /* 멈춰 있을 때는 보간하지 않고 실제 위치를 그대로 돌려준다 */
-  if (!S.playing) {
+  var st = ytSmoothState(now);
+  /* 멈춰 있거나 버퍼링(3) 중이면 보간하지 않고 실제 위치를 그대로 돌려준다
+     · 정지 판정은 S.playing(앱의 재생 의도)을 따른다 — 플레이어 상태가 잠깐 2/5 로 늦게 와도
+       가사가 그 자리에서 얼어붙지 않게 (11/30) */
+  if (!S.playing || st === 3) {
     YT_SMOOTH.raw = raw; YT_SMOOTH.at = now; YT_SMOOTH.out = raw;
     return raw;
   }
   if (raw !== YT_SMOOTH.raw) {
-    var prevOut = YT_SMOOTH.out;
-    /* 작은 오차(±0.25초)로 뒤처진 샘플은 기준점을 앞당겨 잡는다 — 겐린 곳에서 글자가 뒤로 튀지 않게 */
-    if (prevOut >= 0 && raw < prevOut && (prevOut - raw) <= 0.25) raw = prevOut;
+    /* 기준점에는 항상 실제 시각을 넣는다 (예전에는 뒤처진 샘플을 prevOut 으로 덮어써서 밀렸다) */
     YT_SMOOTH.raw = raw; YT_SMOOTH.at = now;
   }
   var extra = (now - YT_SMOOTH.at) / 1000;
   if (!(extra > 0)) extra = 0;
   if (extra > 0.45) extra = 0.45;
-  var out = YT_SMOOTH.raw + extra;
-  /* 재생 중에는 위치가 절대 뒤로 가지 않는다 (애플 뮤직처럼 계속 차오르게) */
-  if (YT_SMOOTH.out >= 0 && out < YT_SMOOTH.out && (YT_SMOOTH.out - out) <= 0.25) out = YT_SMOOTH.out;
+  var target = YT_SMOOTH.raw + extra;
+  var out = target;
+  /* 재생 중 아주 작은 뒤로 튐(0.15초 이내)만 잠깐 붙잡는다 — 그보다 크면 실제 위치를 따른다 */
+  if (YT_SMOOTH.out >= 0 && target < YT_SMOOTH.out && (YT_SMOOTH.out - target) <= 0.15) out = YT_SMOOTH.out;
   YT_SMOOTH.out = out;
   return out;
 }
-function ytSmoothReset(){ YT_SMOOTH.raw = -1; YT_SMOOTH.at = 0; YT_SMOOTH.out = -1; }
+function ytSmoothReset(){ YT_SMOOTH.raw = -1; YT_SMOOTH.at = 0; YT_SMOOTH.out = -1; YT_SMOOTH.st = -1; YT_SMOOTH.stAt = 0; }
 function ytDuration(){
   if (!YT.player || !YT.ready) return 0;
   try { var d = YT.player.getDuration(); return isFinite(d) ? d : 0; } catch (e) { return 0; }
@@ -5786,6 +6041,104 @@ function searchAdd(it){
    ========================================================= */
 var QUEUE_KEY = 'sync.queue';
 var QUEUE_MAX = 60;
+/* 재생 방식 보관 키 (11/30) */
+var QMODE_KEY = { repeat: 'sync.repeat', shuffle: 'sync.shuffle', autoOut: 'sync.autoOut' };
+var QREPEAT_LABEL = ['반복 끔', '전체 반복', '한 곡 반복'];
+
+/* 저장된 재생 방식을 읽어 온다 (호스트 기기 기준 · 게스트는 호스트 메시지를 따른다) */
+function queueModesLoad(){
+  try {
+    var r = parseInt(window.localStorage.getItem(QMODE_KEY.repeat), 10);
+    S.repeat = (r === 1 || r === 2) ? r : 0;
+  } catch (e) { S.repeat = 0; }
+  try { S.shuffle = window.localStorage.getItem(QMODE_KEY.shuffle) === '1'; } catch (e) { S.shuffle = false; }
+  try { S.autoOut = window.localStorage.getItem(QMODE_KEY.autoOut) === '1'; } catch (e) { S.autoOut = false; }
+  S.bag = [];
+  S.hist = [];
+}
+function queueModesPersist(){
+  try {
+    window.localStorage.setItem(QMODE_KEY.repeat, String(S.repeat));
+    window.localStorage.setItem(QMODE_KEY.shuffle, S.shuffle ? '1' : '0');
+    window.localStorage.setItem(QMODE_KEY.autoOut, S.autoOut ? '1' : '0');
+  } catch (e) {}
+}
+
+/* 셔플 주머니 — 목록의 곡 id 중 아직 안 틀었 것들. 곡이 늘거나 줄면 있는 것만 남긴다 */
+function qBagSync(){
+  var have = {}, i, out = [];
+  for (i = 0; i < S.list.length; i++) have[S.list[i].id] = true;
+  for (i = 0; i < S.bag.length; i++) if (have[S.bag[i]]) out.push(S.bag[i]);
+  S.bag = out;
+}
+/* 다음에 틀 곡을 주머니에서 하나 꺼낸다 · 주머니가 비면 새로 채운다 */
+function qBagNext(){
+  qBagSync();
+  var cur = S.ytId, pool = [], i;
+  for (i = 0; i < S.bag.length; i++) if (S.bag[i] !== cur) pool.push(S.bag[i]);
+  if (!pool.length) return null;
+  var pick = pool[Math.floor(Math.random() * pool.length)];
+  var at = S.bag.indexOf(pick);
+  if (at >= 0) S.bag.splice(at, 1);
+  return pick;
+}
+function qBagRefill(){
+  var out = [], i;
+  for (i = 0; i < S.list.length; i++) out.push(S.list[i].id);
+  S.bag = out;
+  S.bagPlayed = 0;
+}
+/* 주머니에서 다음 곡 id 하나 — 한 바퀴를 다 틀었으면 반복 설정을 본다 */
+function qBagTake(){
+  qBagSync();
+  if (!S.bag.length) {
+    if (S.bagPlayed > 0 && S.repeat !== 1) return null;   // 다 틀었고 전체 반복도 아니면 멈춤
+    qBagRefill();
+  }
+  var id = qBagNext();
+  if (id) S.bagPlayed++;
+  return id;
+}
+
+/* 재생 방식 버튼 상태 갱신 — 방 화면·전체 화면 두 벌을 같이 맞춘다 */
+function renderQueueModes(){
+  var host = S.role === 'host';
+  var ids = ['q-mode-repeat', 'fs-mode-repeat', 'q-mode-shuffle', 'fs-mode-shuffle', 'q-mode-autoout', 'fs-mode-autoout'];
+  for (var i = 0; i < ids.length; i++) {
+    var el = $(ids[i]);
+    if (!el) continue;
+    var kind = el.getAttribute('data-qmode');
+    var on = kind === 'repeat' ? S.repeat > 0 : (kind === 'shuffle' ? !!S.shuffle : !!S.autoOut);
+    if (el.classList) el.classList.toggle('on', on);
+    el.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (host) el.removeAttribute('disabled'); else el.setAttribute('disabled', 'disabled');
+    if (kind === 'repeat') {
+      el.setAttribute('data-state', String(S.repeat));
+      var lab = el.querySelector ? el.querySelector('.q-lbl') : null;
+      if (lab) lab.textContent = QREPEAT_LABEL[S.repeat] || QREPEAT_LABEL[0];
+      el.setAttribute('aria-label', '반복 재생 · ' + (QREPEAT_LABEL[S.repeat] || QREPEAT_LABEL[0]));
+    }
+  }
+}
+
+/* 재생 방식 바꾸기 · kind = repeat | shuffle | autoout */
+function queueModeToggle(kind){
+  if (S.role !== 'host') { toast('재생 방식은 호스트 기기에서 정해요', 2000); return false; }
+  if (kind === 'repeat') S.repeat = (S.repeat + 1) % 3;
+  else if (kind === 'shuffle') { S.shuffle = !S.shuffle; if (S.shuffle) qBagRefill(); else S.bag = []; }
+  else if (kind === 'autoout') S.autoOut = !S.autoOut;
+  else return false;
+  queueModesPersist();
+  renderQueueModes();
+  renderQueue();
+  queueSend();
+  var msg = kind === 'repeat' ? (QREPEAT_LABEL[S.repeat] + '로 바꿨어요')
+    : kind === 'shuffle' ? (S.shuffle ? '셔플 켬 · 다음 곡을 무작위로 골라요' : '셔플 끔 · 순서대로 재생해요')
+    : (S.autoOut ? '재생한 곡은 목록에서 빠져요' : '재생한 곡도 목록에 남아요');
+  setEvent(msg);
+  toast(msg, 1600);
+  return true;
+}
 
 function qIdOf(v){ return (typeof v === 'string' && /^[A-Za-z0-9_-]{11}$/.test(v)) ? v : null; }
 function qTxtOf(v, n){ return typeof v === 'string' ? v.slice(0, n || 120) : ''; }
@@ -5815,6 +6168,7 @@ function queueLoad(){
       }
     }
   } catch (e) { S.list = []; }
+  queueModesLoad();
   renderQueue();
 }
 
@@ -5825,7 +6179,7 @@ function queuePersist(){
 
 function queueSend(){
   if (S.role !== 'host' || !S.connected) return;
-  send('queue', { list: S.list, cur: S.listCur });
+  send('queue', { list: S.list, cur: S.listCur, repeat: S.repeat, shuffle: S.shuffle, autoOut: S.autoOut });
 }
 
 /* 게스트 · 호스트가 보낸 목록을 그대로 따른다 (형식이 틀린 항목은 버린다) */
@@ -5840,6 +6194,10 @@ function applyQueue(list, cur, opts){
   S.list = out;
   var c = Number(cur);
   S.listCur = (isFinite(c) && c >= 0 && c < out.length) ? Math.floor(c) : -1;
+  /* 재생 방식도 호스트를 따른다 (11/30) */
+  if (opts && (opts.repeat === 0 || opts.repeat === 1 || opts.repeat === 2)) S.repeat = opts.repeat;
+  if (opts && typeof opts.shuffle === 'boolean') S.shuffle = opts.shuffle;
+  if (opts && typeof opts.autoOut === 'boolean') S.autoOut = opts.autoOut;
   renderQueue();
   if (!(opts && opts.quiet)) {
     setEvent(out.length ? '호스트가 재생목록을 보냈어요 · ' + out.length + '곡' : '호스트가 재생목록을 비웠어요');
@@ -5848,7 +6206,7 @@ function applyQueue(list, cur, opts){
 
 function onQueue(m){
   if (S.role !== 'guest' || !m) return;
-  applyQueue(m.list, m.cur);
+  applyQueue(m.list, m.cur, { quiet: true, repeat: m.repeat, shuffle: m.shuffle, autoOut: m.autoOut });
 }
 
 function renderQueue(){
@@ -5868,6 +6226,7 @@ function renderQueue(){
   }
   var gfoot = $('q-foot-guest');
   if (gfoot) gfoot.hidden = S.role !== 'guest';
+  renderQueueModes();
   if (!list) return;
   if (!n) { list.innerHTML = ''; list.hidden = true; refreshSearchMarks(); return; }
   var nextIdx = queueNextIndex();
@@ -5875,9 +6234,12 @@ function renderQueue(){
   for (i = 0; i < n; i++) {
     it = S.list[i];
     sub = [it.ch, it.dur ? fmtTime(it.dur) : ''].filter(Boolean).join(' · ');
-    badge = (i === S.listCur) ? '<span class="q-badge now">지금</span>'
+    /* '지금' 은 위치가 아니라 실제 재생 중인 곡 id 로 고른다
+       (재생한 곡 빼기 모드에서는 지금 곡이 목록에서 빠져 위치가 하나 앞당겨지기 때문) */
+    var now = !!S.ytId && it.id === S.ytId;
+    badge = now ? '<span class="q-badge now">지금</span>'
       : (i === nextIdx ? '<span class="q-badge">다음</span>' : '');
-    html += '<li class="q-row' + (i === S.listCur ? ' on' : '') + '" data-i="' + i + '">' +
+    html += '<li class="q-row' + (now ? ' on' : '') + '" data-i="' + i + '">' +
       '<span class="q-num">' + (i + 1) + '</span>' +
       '<span class="q-info"><strong>' + escHtml(it.title || ('유튜브 영상 · ' + it.id)) + '</strong>' +
       '<small>' + escHtml(sub || '유튜브 영상') + '</small></span>' + badge +
@@ -5969,16 +6331,63 @@ function playQueueItem(i, opts){
   var it = S.list[i];
   if (!it) return false;
   S.listCur = i;
+  /* 셔플에서 '이전 곡' 으로 돌아갈 수 있게 튼 곡을 기록해 둔다 */
+  if (S.ytId && S.hist[S.hist.length - 1] !== S.ytId) S.hist.push(S.ytId);
+  if (S.hist.length > 40) S.hist.shift();
   queuePersist();
   renderQueue();
   ytHostPlayTrack(it, !(opts && opts.pause));
+  /* 재생한 곡 빼기 — 틀자마자 목록에서 지운다. 재생은 그대로 이어진다 (11/30) */
+  if (!(opts && opts.pause)) queueConsume(it.id);
   return true;
+}
+
+/* 재생을 시작한 곡을 재생목록에서 뺄까 — S.autoOut 이 켜져 있을 때만 (기본 꺼짐 = 예전 동작) */
+function queueConsume(id){
+  if (!S.autoOut || S.role !== 'host' || !id) return false;
+  var i = queueIndexOf(id);
+  if (i < 0) return false;
+  S.list.splice(i, 1);
+  /* 방금 튼 곡은 목록 밖으로 나갔다 — '다음' 은 그 자리로 당겨진 곡이 되게 위치를 하나 앞에 둔다 */
+  S.listCur = i - 1;
+  qBagSync();
+  queuePersist();
+  renderQueue();
+  queueSend();
+  return true;
+}
+
+/* 다음에 틀 곡 — 셔플·반복 규칙을 한곳에서 정한다 (자동 전환도 ⏭ 도 같은 규칙) */
+function queuePickNext(){
+  if (!S.list.length) return -1;
+  if (S.shuffle) {
+    var id = qBagTake();
+    if (id) { var k = queueIndexOf(id); if (k >= 0) return k; }
+    if (S.repeat === 1) return 0;            // 한 곡뿐이거나 남은 곡이 없을 때
+    return -1;
+  }
+  var n = queueNextIndex();
+  if (n >= 0) return n;
+  if (S.repeat === 1 && S.list.length) return 0;   // 전체 반복 → 처음으로
+  return -1;
 }
 
 /* 곡이 끝났을 때 · 호스트가 다음 곡으로 넘어가며 게스트도 함께 넘어간다 */
 function queueAdvance(){
   if (S.role !== 'host') return false;
-  var n = queueNextIndex();
+  /* 한 곡 반복 — 같은 곡을 처음부터 (목록에서 빠졌어도 지금 곡을 다시 튼다) */
+  if (S.repeat === 2) {
+    if (!mediaHas()) return false;
+    if (S.playing) hostPause();
+    S.anchorPos = 0;
+    S.anchorHostTime = toHost(Date.now());
+    clearTimeout(S.startTimer);
+    S.pendingStart = null;
+    hostPlay();
+    setEvent('한 곡 반복 · 같은 곡을 다시 틀었어요');
+    return true;
+  }
+  var n = queuePickNext();
   if (n < 0) {
     setEvent(S.list.length ? '재생목록 마지막 곡이었어요' : '곡이 끝났어요');
     return false;
@@ -5989,13 +6398,21 @@ function queueAdvance(){
 /* 호스트 · 이전/다음 곡 (전체 화면·잠금화면 버튼도 여기를 부른다) */
 function queueNext(){
   if (S.role !== 'host') return false;
-  var n = queueNextIndex();
+  var n = queuePickNext();
   if (n < 0) { toast('다음 곡이 없어요', 1600); return false; }
   return playQueueItem(n);
 }
 function queuePrev(){
   if (S.role !== 'host') return false;
   if (!S.list.length) { toast('재생목록이 비어 있어요', 1600); return false; }
+  /* 셔플 — 방금까지 튼 곡으로 되돌아간다 */
+  if (S.shuffle) {
+    while (S.hist.length) {
+      var back = S.hist.pop();
+      var bi = queueIndexOf(back);
+      if (bi >= 0) return playQueueItem(bi);
+    }
+  }
   var i = S.listCur - 1;
   if (i < 0) i = 0;
   if (i === S.listCur) {                 // 첫 곡이면 처음부터 다시
@@ -6261,6 +6678,8 @@ function moveLyrToFs(on){
   if (on) {
     if (target && list.parentNode !== target) target.appendChild(list);
     FS.movedLyr = true;
+    /* 방 화면에서 가로로 밀려 있던 값이 전체 화면까지 따라가지 않게 (11/30) */
+    try { list.scrollLeft = 0; } catch (e0) {}
   } else if (FS.movedLyr) {
     if (body && list.parentNode !== body) body.appendChild(list);
     FS.movedLyr = false;
@@ -6297,6 +6716,9 @@ function fsLyrSearch(on){
 function renderFs(){
   if (!FS.open) return;
   var yt = isYouTube();
+  /* 영상 모드 표시 — 눕힌 화면에서 왼쪽 칸을 넓히고 제목을 두 줄로 보여 주는 데 쓴다 (11/30) */
+  var fsEl = $('fs');
+  if (fsEl && fsEl.classList) fsEl.classList.toggle('has-video', yt);
   var title = yt ? (S.ytTitle || '유튜브 영상') : (S.hasFile ? S.fileName : '음원을 선택해 주세요');
   var sub = yt
     ? ([S.ytCh, ytDuration() ? fmtTime(ytDuration()) : ''].filter(Boolean).join(' · ') || '유튜브 영상')
@@ -6380,10 +6802,27 @@ function fsTitleMarqueeStop(){
 
 /* 넘침을 다시 재서 클래스를 갱신한다 · force 면 같은 제목이라도 새로 만든다(회전·리사이즈)
    · tick 마다 불리므로, 제목 글자가 그대로면 레이아웃을 다시 읽지 않고 그대로 둔다 */
+/* 제목을 흐르게 하지 않고 두 줄로 보여 줄 자리인가 — 눕힌 아이폰 + 유튜브 영상 모드 */
+function fsTitleWrapMode(){
+  try {
+    var fs = $('fs');
+    if (!fs || !fs.classList || !fs.classList.contains('has-video')) return false;
+    return !!(window.matchMedia && window.matchMedia('(min-width:760px) and (max-height:540px)').matches);
+  } catch (e) { return false; }
+}
 function fsTitleMarqueeSync(force){
   var el = $('fs-title');
   if (!el) return null;
   if (!FS.open) { if (force) fsTitleMarqueeStop(); return null; }
+  /* 눕힌 화면 + 영상 모드 — 제목 자리가 좁아 흐르는 글자보다 두 줄 줄임표가 낫다 (11/30) */
+  if (fsTitleWrapMode()) {
+    if (FS.titleAnim) { try { FS.titleAnim.cancel(); } catch (eW) {} FS.titleAnim = null; }
+    fsTitleMarqueeStop();
+    FS.titleKey = String(el.textContent || '');
+    FS.titlePlan = null;
+    FS.titleSig = '';
+    return null;
+  }
   var key = String(el.textContent || '');
   if (!force && FS.titleKey === key) return FS.titlePlan;
   if (!el.clientWidth) { if (force) fsTitleMarqueeStop(); return null; }
@@ -6637,15 +7076,17 @@ function ytFoldInit(){
 function renderFsQueue(){
   var box = $('fs-queue');
   if (!box) return;
+  renderQueueModes();
   if (!S.list.length) { box.innerHTML = '<p class="fs-empty">재생목록이 비어 있어요.<br>검색해서 담으면 곡이 끝날 때 다음 곡으로 넘어가요.</p>'; return; }
   var html = '', nextIdx = queueNextIndex();
   for (var i = 0; i < S.list.length; i++) {
     var it = S.list[i];
-    html += '<button class="fs-qrow' + (i === S.listCur ? ' on' : '') + '" data-fsq="' + i + '" type="button">' +
+    var now = !!S.ytId && it.id === S.ytId;
+    html += '<button class="fs-qrow' + (now ? ' on' : '') + '" data-fsq="' + i + '" type="button">' +
       '<span class="fs-qnum">' + (i + 1) + '</span>' +
       '<span class="fs-qinfo"><strong>' + escHtml(it.title || it.id) + '</strong>' +
       '<small>' + escHtml([it.ch, it.dur ? fmtTime(it.dur) : ''].filter(Boolean).join(' · ') || '유튜브 영상') + '</small></span>' +
-      (i === S.listCur ? '<span class="q-badge now">지금</span>' : (i === nextIdx ? '<span class="q-badge">다음</span>' : '')) +
+      (now ? '<span class="q-badge now">지금</span>' : (i === nextIdx ? '<span class="q-badge">다음</span>' : '')) +
       '</button>';
   }
   box.innerHTML = html;
@@ -7369,10 +7810,25 @@ function lyrLineWords(line, nextT){
       else lastT = out[i].t;
     }
     var end = (gap > 0) ? nextT : null;
+    /* 마지막 토큰의 끝을 '다음 줄 시작'으로 그대로 쓰면, 다음 줄까지 쉼이 길 때
+       마지막 글자가 몇 초씩 천천히 차오른다 (11/30 제보 — 다음 가사 직전에야 밝아짐)
+       → 앞 토큰들의 평균 간격과 글자 수로 자연스러운 상한을 둔다 */
+    var avgTok = 0, dsum = 0, dcnt = 0;
+    for (i = 1; i < out.length; i++) {
+      var dd = out[i].t - out[i - 1].t;
+      if (dd > 0.04 && dd < 6) { dsum += dd; dcnt++; }
+    }
+    if (dcnt) avgTok = dsum / dcnt;
     for (i = 0; i < out.length; i++) {
       var nt = null, j;
       for (j = i + 1; j < out.length; j++) { if (out[j].t > out[i].t) { nt = out[j].t; break; } }
-      out[i].e = (nt != null) ? nt : (end != null ? end : out[i].t + 0.8);
+      if (nt != null) out[i].e = nt;
+      else if (end != null) {
+        var tx = String(out[i].text || '');
+        var natural = Math.max(0.26, Math.min(0.95, tx.length * 0.15 + 0.24));
+        if (avgTok > 0) natural = Math.min(natural, Math.max(0.26, avgTok * 1.9));
+        out[i].e = Math.min(end, out[i].t + natural);
+      } else out[i].e = out[i].t + 0.8;
       if (out[i].e < out[i].t + 0.06) out[i].e = out[i].t + 0.06;
     }
     return out;
@@ -7667,6 +8123,8 @@ function lyrRender(){
     html += '<li class="lyr-line' + (ln.bg ? ' is-bg' : '') + '" data-i="' + i + '">' + (inner || '♪') + '</li>';
   }
   list.innerHTML = html;
+  /* 새 가사를 깔면 세로 스크롤도 가로 위치도 처음으로 (11/30) */
+  try { list.scrollLeft = 0; } catch (eS) {}
   LYR.bgOn = [];
   LYR.bgLast = -1;
   LYR_WORD.el = null; LYR_WORD.nodes = null; LYR_WORD.cLine = null; LYR_WORD.plan = null;
@@ -7712,17 +8170,48 @@ var LYR_SCROLL_CHECK = { at: 0 };
    · 가사 줄을 눌러 이동할 때는 바로 다시 따라간다 */
 var LYR_HOLD = { until: 0 };
 var LYR_PROG = { at: 0 };            /* 우리가 옮긴 스크롤인지 구분 */
-function lyrHold(ms){ LYR_HOLD.until = Date.now() + (ms == null ? 5000 : ms); }
+function lyrHold(ms){
+  LYR_HOLD.until = Date.now() + (ms == null ? 5000 : ms);
+  /* 손으로 넘겨 보기 시작하면 진행 중인 자동 스크롤도 바로 멈춘다 (11/30) */
+  try { if (LYR_ANIM && LYR_ANIM.id) { cancelAnimationFrame(LYR_ANIM.id); LYR_ANIM.id = 0; } } catch (eH) {}
+}
 function lyrHeld(){ return Date.now() < LYR_HOLD.until; }
 function lyrScrollBlocked(idx){
-  return LYR_SCROLL_DONE.idx === idx && (Date.now() - LYR_SCROLL_DONE.at) < 450;
+  return LYR_SCROLL_DONE.idx === idx && (Date.now() - LYR_SCROLL_DONE.at) < 260;
+}
+/* 스크롤을 직접 굴린다 (rAF · easeOutCubic) — 11/30 "가사가 늦게 따라온다"
+   · 브라우저 기본 smooth 는 시작이 느리고 길면 400~500ms 까지 끌어서 박자보다 늦게 도착했다
+   · 첫 프레임부터 출발해 90~240ms 안에 목적지에 붙는다 (멀수록 조금 더) */
+var LYR_ANIM = { id: 0 };
+function lyrSetTop(list, v){
+  if (list && list.scrollTo) { try { list.scrollTo({ top: v, behavior: 'auto' }); return; } catch (e) {} }
+  if (list) list.scrollTop = v;
+}
+function lyrScrollAnim(list, top){
+  var from = list.scrollTop || 0;
+  var delta = top - from;
+  if (!(Math.abs(delta) > 1)) return;
+  if (LYR_SCROLL === 'auto' || typeof window === 'undefined' || !window.requestAnimationFrame) { lyrSetTop(list, top); return; }
+  if (LYR_ANIM.id) { try { cancelAnimationFrame(LYR_ANIM.id); } catch (eC) {} LYR_ANIM.id = 0; }
+  var dur = Math.min(240, 90 + Math.abs(delta) * 0.45);
+  var t0 = 0, first = true;
+  var step = function(ts){
+    if (!t0) t0 = ts || 0;
+    var p = Math.min(1, ((ts || 0) - t0) / dur);
+    var e = 1 - Math.pow(1 - p, 3);          // 처음에 확 움직이고 끝에서 부드럽게
+    var v = from + delta * e;
+    if (first) { first = false; lyrSetTop(list, v); }   // 시작 표시는 scrollTo 로 한 번만
+    else list.scrollTop = v;
+    if (p < 1) LYR_ANIM.id = window.requestAnimationFrame(step);
+    else LYR_ANIM.id = 0;
+  };
+  LYR_ANIM.id = window.requestAnimationFrame(step);
 }
 function lyrScrollTo(list, idx, top){
   LYR_SCROLL_DONE.at = Date.now();
   LYR_SCROLL_DONE.idx = idx;
   LYR_PROG.at = Date.now();
-  if (list.scrollTo) { try { list.scrollTo({ top: top, behavior: LYR_SCROLL }); } catch (e) { list.scrollTop = top; } }
-  else list.scrollTop = top;
+  lyrScrollAnim(list, top);
 }
 /* 가사 목록의 사용자 스크롤 감지 — 한 번만 건다 */
 function lyrWatchScroll(list){
@@ -7735,13 +8224,21 @@ function lyrWatchScroll(list){
     catch (e) { try { list.addEventListener(evs[i], hold, false); } catch (er) {} }
   }
   list.addEventListener('scroll', function(){
+    /* 가사는 위아래로만 — 웬일인지 가로로 밀렸으면 바로 제자리로 돌린다 (11/30) */
+    if (list.scrollLeft) { try { list.scrollLeft = 0; } catch (eS) {} }
     if (Date.now() - LYR_PROG.at < 160) return;      // 우리가 옮긴 스크롤은 무시
     lyrHold(5000);
   }, { passive: true });
 }
-/* 목록 안에서 그 줄의 세로 위치 — .lyr-lines{position:relative} 기준 offsetTop 을 쓴다 */
+/* 목록 안에서 그 줄의 세로 위치 — .lyr-lines{position:relative} 기준 offsetTop 을 쓴다
+   · 줄 가운데를 박스 높이의 46% 지점에 둔다 (완전한 중앙보다 살짝 위 — 다음 줄이 미리 보인다)
+   · 줄이 여러 줄로 줄바뀜돼 박스의 절반 넘게 차지하면 윗부분을 12% 높이에 맞춰 통째로 보이게 */
 function lyrCenterTop(list, el){
-  var top = (el.offsetTop || 0) - (list.clientHeight || 0) / 2 + (el.offsetHeight || 0) / 2;
+  var box = list.clientHeight || 0;
+  var h = el.offsetHeight || 0;
+  var top;
+  if (box > 0 && h > box * 0.5) top = (el.offsetTop || 0) - box * 0.12;
+  else top = (el.offsetTop || 0) - box * 0.46 + h / 2;
   return Math.max(0, top);
 }
 
@@ -8588,7 +9085,9 @@ var TAP = {
   gaps: [],                       /* 사용자가 넣은 간주 줄 [{ at: 줄번호, t: 초 }] */
   bg: [],                         /* 줄별 백보컬 여부 (true = 백보컬) — 오버더빙 트랙 (11/29) */
   track: 'main',                  /* 'main' = 메인 보컬 · 'bg' = 백보컬 덧입히기 */
-  caps: []                        /* 모드를 바꿔도 남겨 두는 줄별 기록 — { mode, done, toks: [{ text, at, t, spaceBefore }] } */
+  caps: [],                       /* 모드를 바꿔도 남겨 두는 줄별 기록 — { mode, done, toks: [{ text, at, t, spaceBefore }] } */
+  /* 싱크 다듬기 (11/30) — 전체/고른 줄을 앞·뒤로 미룬다 */
+  tune: false, sel: {}, tuneStack: [], tuneBase: null, metaKey: ''
 };
 /* 곡이 바뀔 때만 부른다 — 같은 곡에서 에디터를 닫았다 열어도 찍은 박자는 남는다 (11/29) */
 function tapStateReset(){
@@ -8863,7 +9362,7 @@ function lyrEditApply(){
   var ok = lyrInstall(lrc.join('\n'), { source: 'manual', label: '직접 수정', broadcast: true });
   if (!ok) { tapMsg('가사를 적용하지 못했어요', 'err'); return false; }
   tapPrep(want.join('\n'), TAP.mode);
-  tapMsg('가사를 적용했어요 · 이제 박자를 찍어 보세요', 'ok');
+  tapMsg('가사를 적용했어요 · 이제 싱크를 찍어 보세요', 'ok');
   var list = $('tap-line-list');
   if (list) { try { list.scrollTop = 0; } catch (e) {} }
   return true;
@@ -8882,7 +9381,7 @@ function lyrEditOpen(){
   /* 찍을 가사가 없을 때(빈 가사·간주만 있는 곡)는 먼저 가사부터 — 적용하면 곷바로 박자 찍기로 이어진다 (11/29) */
   tapMsg(has
     ? '가사를 고치고 적용을 누르면 바로 반영돼요'
-    : '먼저 가사를 붙여넣고 적용하면 바로 박자를 맞출 수 있어요', '');
+    : '먼저 가사를 붙여넣고 적용하면 바로 싱크를 맞출 수 있어요', '');
 }
 
 function tapPrep(text, mode){
@@ -9110,7 +9609,7 @@ function tapSwitchMode(mode){
   tapPadPush(0);
   var left = tapMissingLines();
   tapMsg((mode === 'char' ? '글자별' : (mode === 'line' ? '줄별' : '단어별')) +
-    '로 바꿨어요 · 찍은 박자는 그대로예요' + (left ? ' (남은 ' + left + '줄)' : ''), 'ok');
+    '로 바꿨어요 · 찍은 싱크는 그대로예요' + (left ? ' (남은 ' + left + '줄)' : ''), 'ok');
   tapPaint();
   return true;
 }
@@ -9118,7 +9617,7 @@ function tapSwitchMode(mode){
 function tapPaint(active){
   var n = TAP.items.length, i = TAP.idx;
   var now = $('tap-now');
-  if (now) now.textContent = '찍은 박자 ' + tapMarkCount() + ' / ' + n;
+  if (now) now.textContent = '찍은 싱크 ' + tapMarkCount() + ' / ' + n;
   /* 트랙 버튼 — 백보컬 줄이 없으면 덧입히기 탭을 누를 수 없게 */
   var bgN = tapBgCount(), tmain = $('tap-track-main'), tbg = $('tap-track-bg'), tbn = $('tap-track-bg-n'), twrap = $('tap-tracks');
   if (tmain) { tmain.classList.toggle('on', TAP.track !== 'bg'); try { tmain.setAttribute('aria-pressed', TAP.track !== 'bg' ? 'true' : 'false'); } catch (e0) {} }
@@ -9348,7 +9847,9 @@ function tapListPaint(){
     }
     if (L >= TAP.lines.length) { html += gapHtml; break; }
     var done = tapLineDone(L), any = tapLineAny(L), bgLine = !!(TAP.bg && TAP.bg[L]);
-    html += gapHtml + '<button class="tap-line-row' + (L === cur ? ' cur' : '') + (done ? ' done' : '') + (bgLine ? ' bg' : '') + '" data-line="' + L + '" type="button">' +
+    var sel = !!(TAP.tune && TAP.sel && TAP.sel[L]);
+    html += gapHtml + '<button class="tap-line-row' + (L === cur ? ' cur' : '') + (done ? ' done' : '') + (bgLine ? ' bg' : '') + (sel ? ' sel' : '') + '" data-line="' + L + '" type="button">' +
+      (TAP.tune ? '<span class="tap-sel-box" aria-hidden="true"></span>' : '') +
       '<span class="tap-line-no">' + (L + 1) + '</span>' +
       '<span class="tap-line-tx">' + escHtml(TAP.lines[L]) + '</span>' +
       '<span class="tap-bg-chip' + (bgLine ? ' on' : '') + '" data-bg-toggle="' + L + '" role="button" tabindex="-1" aria-label="가사 ' + (L + 1) + '번째 줄을 백보컬로">백보컬</span>' +
@@ -9358,6 +9859,124 @@ function tapListPaint(){
   /* 지금 줄이 목록 밖으로 밀리지 않게 */
   var rowEl = box.querySelector ? box.querySelector('.tap-line-row.cur') : null;
   if (rowEl && rowEl.scrollIntoView) { try { rowEl.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+}
+
+/* ---------- 싱크 다듬기 — 전체/고른 줄을 앞·뒤로 (11/30) ----------
+   · 찍은 시각(marks) · 원래 LRC 시각(times) · 다른 모드/트랙 기록(caps) · 간주(gaps)를 한꺼번에 다룬다
+   · 0초 아래로는 내려가지 않는다 · 되돌리기(한 번씩) · 초기화(패널을 열 때 상태) */
+function tapTuneSnapshot(){
+  var snap = { times: (TAP.times || []).slice(), marks: (TAP.marks || []).slice(), gaps: [], caps: [] }, i, L, k;
+  for (i = 0; i < (TAP.gaps || []).length; i++) snap.gaps.push({ at: TAP.gaps[i].at, t: TAP.gaps[i].t });
+  for (L = 0; L < (TAP.caps || []).length; L++) {
+    var c = TAP.caps[L];
+    if (!c) { snap.caps.push(null); continue; }
+    var cp = { mode: c.mode, done: c.done, toks: [] };
+    for (k = 0; k < (c.toks || []).length; k++) {
+      var tk = c.toks[k];
+      cp.toks.push(tk ? { text: tk.text, spaceBefore: tk.spaceBefore, t: tk.t } : null);
+    }
+    snap.caps.push(cp);
+  }
+  return snap;
+}
+function tapTuneRestore(snap){
+  if (!snap) return;
+  TAP.times = (snap.times || []).slice();
+  TAP.marks = (snap.marks || []).slice();
+  TAP.gaps = [];
+  for (var i = 0; i < (snap.gaps || []).length; i++) TAP.gaps.push({ at: snap.gaps[i].at, t: snap.gaps[i].t });
+  TAP.caps = (snap.caps || []).slice();
+}
+function tapTuneSelList(){
+  var out = [], L;
+  for (L in TAP.sel) if (TAP.sel[L]) out.push(parseInt(L, 10));
+  out.sort(function(a, b){ return a - b; });
+  return out;
+}
+function tapTunePaint(){
+  var info = $('tap-tune-info');
+  if (info) {
+    var sel = tapTuneSelList();
+    info.textContent = sel.length ? ('고른 줄 ' + sel.length + '개') : '전체 줄';
+  }
+  var b = $('tap-tune');
+  if (b) { b.classList.toggle('on', !!TAP.tune); b.setAttribute('aria-expanded', TAP.tune ? 'true' : 'false'); }
+}
+function tapTuneOpen(on){
+  TAP.tune = (on == null) ? !TAP.tune : !!on;
+  TAP.sel = {};
+  TAP.tuneStack = [];
+  TAP.tuneBase = TAP.tune ? tapTuneSnapshot() : null;
+  var p = $('tap-tune-panel');
+  if (p) p.hidden = !TAP.tune;
+  tapTunePaint();
+  tapListPaint();
+  return TAP.tune;
+}
+function tapTuneShift(ms){
+  if (!TAP.open) return false;
+  var d = (Number(ms) || 0) / 1000;
+  if (!d) return false;
+  var sel = tapTuneSelList(), selSet = {}, i, L, k, moved = 0;
+  for (i = 0; i < sel.length; i++) selSet[sel[i]] = true;
+  var all = !sel.length;
+  TAP.tuneStack.push(tapTuneSnapshot());
+  if (TAP.tuneStack.length > 30) TAP.tuneStack.shift();
+  /* 찍은 시각 */
+  for (i = 0; i < TAP.items.length; i++) {
+    var it = TAP.items[i];
+    if (!it || TAP.marks[i] == null || !isFinite(TAP.marks[i])) continue;
+    if (!all && !selSet[it.line]) continue;
+    TAP.marks[i] = Math.max(0, TAP.marks[i] + d); moved++;
+  }
+  /* 원래 LRC 시각 — 아직 안 찍은 줄까지 같이 미룬다 */
+  for (L = 0; L < TAP.times.length; L++) {
+    if (TAP.times[L] == null || !isFinite(TAP.times[L])) continue;
+    if (!all && !selSet[L]) continue;
+    TAP.times[L] = Math.max(0, TAP.times[L] + d); moved++;
+  }
+  /* 다른 모드·트랙에서 붙들어 둔 기록 */
+  for (L = 0; L < TAP.caps.length; L++) {
+    var c = TAP.caps[L];
+    if (!c || !c.toks) continue;
+    if (!all && !selSet[L]) continue;
+    for (k = 0; k < c.toks.length; k++) {
+      var tk = c.toks[k];
+      if (!tk || tk.t == null || !isFinite(tk.t)) continue;
+      tk.t = Math.max(0, tk.t + d); moved++;
+    }
+  }
+  /* 간주 줄은 전체 밀기에서만 */
+  if (all) for (i = 0; i < TAP.gaps.length; i++) TAP.gaps[i].t = Math.max(0, TAP.gaps[i].t + d);
+  tapPaint();
+  tapListPaint();
+  tapTunePaint();
+  tapMsg((all ? '전체' : ('고른 ' + sel.length + '줄')) + ' · ' + (d > 0 ? '+' : '') + Math.round(d * 1000) + 'ms 옮겼어요', 'ok');
+  /* 미리보기 중이면 바뀐 싱크를 바로 반영 (재생 위치는 그대로) */
+  try {
+    var pv = $('lyr-pvbar');
+    if (pv && !pv.hidden) {
+      var raw = tapBuildLrc();
+      if (raw) lyrInstall(raw, { source: 'tap', label: '싱크' });
+    }
+  } catch (eP) {}
+  return true;
+}
+function tapTuneUndo(){
+  var snap = TAP.tuneStack && TAP.tuneStack.pop();
+  if (!snap) { tapMsg('되돌릴 수정이 없어요', ''); return false; }
+  tapTuneRestore(snap);
+  tapPaint(); tapListPaint();
+  tapMsg('방금 옮긴 것을 되돌렸어요', 'ok');
+  return true;
+}
+function tapTuneReset(){
+  if (!TAP.tuneBase) { tapMsg('초기화할 기준이 없어요', ''); return false; }
+  tapTuneRestore(TAP.tuneBase);
+  TAP.tuneStack = [];
+  tapPaint(); tapListPaint();
+  tapMsg('싱크 다듬기를 열기 전 상태로 돌렸어요', 'ok');
+  return true;
 }
 
 /* ---------- 슬라이드로 박자 찍기 ---------- */
@@ -9516,11 +10135,11 @@ function tapUndo(){
     /* 앞 줄로 거슬러 올라가며 찍힌 게 있는 줄을 찾는다 */
     var prev = (r ? r.a : TAP.idx) - 1, pl = -1;
     for (i = prev; i >= 0; i--) if (TAP.marks[i] != null) { pl = TAP.items[i].line; break; }
-    if (pl < 0) { tapMsg('되돌릴 박자가 없어요', ''); return; }
+    if (pl < 0) { tapMsg('되돌릴 싱크가 없어요', ''); return; }
     L = pl;
     r = tapLineRange(L);
   }
-  if (!r) { tapMsg('되돌릴 박자가 없어요', ''); return; }
+  if (!r) { tapMsg('되돌릴 싱크가 없어요', ''); return; }
   if (TAP.caps) TAP.caps[L] = null;          /* 지우는 줄은 붙들어 둔 기록도 놓아 준다 */
   var firstT = null;
   for (i = r.a; i <= r.b; i++) {
@@ -9569,8 +10188,8 @@ function tapResetAsk(){
   var body = $('tap-confirm-body');
   if (body) {
     body.textContent = n
-      ? ('지금까지 찍은 박자 ' + n + '개가 모두 초기화되고, 노래가 처음(0:00)부터 다시 재생돼요.')
-      : '아직 찍은 박자가 없어요. 노래를 처음(0:00)부터 다시 재생할까요?';
+      ? ('지금까지 찍은 싱크 ' + n + '개가 모두 초기화되고, 노래가 처음(0:00)부터 다시 재생돼요.')
+      : '아직 찍은 싱크가 없어요. 노래를 처음(0:00)부터 다시 재생할까요?';
   }
   el.classList.remove('hidden');
 }
@@ -9769,7 +10388,7 @@ function tapMissingLines(){
 
 function tapPreview(){
   var raw = tapBuildLrc();
-  if (!raw) { tapMsg('먼저 박자를 찍어 주세요', 'err'); return; }
+  if (!raw) { tapMsg('먼저 싱크를 찍어 주세요', 'err'); return; }
   var ok = lyrInstall(raw, { source: 'tap', label: '내 미리보기', broadcast: false });
   if (!ok) { tapMsg('미리보기를 만들지 못했어요', 'err'); return; }
   var miss = tapMissingLines();
@@ -9812,29 +10431,71 @@ function tapUserTapCount(){
   return (TAP.gaps && TAP.gaps.length) ? TAP.gaps.length : 0;
 }
 
-function tapSubmit(){
-  if (TAP.busy) return;
-  /* 미리보기·기존 가사만 보고 그대로 제출해 엉뚱한 가사가 다시 올라가지 않게 (11/29) */
-  if (!tapUserTapCount()) { tapMsg('아직 직접 찍은 박자가 없어요 · 먼저 박자를 찍어 주세요', 'err'); return; }
-  var raw = tapBuildLrc();
-  if (!raw) { tapMsg('먼저 박자를 찍어 주세요', 'err'); return; }
+function tapSubmit(anon){
+  /* 제출 버튼 — 바로 올리지 않고, 이름을 확인하는 창을 먼저 연다 (11/30 제보)
+     · 이름을 정하지 않은 채 올라가 '익명'으로 박히는 일이 많았다 */
+  return tapSubmitOpen(anon);
+}
+
+function tapSubmitOpen(anon){
+  if (TAP.busy) return false;
+  if (!tapUserTapCount()) { tapMsg('아직 직접 찍은 싱크가 없어요 · 먼저 싱크를 찍어 주세요', 'err'); return false; }
+  if (!tapBuildLrc()) { tapMsg('먼저 싱크를 찍어 주세요', 'err'); return false; }
   var key = lyrTrackKey();
-  if (!key) { tapMsg('곡을 먼저 골라 주세요 (유튜브 영상이나 내 음원)', 'err'); return; }
-  var nick = '';
-  var ni = $('tap-nick');
-  if (ni) nick = String(ni.value || '').trim().slice(0, 16);
+  if (!key) { tapMsg('곡을 먼저 골라 주세요 (유튜브 영상이나 내 음원)', 'err'); return false; }
   var meta = lyrTrackMeta();
-  var title = String((meta.titles && meta.titles[0]) || lyrTrackName() || '').slice(0, 120) || '제목 없음';
-  var artist = String((meta.artists && meta.artists[0]) || '').slice(0, 120);
+  var ti = $('tap-title-in'), ai = $('tap-artist-in');
+  var st = $('tap-sub-title'), sa = $('tap-sub-artist'), sn = $('tap-sub-nick');
+  if (st) st.value = (ti && ti.value) ? ti.value : ((meta.titles && meta.titles[0]) || lyrTrackName() || '');
+  if (sa) sa.value = (ai && ai.value) ? ai.value : ((meta.artists && meta.artists[0]) || '');
+  if (sn) {
+    var saved = '';
+    try { saved = localStorage.getItem('sync.nick') || ''; } catch (e) {}
+    sn.value = saved || ($('tap-nick') ? String($('tap-nick').value || '') : '');
+  }
+  var sum = $('tap-submit-sum');
+  if (sum) sum.textContent = '가사 ' + TAP.lines.length + '줄 · 찍은 싱크 ' + tapUserTapCount() + '개 · 검수 후 모두에게 적용돼요';
+  var sheet = $('tap-submit-sheet');
+  if (sheet) sheet.classList.remove('hidden');
+  try { if (sn) { sn.focus(); sn.select(); } } catch (eF) {}
+  return true;
+}
+function tapSubmitClose(){
+  var sheet = $('tap-submit-sheet');
+  if (sheet) sheet.classList.add('hidden');
+}
+
+/* 실제 제출 — 확인 창에서 이름을 정한 뒤에만 불린다 */
+function tapSubmitDo(anon){
+  if (TAP.busy) return;
+  if (!tapUserTapCount()) { tapMsg('아직 직접 찍은 싱크가 없어요 · 먼저 싱크를 찍어 주세요', 'err'); tapSubmitClose(); return; }
+  var raw = tapBuildLrc();
+  if (!raw) { tapMsg('먼저 싱크를 찍어 주세요', 'err'); tapSubmitClose(); return; }
+  var key = lyrTrackKey();
+  if (!key) { tapMsg('곡을 먼저 골라 주세요 (유튜브 영상이나 내 음원)', 'err'); tapSubmitClose(); return; }
+  var sn = $('tap-sub-nick');
+  var nick = sn ? String(sn.value || '').trim().slice(0, 16) : '';
+  var st = $('tap-sub-title'), sa = $('tap-sub-artist');
+  var meta = lyrTrackMeta();
+  var title = String((st && st.value) || (meta.titles && meta.titles[0]) || lyrTrackName() || '').trim().slice(0, 120) || '제목 없음';
+  var artist = String((sa && sa.value) || (meta.artists && meta.artists[0]) || '').trim().slice(0, 120);
+  /* 다음에 또 쓸 이름 — 그대로 기억해 두고, 입력 칸에도 채워 둔다 */
+  try { localStorage.setItem('sync.nick', nick); } catch (e) {}
+  var mainNick = $('tap-nick'); if (mainNick) mainNick.value = nick;
+  var mainT = $('tap-title-in'), mainA = $('tap-artist-in');
+  if (mainT && st) mainT.value = String(st.value || '');
+  if (mainA && sa) mainA.value = String(sa.value || '');
+  var byline = anon ? '익명' : (nick || '익명');
   TAP.busy = true;
   tapMsg('제출하는 중…', '');
   lydbFetch('POST', LYDB.table, {
     video_id: key, title: title, artist: artist, lrc_text: raw,
-    author_name: nick || '익명', status: 'pending'
+    author_name: byline, status: 'pending'
   }).then(function(res){
     TAP.busy = false;
+    tapSubmitClose();
     if (!res.ok) { tapMsg('제출하지 못했어요 · 인터넷 연결을 확인해 주세요', 'err'); return; }
-    tapMsg('제출 완료! 검수 후 모두에게 적용돼요', 'ok');
+    tapMsg('제출 완료! (' + byline + ') 검수 후 모두에게 적용돼요', 'ok');
     toast('제출 완료! 검수 후 모두에게 적용돼요', 2600);
     lyrPvHide();
   });
@@ -9844,6 +10505,11 @@ function tapOpenUI(){
   var el = $('beat-overlay');
   if (!el) return;
   TAP.open = true;
+  try { if (document.body && document.body.classList) document.body.classList.add('tap-open'); } catch (eB) {}
+  /* 다시 열면 다듬기 패널은 접어 둔다 (11/30) */
+  if (TAP.tune) { TAP.tune = false; TAP.sel = {}; TAP.tuneStack = []; TAP.tuneBase = null; }
+  var tp = $('tap-tune-panel'); if (tp) tp.hidden = true;
+  tapTunePaint();
   el.classList.remove('hidden');
   tapMsg('', '');
   tapSetRate(1);
@@ -9864,6 +10530,16 @@ function tapOpenUI(){
   if (ta) { ta.hidden = true; }
   var ni = $('tap-nick');
   if (ni && !ni.value) { try { ni.value = localStorage.getItem('sync.nick') || ''; } catch (e) {} }
+  /* 제목·가수 — 지금 곡 메타데이터에서 나눠 미리 채운다 (곡이 바뀌면 새로) (11/30) */
+  try {
+    var mk = lyrTrackKey();
+    var mm = lyrTrackMeta();
+    var ti = $('tap-title-in'), ai = $('tap-artist-in');
+    var fresh = (TAP.metaKey !== mk);
+    if (ti && (fresh || !ti.value)) ti.value = (mm.titles && mm.titles[0]) || lyrTrackName() || '';
+    if (ai && (fresh || !ai.value)) ai.value = (mm.artists && mm.artists[0]) || '';
+    TAP.metaKey = mk;
+  } catch (eM) {}
   /* 노래를 처음(0:00)부터 틀며 찍는다 — 아직 찍은 게 없거나 곡을 새로 골랐을 때만 (11/29)
      이어서 찍는 중이면 재생 위치를 그대로 둔다 (미리보기 후 복귀 포함) */
   if (!tapUserTapCount()) tapRewind(0, true);
@@ -9873,6 +10549,7 @@ function tapCloseUI(){
   var el = $('beat-overlay');
   if (el) el.classList.add('hidden');
   TAP.open = false;
+  try { if (document.body && document.body.classList) document.body.classList.remove('tap-open'); } catch (eB) {}
   TAP.slide = null;
   tapSetRate(1);                       // 느리게 틀었다면 원래 속도로 되돌린다
 }
@@ -10238,6 +10915,12 @@ function updateTransport(){
     $('fs-play').classList.toggle('playing', S.playing);
     $('fs-play').setAttribute('aria-label', S.playing ? '일시정지' : '재생');
   }
+  /* 이전·다음 곡 — 재생목록이 없거나 게스트면 흐리게 (11/30) */
+  var canSkip = (S.role === 'host') && S.list.length > 0;
+  if ($('btn-prev')) $('btn-prev').classList.toggle('is-off', !canSkip);
+  if ($('btn-next')) $('btn-next').classList.toggle('is-off', !canSkip);
+  if ($('fs-prev')) $('fs-prev').classList.toggle('is-off', !canSkip);
+  if ($('fs-next')) $('fs-next').classList.toggle('is-off', !canSkip);
   mediaSessionUpdate();
   themeBeat();                      /* 표지색 테마의 둠칫둠칫 — 재생 상태를 따라간다 */
 }
@@ -11793,6 +12476,19 @@ function initUI(){
   });
   $('btn-q-clear').addEventListener('click', function(){ queueClear(); });
 
+  /* 재생 방식 — 반복·셔플·재생한 곡 빼기 (방 화면·전체 화면 두 벌) */
+  var qmodeBoxes = [$('q-modes'), $('fs-qmodes')];
+  for (var qi = 0; qi < qmodeBoxes.length; qi++) {
+    (function(box){
+      if (!box || !box.addEventListener) return;
+      box.addEventListener('click', function(e){
+        var b = e.target && e.target.closest ? e.target.closest('[data-qmode]') : null;
+        if (!b) return;
+        queueModeToggle(b.getAttribute('data-qmode'));
+      });
+    })(qmodeBoxes[qi]);
+  }
+
   $('btn-yt-join').addEventListener('click', function(){ ytJoin(); });
   $('btn-yt-realign').addEventListener('click', function(){ ytRealign(); });
   ytFoldInit();
@@ -11826,6 +12522,30 @@ function initUI(){
   });
 
   $('btn-play').addEventListener('click', togglePlay);
+
+  /* 메인 재생 줄 — 이전 곡 · 5초 뒤 · 5초 앞 · 다음 곡 (11/30) */
+  if ($('btn-prev')) $('btn-prev').addEventListener('click', function(){ unlockAudio(); queuePrev(); });
+  if ($('btn-next')) $('btn-next').addEventListener('click', function(){ unlockAudio(); queueNext(); });
+  function seekBy(sec){
+    if (!mediaHas()) { toast('먼저 음원이나 영상을 불러와 주세요'); return; }
+    if (S.role !== 'host') { toast('기준 기기에서 옮겨 주세요'); return; }
+    var dur = mediaDuration();
+    var target = mediaPos() + sec;
+    if (dur > 0) target = clamp(target, 0, Math.max(0, dur - 0.2));
+    hostSeek(Math.max(0, target));
+  }
+  if ($('btn-back5')) $('btn-back5').addEventListener('click', function(){ unlockAudio(); seekBy(-5); });
+  if ($('btn-fwd5')) $('btn-fwd5').addEventListener('click', function(){ unlockAudio(); seekBy(5); });
+
+  /* 수동 보정 — 필요할 때만 펼친다 */
+  if ($('btn-nudge-toggle')) $('btn-nudge-toggle').addEventListener('click', function(){
+    var p = $('nudge-panel');
+    if (!p) return;
+    var open = !!p.hidden;
+    p.hidden = !open;
+    this.setAttribute('aria-expanded', open ? 'true' : 'false');
+    this.classList.toggle('on', open);
+  });
 
   $('btn-local-file').addEventListener('click', function(){
     unlockAudio();
@@ -12064,8 +12784,32 @@ function initUI(){
     }
     var b = e.target && e.target.closest ? e.target.closest('[data-line]') : null;
     if (!b) return;
-    tapJumpLine(parseInt(b.getAttribute('data-line'), 10) || 0);
+    var ln = parseInt(b.getAttribute('data-line'), 10) || 0;
+    /* 다듬는 중이면 줄을 고르기만 — 실제 이동은 위의 ±버튼 */
+    if (TAP.tune) { TAP.sel[ln] = !TAP.sel[ln]; tapListPaint(); tapTunePaint(); return; }
+    tapJumpLine(ln);
   });
+  /* 싱크 다듬기 */
+  if ($('tap-tune')) $('tap-tune').addEventListener('click', function(){ tapTuneOpen(); });
+  (function(){
+    var btns = document.querySelectorAll('#tap-tune-panel [data-tune]'), i;
+    for (i = 0; i < btns.length; i++) {
+      btns[i].addEventListener('click', function(){
+        tapTuneShift(parseInt(this.getAttribute('data-tune'), 10));
+      });
+    }
+  })();
+  if ($('tap-tune-all')) $('tap-tune-all').addEventListener('click', function(){
+    var L;
+    TAP.sel = {};
+    for (L = 0; L < TAP.lines.length; L++) TAP.sel[L] = true;
+    tapListPaint(); tapTunePaint();
+  });
+  if ($('tap-tune-none')) $('tap-tune-none').addEventListener('click', function(){
+    TAP.sel = {}; tapListPaint(); tapTunePaint();
+  });
+  if ($('tap-tune-undo')) $('tap-tune-undo').addEventListener('click', tapTuneUndo);
+  if ($('tap-tune-reset')) $('tap-tune-reset').addEventListener('click', tapTuneReset);
   /* 트랙 전환 — 메인 보컬 ↔ 백보컬 덧입히기 (11/29) */
   (function(){
     var rows = [['tap-track-main', 'main'], ['tap-track-bg', 'bg']], i, el;
@@ -12120,8 +12864,17 @@ function initUI(){
     ADM.preview = null; admPaintBar();
   });
   if ($('lyr-pv-submit')) $('lyr-pv-submit').addEventListener('click', function(){
-    tapOpenUI();
+    /* 바로 올리지 않는다 — 이름을 확인하는 창을 먼저 (11/30) */
     tapSubmit();
+  });
+  /* 제출 확인 창 */
+  if ($('tap-submit-go')) $('tap-submit-go').addEventListener('click', function(){ tapSubmitDo(false); });
+  if ($('tap-submit-anon')) $('tap-submit-anon').addEventListener('click', function(){ tapSubmitDo(true); });
+  if ($('tap-submit-cancel')) $('tap-submit-cancel').addEventListener('click', tapSubmitClose);
+  if ($('tap-submit-backdrop')) $('tap-submit-backdrop').addEventListener('click', tapSubmitClose);
+  if ($('tap-anon-submit')) $('tap-anon-submit').addEventListener('click', function(){
+    /* 이름 없이 바로 — 사용자가 익명을 골랐을 때만 */
+    tapSubmitDo(true);
   });
   /* 가사가 없는 곡의 ‘가사 직접 입력’ — 에디터를 열고 수정 칸을 펼친다 */
   if ($('lyr-empty')) $('lyr-empty').addEventListener('click', function(e){
