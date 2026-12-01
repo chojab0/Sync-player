@@ -814,6 +814,8 @@ input[type=range]:disabled::-webkit-slider-thumb{background:#8e8e93;box-shadow:n
 /* 아이콘은 요소마다 의도한 방식으로 그린다 — 여기에 stroke:none 을 두면 선으로 그린
    5초 아이콘(원호·화살촉)이 통째로 사라지고, 이전/다음 세로 막대도 안 보인다 (12/01 제보) */
 .transport .tbtn svg{width:19px;height:19px;fill:currentColor}
+/* 5초 뒤·앞 아이콘은 원·화살촉·숫자가 함께 들어가 한 땀 크게 — 19px 에서는 뭉쳤다 (12/01 제보) */
+.transport .tbtn.skip svg{width:21px;height:21px}
 .transport .tbtn svg text{font-family:inherit}
 .transport .tbtn:active{transform:scale(.94);background:rgba(255,255,255,.14)}
 .transport .tbtn[disabled],.transport .tbtn.is-off{opacity:.36}
@@ -978,25 +980,34 @@ body.tap-open #lyr-lines .lyr-line.is-bg.on{opacity:1}
    · background-clip:text + 투명 글자 조합은 iOS Safari 에서 뒤쪽 앨범아트 블러 색(핑크)이
      글자 안으로 비쳐 나오는 렌더링 버그가 있었다. 색·밝기·그림자만으로 밝힌다 (11/29)
    · 12/01: 다 채워진 단어/글자가 살짝 커진다(요청) — 리플로우가 없도록 transform 만 쓴다
-     그래서 .lyr-w 는 inline-block (줄바꿈은 토큰 사이 공백에서 그대로 일어난다) */
-.lyr-line .lyr-w{display:inline-block;color:inherit;transform-origin:center;transition:transform .26s cubic-bezier(.22,1,.36,1)}
+     그래서 .lyr-w 는 inline-block (줄바꿈은 토큰 사이 공백에서 그대로 일어난다)
+   · 12/01 밤 손질 (제보 "커질 때 그 줄이 흔들린다" + "넣고 나서 느려졌다")
+     ① 기준점을 transform-origin:center 80% (글자 밑동)로 — center 였을 때는 커질 때
+        글자가 위아래로도 움직여 줄 전체가 들썩이는 것처럼 보였다
+     ② 크기는 1.035 로 낮춰 서브픽셀 흔들림을 줄였다
+     ③ transform 전환을 걷어냈다 — 단어가 찰 때마다(초당 몇 번) .26s 전환이 걸리면
+        iOS 가 단어마다 합성 레이어를 새로 만들었다 없애며 흔들림과 버벅임을 함께 만들었다.
+        지금은 찰 때 한 번만 3.5% 커지고 끝난다(다시 그리는 건 그 단어 하나, 한 번)
+     ④ will-change / translateZ(0) 는 일부러 쓰지 않는다 — 화면의 단어 수만큼 GPU 레이어가
+        생겨 오히려 iOS Safari 가 크게 느려진다 */
+.lyr-line .lyr-w{display:inline-block;color:inherit;transform-origin:center 80%}
 .lyr-line.cur .lyr-w{color:rgba(255,255,255,.35);text-shadow:none}
 html.tv-lite .lyr-line.cur .lyr-w{color:inherit}
 /* 영단어 묶음 — 글자별 싱크에서 영어 알파벳을 낱자로 키우면 어색해서
    공백 없이 붙은 라틴 글자(+ 문장부호)를 한 덩어리로 감싸 두고 덩어리째 키운다 */
-.lyr-wg{display:inline-block;transform-origin:center;transition:transform .26s cubic-bezier(.22,1,.36,1)}
+.lyr-wg{display:inline-block;transform-origin:center 80%}
 /* 띄어쓰기 칸 — inline-block 안의 공백이 접혀 사라지지 않게 */
 .lyr-ws{white-space:pre}
-/* 채워진 토큰·영단어가 살짝 커진다 */
-.lyr-line.cur .lyr-w.on{transform:scale(1.05)}
-.lyr-line.cur .lyr-wg.on{transform:scale(1.05)}
+/* 채워진 토큰·영단어가 살짝 커진다 (전환 없음 · 기준점은 글자 밑동) */
+.lyr-line.cur .lyr-w.on{transform:scale(1.035)}
+.lyr-line.cur .lyr-wg.on{transform:scale(1.035)}
 .lyr-line.cur .lyr-wg .lyr-w.on{transform:none}   /* 영단어는 덩어리가 대신 커진다 (두 번 커지지 않게) */
+.lyr-line.cur .lyr-w.lyr-ws.on{transform:none}   /* 띄어쓰기 칸은 커질 게 없다 — 다시 그리지 않는다 */
 /* TV 경량 모드 — 글자마다 합성 레이어를 만들지 않는다 */
 html.tv-lite .lyr-line .lyr-w,html.tv-lite .lyr-wg,html.tv-lite .lyr-line.cur .lyr-w.on,html.tv-lite .lyr-line.cur .lyr-wg.on{transform:none;transition:none}
 @media (prefers-reduced-motion: reduce){
   .lyr-line .lyr-w,.lyr-wg{transition:none}
-}
-/* 애플뮤직(노래방) 스타일 — 현재 줄 글자 위에 ::after 로 순백을 덮고 왼쪽부터 채운다
+}/* 애플뮤직(노래방) 스타일 — 현재 줄 글자 위에 ::after 로 순백을 덮고 왼쪽부터 채운다
    · 배경 클립·투명 글자를 쓰지 않는다 → iOS Safari 핑크색 비침 없음
    · clip-path 대신 mask 그라데이션으로 경계를 부드럽게 번지게 한다 (11/29)
      --m0: 불투명이 끝나는 지점, --m1: 투명해지는 지점 (그 사이 24%가 페더링)
@@ -1266,6 +1277,8 @@ body.tap-edit .tap-tracks,body.tap-edit .tap-rates{display:none}
 .tap-adm-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
 .tap-adm-btn{flex:1 1 calc(50% - 3px);height:36px;border-radius:11px;font-size:12px;font-weight:700;letter-spacing:-.01em;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#e5e5ea}
 .tap-adm-btn.ok{background:rgba(48,209,88,.18);border-color:rgba(48,209,88,.45);color:#6ef29a}
+.tap-adm-btn.no{background:rgba(255,69,58,.16);border-color:rgba(255,69,58,.4);color:#ff9c95}
+.tap-adm-btn[hidden]{display:none}
 .tap-adm-btn.save{background:rgba(10,132,255,.2);border-color:rgba(10,132,255,.45);color:#9ccbff}
 /* 처음부터 확인 팝업 — 지우기 전에 한 번 묻는다 (11/29) */
 .tap-confirm-sheet{max-width:360px}
@@ -1457,6 +1470,13 @@ body.tap-edit .tap-tracks,body.tap-edit .tap-rates{display:none}
   background:rgba(255,255,255,.05);border:1px dashed rgba(255,255,255,.16);color:var(--dim2);
 }
 .adm-top{padding-bottom:12px}
+/* 대기 중 / 승인됨 탭 (12/01) */
+.adm-tabs-wrap{padding:10px 16px 0}
+.adm-tabs{display:flex;gap:5px;padding:3px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.adm-tab{flex:1;height:32px;border-radius:9px;font-size:12px;font-weight:650;letter-spacing:-.01em;color:var(--dim2);background:transparent;border:0}
+.adm-tab.on{background:rgba(255,255,255,.11);color:#f5f5f7}
+.adm-tab b{margin-left:3px;font-size:11px;font-weight:800;color:var(--mint);font-variant-numeric:tabular-nums}
+.adm-tab b:empty{display:none}
 .adm-pin-row{display:flex;gap:8px;padding:12px 16px 0}
 .adm-list-wrap{max-height:52vh;overflow-y:auto;scrollbar-width:none}
 .adm-list-wrap::-webkit-scrollbar{display:none}
@@ -2711,14 +2731,14 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.8" y="5.6" width="2.4" height="12.8" rx="1.2" fill="currentColor"/><path d="M19.2 7.5v9q0 1.3-1.12.64l-7.56-4.48q-1.12-.66 0-1.32l7.56-4.48q1.12-.66 1.12.64z" fill="currentColor"/></svg>
       </button>
       <button class="tbtn skip" id="btn-back5" type="button" aria-label="5초 뒤로" title="5초 뒤로">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.85A7.15 7.15 0 1 0 16.2 8.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M9.6 4.95 12.9 3.25 12.9 6.65Z" fill="currentColor"/><text x="12" y="15.1" text-anchor="middle" font-size="7.6" font-weight="700" fill="currentColor">5</text></svg>
+        <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M6.48 6.98A7.8 7.8 0 0 0 6.48 18.02A7.8 7.8 0 0 0 17.52 18.02A7.8 7.8 0 0 0 17.52 6.98" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M15.61 5.08L18.61 5.89L16.42 8.08Z" fill="currentColor"/><path d="M13.75 8.85H10.5v2.25c.5-.36 1.06-.55 1.66-.55 1.45 0 2.45 1 2.45 2.4 0 1.55-1.08 2.5-2.72 2.5-.95 0-1.72-.33-2.26-.92" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <button class="play-btn" id="btn-play" aria-label="재생">
         <svg id="ico-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6c0 .8.9 1.3 1.6.9l10.3-6.8c.6-.4.6-1.4 0-1.8L9.6 4.3C8.9 3.9 8 4.4 8 5.2z"/></svg>
         <svg id="ico-pause" viewBox="0 0 24 24" style="display:none"><path d="M7 4.5h3.6c.5 0 .9.4.9.9v13.2c0 .5-.4.9-.9.9H7c-.5 0-.9-.4-.9-.9V5.4c0-.5.4-.9.9-.9zm6.4 0H17c.5 0 .9.4.9.9v13.2c0 .5-.4.9-.9.9h-3.6c-.5 0-.9-.4-.9-.9V5.4c0-.5.4-.9.9-.9z"/></svg>
       </button>
       <button class="tbtn skip" id="btn-fwd5" type="button" aria-label="5초 앞으로" title="5초 앞으로">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.85A7.15 7.15 0 1 1 7.8 8.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M14.4 4.95 11.1 3.25 11.1 6.65Z" fill="currentColor"/><text x="12" y="15.1" text-anchor="middle" font-size="7.6" font-weight="700" fill="currentColor">5</text></svg>
+        <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M17.52 6.98A7.8 7.8 0 0 1 17.52 18.02A7.8 7.8 0 0 1 6.48 18.02A7.8 7.8 0 0 1 6.48 6.98" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8.39 5.08L7.58 8.08L5.39 5.89Z" fill="currentColor"/><path d="M13.75 8.85H10.5v2.25c.5-.36 1.06-.55 1.66-.55 1.45 0 2.45 1 2.45 2.4 0 1.55-1.08 2.5-2.72 2.5-.95 0-1.72-.33-2.26-.92" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <button class="tbtn" id="btn-next" type="button" aria-label="다음 곡" title="다음 곡">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="16.8" y="5.6" width="2.4" height="12.8" rx="1.2" fill="currentColor"/><path d="M4.8 7.5v9q0 1.3 1.12.64l7.56-4.48q1.12-.66 0-1.32L5.92 6.86Q4.8 6.2 4.8 7.5z" fill="currentColor"/></svg>
@@ -2886,14 +2906,14 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
               <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><rect x="4.8" y="5.6" width="2.4" height="12.8" rx="1.2" fill="currentColor"/><path d="M19.2 7.5v9q0 1.3-1.12.64l-7.56-4.48q-1.12-.66 0-1.32l7.56-4.48q1.12-.66 1.12.64z" fill="currentColor"/></svg>
             </button>
             <button class="fs-tbtn skip" id="fs-back5" type="button" aria-label="5초 뒤로" title="5초 뒤로">
-              <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 4.85A7.15 7.15 0 1 0 16.2 8.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M9.6 4.95 12.9 3.25 12.9 6.65Z" fill="currentColor"/><text x="12" y="15.1" text-anchor="middle" font-size="7.6" font-weight="700" fill="currentColor">5</text></svg>
+              <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M6.48 6.98A7.8 7.8 0 0 0 6.48 18.02A7.8 7.8 0 0 0 17.52 18.02A7.8 7.8 0 0 0 17.52 6.98" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M15.61 5.08L18.61 5.89L16.42 8.08Z" fill="currentColor"/><path d="M13.75 8.85H10.5v2.25c.5-.36 1.06-.55 1.66-.55 1.45 0 2.45 1 2.45 2.4 0 1.55-1.08 2.5-2.72 2.5-.95 0-1.72-.33-2.26-.92" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
             <button class="fs-tbtn main" id="fs-play" type="button" aria-label="재생">
               <svg class="ico-play" viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M8 5.2v13.6c0 .8.9 1.3 1.6.9l10.3-6.8c.6-.4.6-1.4 0-1.8L9.6 4.3C8.9 3.9 8 4.4 8 5.2z"/></svg>
               <svg class="ico-pause" viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M7 4.5h3.6c.5 0 .9.4.9.9v13.2c0 .5-.4.9-.9.9H7c-.5 0-.9-.4-.9-.9V5.4c0-.5.4-.9.9-.9zm6.4 0H17c.5 0 .9.4.9.9v13.2c0 .5-.4.9-.9.9h-3.6c-.5 0-.9-.4-.9-.9V5.4c0-.5.4-.9.9-.9z"/></svg>
             </button>
             <button class="fs-tbtn skip" id="fs-fwd5" type="button" aria-label="5초 앞으로" title="5초 앞으로">
-              <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 4.85A7.15 7.15 0 1 1 7.8 8.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M14.4 4.95 11.1 3.25 11.1 6.65Z" fill="currentColor"/><text x="12" y="15.1" text-anchor="middle" font-size="7.6" font-weight="700" fill="currentColor">5</text></svg>
+              <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M17.52 6.98A7.8 7.8 0 0 1 17.52 18.02A7.8 7.8 0 0 1 6.48 18.02A7.8 7.8 0 0 1 6.48 6.98" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8.39 5.08L7.58 8.08L5.39 5.89Z" fill="currentColor"/><path d="M13.75 8.85H10.5v2.25c.5-.36 1.06-.55 1.66-.55 1.45 0 2.45 1 2.45 2.4 0 1.55-1.08 2.5-2.72 2.5-.95 0-1.72-.33-2.26-.92" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
             <button class="fs-tbtn" id="fs-next" type="button" aria-label="다음 곡" title="다음 곡">
               <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><rect x="16.8" y="5.6" width="2.4" height="12.8" rx="1.2" fill="currentColor"/><path d="M4.8 7.5v9q0 1.3 1.12.64l7.56-4.48q1.12-.66 0-1.32L5.92 6.86Q4.8 6.2 4.8 7.5z" fill="currentColor"/></svg>
@@ -3059,6 +3079,7 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
         <div class="tap-adm-acts">
           <button class="tap-adm-btn save" id="tap-adm-save" type="button">수정본 저장</button>
           <button class="tap-adm-btn ok" id="tap-adm-ok" type="button">수정본으로 승인</button>
+          <button class="tap-adm-btn no" id="tap-adm-drop" type="button" hidden>내리기</button>
           <button class="tap-adm-btn" id="tap-adm-cancel" type="button">닫기</button>
         </div>
       </div>
@@ -3176,6 +3197,13 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
         <button class="tap-submit" id="adm-open" type="button">열기</button>
       </div>
       <p class="tap-msg" id="adm-msg"></p>
+    </div>
+    <div class="sheet-group adm-tabs-wrap">
+      <!-- 대기 중 / 승인됨 — 승인된 가사도 골라 다시 고칠 수 있게 (12/01 요청) -->
+      <div class="adm-tabs" role="tablist" aria-label="검수함 상태">
+        <button class="adm-tab on" id="adm-tab-pending" data-adm-tab="pending" type="button" role="tab" aria-selected="true">대기 중<b id="adm-cnt-pending"></b></button>
+        <button class="adm-tab" id="adm-tab-approved" data-adm-tab="approved" type="button" role="tab" aria-selected="false">승인됨<b id="adm-cnt-approved"></b></button>
+      </div>
     </div>
     <div class="sheet-group adm-list-wrap">
       <div class="adm-list" id="adm-list"></div>
@@ -8167,7 +8195,7 @@ function lyrWordTick(li, line, nextT, pos){
   /* 줄마다 계획을 붙여 둔다 — 메인과 백보컬이 같은 프레임에 함께 차올라도
      캐시가 한 칸뿐이면 매 프레임 두 번씩 다시 계산하게 된다 (11/29) */
   var c = li.__lyrW;
-  if (!c) { c = li.__lyrW = { nodes: li.querySelectorAll('.lyr-w'), cLine: null, cNext: null, plan: null }; }
+  if (!c) { c = li.__lyrW = { nodes: li.querySelectorAll('.lyr-w'), groups: li.querySelectorAll('.lyr-wg'), cLine: null, cNext: null, plan: null }; }
   var nodes = c.nodes;
   if (!nodes.length) return;
   /* 같은 줄에서는 [시작,끝] 계획을 다시 만들지 않는다 (매 프레임 돌아도 가볍게) */
@@ -8224,15 +8252,15 @@ function lyrWordTick(li, line, nextT, pos){
     }
   }
   /* 영단어 묶음(.lyr-wg) — 안의 글자가 하나라도 다 채워졌으면 묶음째 살짝 커진다 (12/01 요청)
-     · 픽셀 단위로 매 프레임 훑지 않고, 글자 상태가 바뀐 프레임에만 다시 본다 */
+     · 목록은 줄마다 처음 볼 때 한 번만 찾아 두고(위 캐시), 글자 상태가 바뀐 프레임에만 다시 본다
+     · 매 프레임 querySelectorAll 을 돌리면 iOS 에서 그 자체가 눈에 띄게 무겁다 (12/01 제보) */
   if (changed) {
     var groups = c.groups;
-    if (!groups) groups = c.groups = li.querySelectorAll('.lyr-wg');
-    for (i = 0; i < groups.length; i++) {
-      var g = groups[i], gon = false;
-      if (g.querySelector) gon = !!g.querySelector('.lyr-w.on');
-      else if (g.getElementsByClassName) gon = !!g.getElementsByClassName('on').length;
-      if (g.__lyrGOn !== gon) { g.__lyrGOn = gon; if (g.classList) g.classList.toggle('on', gon); }
+    if (groups && groups.length) {
+      for (i = 0; i < groups.length; i++) {
+        var g = groups[i], gon = !!g.querySelector('.lyr-w.on');
+        if (g.__lyrGOn !== gon) { g.__lyrGOn = gon; g.classList.toggle('on', gon); }
+      }
     }
   }
 }
@@ -8507,7 +8535,7 @@ var LYR_SCROLL_CHECK = { at: 0 };
    · 터치·휠·스크롤이 생기면 5초 동안 따라가지 않는다
    · 가사 줄을 눌러 이동할 때는 바로 다시 따라간다 */
 var LYR_HOLD = { until: 0 };
-var LYR_PROG = { at: 0 };            /* 우리가 옮긴 스크롤인지 구분 */
+var LYR_PROG = { at: 0, until: 0 };  /* 우리가 옮긴 스크롤인지 구분 — until 은 '이 시각까지는 내가 굴리는 중' (12/01) */
 function lyrHold(ms){
   LYR_HOLD.until = Date.now() + (ms == null ? 5000 : ms);
   /* 손으로 넘겨 보기 시작하면 진행 중인 자동 스크롤도 바로 멈춘다 (11/30) */
@@ -8529,7 +8557,7 @@ function lyrScrollAnim(list, top){
   var from = list.scrollTop || 0;
   var delta = top - from;
   if (!(Math.abs(delta) > 1)) return;
-  if (LYR_SCROLL === 'auto' || typeof window === 'undefined' || !window.requestAnimationFrame) { lyrSetTop(list, top); return; }
+  if (LYR_SCROLL === 'auto' || typeof window === 'undefined' || !window.requestAnimationFrame) { lyrSetTop(list, top); LYR_PROG.until = Date.now() + 400; return; }
   if (LYR_ANIM.id) { try { cancelAnimationFrame(LYR_ANIM.id); } catch (eC) {} LYR_ANIM.id = 0; }
   /* 한 줄 340ms · 먼 거리는 최대 560ms — 시작과 끝이 모두 부드러운 가감속 (12/01 요청
      · 예전 105ms 순수 ease-out 은 출발이 너무 빨라 줄이 바뀔 때마다 퍽퍽 튀었다) */
@@ -8540,10 +8568,19 @@ function lyrScrollAnim(list, top){
     var p = Math.min(1, ((ts || 0) - t0) / dur);
     var e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;   // easeInOutCubic
     var v = from + delta * e;
+    /* 우리가 굴리는 동안 계속 '내 스크롤' 표시를 새로 찍는다 (12/01 치명 버그)
+       · 스크롤 이벤트는 프레임보다 늦게 도착한다. 예전엔 시작할 때 한 번만 찍어서
+         160ms 만 지나면 우리 스크롤이 '손으로 민 것'으로 오인됐고 → 5초 대기(lyrHold)가
+         진행 중인 애니메이션을 그 자리에서 취소해, 강조 줄이 화면 밖으로 사라졌다 */
+    LYR_PROG.until = Date.now() + 400;
     if (first) { first = false; lyrSetTop(list, v); }   // 시작 표시는 scrollTo 로 한 번만
     else list.scrollTop = v;
     if (p < 1) LYR_ANIM.id = window.requestAnimationFrame(step);
-    else LYR_ANIM.id = 0;
+    else {
+      LYR_ANIM.id = 0;
+      LYR_PROG.at = Date.now(); LYR_PROG.until = Date.now() + 280;   // 끝난 뒤 늦게 오는 이벤트까지
+      if (Math.abs((list.scrollTop || 0) - top) > 1) lyrSetTop(list, top);   // 브라우저가 값을 깎았으면 자리로
+    }
   };
   LYR_ANIM.id = window.requestAnimationFrame(step);
 }
@@ -8551,6 +8588,7 @@ function lyrScrollTo(list, idx, top){
   LYR_SCROLL_DONE.at = Date.now();
   LYR_SCROLL_DONE.idx = idx;
   LYR_PROG.at = Date.now();
+  LYR_PROG.until = Date.now() + 400;
   lyrScrollAnim(list, top);
 }
 /* 가사 목록의 사용자 스크롤 감지 — 한 번만 건다 */
@@ -8566,7 +8604,12 @@ function lyrWatchScroll(list){
   list.addEventListener('scroll', function(){
     /* 가사는 위아래로만 — 웬일인지 가로로 밀렸으면 바로 제자리로 돌린다 (11/30) */
     if (list.scrollLeft) { try { list.scrollLeft = 0; } catch (eS) {} }
-    if (Date.now() - LYR_PROG.at < 160) return;      // 우리가 옮긴 스크롤은 무시
+    /* 우리가 옮긴 스크롤은 무시 (12/01 치명 버그 수정)
+       · 애니메이션이 도는 동안은 무조건 우리 스크롤이다
+       · 끝난 뒤에도 280ms 는 늦게 도착하는 이벤트를 흘려보낸다
+       · 예전엔 160ms 한 번만 보고 '손 스크롤'로 오인해 5초 대기를 걸었고,
+         그 대기가 방금 시작한 애니메이션까지 취소해 강조 줄이 화면 밖으로 밀려났다 */
+    if (LYR_ANIM.id || Date.now() < (LYR_PROG.until || 0) || Date.now() - LYR_PROG.at < 200) return;
     lyrHold(5000);
   }, { passive: true });
 }
@@ -8719,7 +8762,7 @@ function lyrTick(force){
        레이아웃 확인(offsetTop)은 250ms 에 한 번만 한다 — 글자 채우기만 매 프레임 */
     var curEl = focusEl;
     var nowMs = Date.now();
-    if (curEl && !lyrHeld() && !lyrScrollBlocked(focus) && (nowMs - LYR_SCROLL_CHECK.at) >= 250) {
+    if (curEl && !LYR_ANIM.id && !lyrHeld() && !lyrScrollBlocked(focus) && (nowMs - LYR_SCROLL_CHECK.at) >= 250) {
       LYR_SCROLL_CHECK.at = nowMs;
       var wantTop = lyrCenterTop(list, curEl);
       var tol = Math.max(40, (curEl.offsetHeight || 0));
@@ -9435,7 +9478,7 @@ function tapStateReset(){
   TAP.marks = []; TAP.gaps = []; TAP.guided = false; TAP.slide = null; TAP.srcText = ''; TAP.caps = [];
   TAP.bg = []; TAP.track = 'main';
 }
-var ADM = { open: false, pin: '', rows: [], msg: '', kind: '', loading: false, preview: null };
+var ADM = { open: false, pin: '', rows: [], msg: '', kind: '', loading: false, preview: null, status: 'pending', pending: [], approvedCount: 0 };
 
 /* 초 → LRC 타임스탬프 (mm:ss.xx) */
 function lrcStamp(t){
@@ -9724,10 +9767,17 @@ function tapSeedFromLyr(){
 function lyrEditApply(){
   var ta = $('tap-src');
   if (!ta) return false;  var rows = String(ta.value || '').replace(/\r\n?/g, '\n').split('\n');
-  var want = [], i, k;
+  var want = [], headT = [], headBg = [], i, k;
   for (i = 0; i < rows.length; i++) {
-    var body = rows[i].replace(/\s+/g, ' ').trim();
-    if (body) want.push(body);
+    /* 타임스탬프·마커가 붙어 있어도 글자만 남긴다 (12/01)
+       · 검수 편집에서 원본 LRC([00:10.40]·<00:10.67>·{bg})를 붙여도 태그가 가사로 들어가지 않게
+       · 줄 머리의 [mm:ss.xx] 는 버리지 않고 시각 후보로, {bg} 는 백보컬 표시로 살려 둔다 */
+    var raw = rows[i], t0 = null;
+    var mo = /^\s*\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/.exec(raw);
+    if (mo) t0 = Math.max(0, parseInt(mo[1], 10) * 60 + parseInt(mo[2], 10) + (mo[3] ? parseInt((mo[3] + '00').slice(0, 3), 10) / 1000 : 0));
+    var rawBg = /\{bg\}/i.test(raw);
+    var body = raw.replace(/\[[^\]]*\]/g, ' ').replace(/<[^>]*>/g, ' ').replace(/\{bg\}/gi, ' ').replace(/\s+/g, ' ').trim();
+    if (body) { want.push(body); headT.push(t0); headBg.push(rawBg); }
   }
   if (!want.length) { tapMsg('가사를 한 줄 이상 입력해 주세요', 'err'); return false; }
   if (S.role === 'guest') { tapMsg('가사는 호스트 기기에서 고칠 수 있어요', 'err'); return false; }
@@ -9744,6 +9794,8 @@ function lyrEditApply(){
       for (k = 0; k < old.length; k++) if (old[k] && old[k].bg && old[k].text === want[i]) { bg = true; break; }
       if (!bg && old.length === want.length && old[i] && old[i].bg) bg = true;
     }
+    if (t == null && headT[i] != null) t = headT[i];     /* 줄머리 [mm:ss.xx] 가 있으면 그것을 */
+    if (headBg[i]) bg = true;                            /* 붙여 넣은 {bg} 표시도 살린다 */
     times.push(t);
     bgs.push(bg);
   }
@@ -11072,9 +11124,11 @@ function admMsg(text, kind){
 function admPaint(){
   var box = $('adm-list');
   if (!box) return;
+  var approvedTab = (ADM.status === 'approved');
   if (ADM.loading) { box.innerHTML = '<p class="adm-empty">불러오는 중…</p>'; return; }
   if (!ADM.rows.length) {
-    box.innerHTML = '<p class="adm-empty">' + (ADM.pin ? '대기 중인 가사가 없어요' : 'PIN 을 넣고 열기를 눌러 주세요') + '</p>';
+    box.innerHTML = '<p class="adm-empty">' + (!ADM.pin ? 'PIN 을 넣고 열기를 눌러 주세요'
+      : (approvedTab ? '아직 승인된 가사가 없어요' : '대기 중인 가사가 없어요')) + '</p>';
     return;
   }
   var html = '', i;
@@ -11083,18 +11137,45 @@ function admPaint(){
     var name = [r.artist, r.title].filter(Boolean).join(' — ') || r.title || r.video_id || '가사';
     var when = String(r.created_at || '').slice(0, 10);
     var lrc = String(r.lrc_text || '').split('\n').slice(0, 3).join('\n');
+    /* 승인됨 탭 — 이미 승인된 기여는 '승인' 대신 '내리기'만 (12/01) */
+    var acts = approvedTab
+      ? '<button class="adm-act" data-adm="preview" type="button">미리 듣기</button>' +
+        '<button class="adm-act edit" data-adm="edit" type="button">편집·싱크 다듬기</button>' +
+        '<button class="adm-act no" data-adm="rejected" type="button">내리기</button>'
+      : '<button class="adm-act" data-adm="preview" type="button">미리 듣기</button>' +
+        '<button class="adm-act edit" data-adm="edit" type="button">편집·싱크 다듬기</button>' +
+        '<button class="adm-act ok" data-adm="approved" type="button">승인</button>' +
+        '<button class="adm-act no" data-adm="rejected" type="button">반려</button>';
     html += '<div class="adm-row" data-id="' + escHtml(r.id || '') + '">' +
       '<div class="adm-row-top"><strong>' + escHtml(name) + '</strong><small>' + escHtml(when) + '</small></div>' +
       '<div class="adm-row-meta">' + escHtml(r.author_name || '익명') + ' · ' + escHtml(r.video_id || '') + '</div>' +
       '<p class="adm-row-lrc">' + escHtml(lrc) + '</p>' +
-      '<div class="adm-acts">' +
-        '<button class="adm-act" data-adm="preview" type="button">미리 듣기</button>' +
-        '<button class="adm-act edit" data-adm="edit" type="button">편집·싱크 다듬기</button>' +
-        '<button class="adm-act ok" data-adm="approved" type="button">승인</button>' +
-        '<button class="adm-act no" data-adm="rejected" type="button">반려</button>' +
-      '</div></div>';
+      '<div class="adm-acts">' + acts + '</div></div>';
   }
   box.innerHTML = html;
+}
+
+/* 탭(대기 중/승인됨) 표시 + 건수 */
+function admTabsPaint(){
+  var ids = { pending: 'adm-tab-pending', approved: 'adm-tab-approved' }, k;
+  for (k in ids) {
+    if (!Object.prototype.hasOwnProperty.call(ids, k)) continue;
+    var el = $(ids[k]);
+    if (!el) continue;
+    var on = (ADM.status === k);
+    el.classList.toggle('on', on);
+    try { el.setAttribute('aria-selected', on ? 'true' : 'false'); } catch (e) {}
+  }
+  var p = $('adm-cnt-pending'), a = $('adm-cnt-approved');
+  if (p) p.textContent = (ADM.pending && ADM.pending.length) ? String(ADM.pending.length) : '';
+  if (a) a.textContent = ADM.approvedCount ? String(ADM.approvedCount) : '';
+}
+
+function admSwitchTab(status){
+  status = (status === 'approved') ? 'approved' : 'pending';
+  if (ADM.status === status && ADM.rows.length) { admTabsPaint(); admPaint(); return; }
+  if (!ADM.pin) { admMsg('PIN 을 넣고 열기를 눌러 주세요', 'err'); return; }
+  admLoad(ADM.pin, status);
 }
 
 /* ---------------- 관리자 검수 편집 (12/01) ----------------
@@ -11107,12 +11188,28 @@ function admEditRow(row){
   admPreviewRow(row);                 /* 그 곱의 영상·가사를 그대로 불러온다 */
   admPaintBar();
   try { tapOpenUI(); } catch (e) {}
+  /* 가사 수정 칸은 접어 둔다 — 원본 LRC 의 [00:07.68] <00:08.14> 가 글자로 보이던 문제 (12/01 제보)
+     · 들어오면 바로 '싱크 편집/다듬기' 화면이고, 글자를 고치고 싶으면 '가사 수정'을 누르면 된다
+       (그때 보이는 것도 타임스탬프를 걷어낸 순수 가사 — tapCurText 가 LYR 줄 글자를 준다) */
   var ta = $('tap-src'), acts = $('tap-src-acts');
-  if (ta) { ta.hidden = false; ta.value = String(row.lrc_text || ''); }
-  if (acts) acts.hidden = false;
-  tapEditMode(true);
+  if (ta) { ta.hidden = true; ta.value = ''; }
+  if (acts) acts.hidden = true;
+  tapEditMode(false);
+  /* 이미 찍혀 있는 싱크를 패드·싱크 다듬기에 그대로 채운다 (다시 찍지 않아도 바로 밀고 당길 수 있게) */
+  var seeded = 0;
+  try { seeded = tapSeedFromLyr(); } catch (eS) { seeded = 0; }
+  try { tapTuneOpen(true); } catch (eT) {}
+  tapPaint(); tapListPaint(); tapTunePaint();
   tapAdmPaint();
-  toast('기여 가사를 불러왔어요 · 고친 뒤 저장하거나 승인하세요', 2400);
+  /* tapOpenUI 가 (찍은 칸이 없다고 보고) 처음으로 되감았을 수 있으니, 가사 첫 줄 앞으로 다시 맞춘다 */
+  try {
+    var first = null, i;
+    for (i = 0; i < LYR.lines.length; i++) if (LYR.lines[i].t != null && !LYR.lines[i].bg) { first = LYR.lines[i]; break; }
+    if (first && S.role === 'host' && seeded) admPreviewSeek(Math.max(0, first.t - 1));
+  } catch (eF) {}
+  tapMsg(seeded
+    ? ('기여 가사를 불러왔어요 · 찍혀 있던 싱크 ' + seeded + '칸을 그대로 채웠어요 · 아래 싱크 다듬기에서 밀고 당기면 돼요')
+    : '기여 가사를 불러왔어요 · 고친 뒤 저장하거나 승인하세요', 'ok');
 }
 function tapAdmPaint(){
   var c = $('tap-adm-card');
@@ -11122,7 +11219,24 @@ function tapAdmPaint(){
   if ($('tap-adm-author')) $('tap-adm-author').value = ADM.editing.author_name || '';
   if ($('tap-adm-title')) $('tap-adm-title').value = ADM.editing.title || '';
   if ($('tap-adm-artist')) $('tap-adm-artist').value = ADM.editing.artist || '';
-  if ($('tap-adm-info')) $('tap-adm-info').textContent = String(ADM.editing.video_id || ADM.editing.track_key || '');
+  /* 이미 승인된 기여를 고칠 때는 '승인' 대신 '내리기'를 보여 준다 (12/01) */
+  var approved = String(ADM.editing.status || '') === 'approved';
+  var ok = $('tap-adm-ok'), drop = $('tap-adm-drop'), info = $('tap-adm-info');
+  if (ok) { ok.hidden = approved; ok.textContent = '수정본으로 승인'; }
+  if (drop) drop.hidden = !approved;
+  if (info) {
+    var nm = approved ? '승인됨 · ' : '';
+    info.textContent = nm + String(ADM.editing.video_id || ADM.editing.track_key || '');
+  }
+}
+/* 편집 중인 기여 내리기 */
+function admDropEditing(){
+  var row = ADM.editing;
+  if (!row || !row.id) { tapMsg('내릴 기여가 없어요', 'err'); return; }
+  admReview(row, 'rejected');
+  ADM.editing = null;
+  tapAdmPaint();
+  tapMsg('검수에서 내렸어요 · 다음에 이 곡을 열면 빠져요', 'ok');
 }
 /* 지금 편집 중인 LRC — 착은 싱크가 있으면 그것으로, 없으면 수정 칸의 글자 그대로 */
 function tapAdmLrc(){
@@ -11143,26 +11257,80 @@ function tapAdmSave(approve){
     title: $('tap-adm-title') ? String($('tap-adm-title').value || '').trim() : (row.title || ''),
     artist: $('tap-adm-artist') ? String($('tap-adm-artist').value || '').trim() : (row.artist || '')
   };
+  if (TAP.busy) return;
+  TAP.busy = true;
   tapMsg(approve ? '수정본으로 승인하는 중…' : '수정본을 저장하는 중…', '');
   lydbFetch('PATCH', LYDB.table + '?id=eq.' + encodeURIComponent(row.id), body).then(function(res){
-    if (!res.ok) {
-      tapMsg('저장하지 못했어요 · 수정본은 이 기기에 남아 있어요', 'err');
-      admMsg('저장 실패 (HTTP ' + (res.status || 0) + ') · DB 쓰기 권한이 필요해요', 'err');
+    if (res.ok) {
+      TAP.busy = false;
+      for (var i = 0; i < ADM.rows.length; i++) {
+        if (String(ADM.rows[i].id) === String(row.id)) {
+          ADM.rows[i].lrc_text = lrc;
+          ADM.rows[i].author_name = body.author_name;
+          ADM.rows[i].title = body.title;
+          ADM.rows[i].artist = body.artist;
+        }
+      }
+      if (approve) admReview(row, 'approved');
+      admSaveDone(approve, approve ? '수정본으로 저장하고 승인했어요' : '수정본을 저장했어요', lrc);
       return;
     }
-    for (var i = 0; i < ADM.rows.length; i++) {
-      if (String(ADM.rows[i].id) === String(row.id)) {
-        ADM.rows[i].lrc_text = lrc;
-        ADM.rows[i].author_name = body.author_name;
-        ADM.rows[i].title = body.title;
-        ADM.rows[i].artist = body.artist;
-      }
-    }
-    ADM.editing = null;
-    tapAdmPaint();
-    if (approve) { tapMsg('수정본을 저장하고 승인했어요', 'ok'); admReview(row, 'approved'); }
-    else { tapMsg('수정본을 저장했어요', 'ok'); admPaint(); }
+    /* 이 프로젝트의 앱 키(anon)에는 UPDATE 권한이 없다 (42501/401)
+       → 수정본을 '새 기여'로 올린 뒤 검수함에서 방금 것을 찾아 바로 승인한다 (12/01)
+       · 올리기(INSERT)와 승인(RPC)은 지금도 열려 있어서 DB 를 건들지 않고도 수정이 반영된다 */
+    admSaveAsNew(row, body, approve);
   });
+}
+/* 수정본을 새 기여로 올리고 바로 승인 — PATCH 권한이 막혔을 때 쓰는 길 */
+function admSaveAsNew(row, body, approve){
+  var key = String(row.video_id || row.track_key || '').trim();
+  if (!key) key = lyrTrackKey();
+  if (!key) { TAP.busy = false; tapMsg('어느 곡의 가사인지 알 수 없어 저장하지 못했어요', 'err'); return; }
+  var live = (approve || String(row.status || '') === 'approved');   /* 이미 승인된 가사를 고쳤으면 그대로 살린다 */
+  lydbFetch('POST', LYDB.table, {
+    video_id: key,
+    title: String(body.title || row.title || '').trim() || '제목 없음',
+    artist: String(body.artist || row.artist || '').trim(),
+    lrc_text: body.lrc_text,
+    author_name: String(body.author_name || row.author_name || '').trim() || '익명',
+    status: 'pending'
+  }).then(function(res){
+    if (!res.ok) { TAP.busy = false; tapMsg('저장하지 못했어요 · 인터넷 연결을 확인해 주세요', 'err'); return; }
+    /* 방금 넣은 행은 읽기 권한이 없어 id 를 돌려받지 못한다 → 관리자 목록에서 방금 것을 찾는다 */
+    lydbFetch('POST', 'rpc/admin_list_pending', { pin: ADM.pin }).then(function(r2){
+      var rows = (r2.ok && r2.data && r2.data.length) ? r2.data : [];
+      var found = null, i;
+      for (i = 0; i < rows.length; i++) {
+        if (String(rows[i].video_id || '') !== key) continue;
+        if (String(rows[i].lrc_text || '') !== String(body.lrc_text)) continue;
+        if (!found || String(rows[i].created_at || '') > String(found.created_at || '')) found = rows[i];
+      }
+      if (!found) {
+        TAP.busy = false;
+        tapMsg('수정본을 올렸어요 · 검수함 대기 중에서 승인해 주세요', 'ok');
+        admLoad(ADM.pin, 'pending');
+        return;
+      }
+      var finish = function(){
+        TAP.busy = false;
+        /* 예전 기여는 내린다 — 새 수정본이 더 최신이라 재생에는 새 것이 쓰인다 */
+        if (String(row.id) !== String(found.id)) {
+          lydbFetch('POST', 'rpc/admin_review_lyric', { pin: ADM.pin, target_id: row.id, new_status: 'rejected' });
+        }
+        admSaveDone(approve, live ? '수정본을 저장하고 반영했어요' : '수정본을 저장했어요 · 승인하면 모두에게 적용돼요', body.lrc_text);
+      };
+      if (live) lydbFetch('POST', 'rpc/admin_review_lyric', { pin: ADM.pin, target_id: found.id, new_status: 'approved' }).then(finish);
+      else finish();
+    });
+  });
+}
+function admSaveDone(approve, msg, lrc){
+  ADM.editing = null;
+  tapAdmPaint();
+  tapMsg(msg || '저장했어요', 'ok');
+  /* 저장한 싱크를 지금 화면에도 바로 적용한다 — 다시 골라 열지 않아도 밀린 느낌이 바로 잡힌다 (12/01) */
+  if (lrc) { try { lyrInstall(lrc, { source: 'review', label: '검수 수정', broadcast: true }); } catch (eL) {} }
+  try { admLoad(ADM.pin, ADM.status); } catch (e) {}
 }
 
 function admRowById(id){
@@ -11173,23 +11341,49 @@ function admRowById(id){
   return null;
 }
 
-function admLoad(pin){
+function admLoad(pin, status){
   pin = String(pin || '').trim();
   if (!pin) { admMsg('PIN 을 입력해 주세요', 'err'); return; }
-  ADM.loading = true; ADM.rows = []; admPaint();
+  status = (status === 'approved') ? 'approved' : 'pending';
+  ADM.loading = true; ADM.status = status; ADM.rows = []; admPaint(); admTabsPaint();
   admMsg('확인하는 중…', '');
+  /* PIN 확인은 지금처럼 admin_list_pending RPC 로 — 이걸 통과해야 두 탭 모두 열린다 */
   lydbFetch('POST', 'rpc/admin_list_pending', { pin: pin }).then(function(res){
-    ADM.loading = false;
     if (!res.ok) {
-      ADM.pin = ''; ADM.rows = [];
+      ADM.loading = false;
+      ADM.pin = ''; ADM.rows = []; ADM.pending = [];
       admMsg((res.status === 400 || res.status === 401) ? 'PIN 이 맞지 않아요' : '불러오지 못했어요 · 인터넷 연결을 확인해 주세요', 'err');
-      admPaint();
+      admPaint(); admTabsPaint();
       return;
     }
     ADM.pin = pin;
-    ADM.rows = (res.data && res.data.length) ? res.data : [];
-    admMsg(ADM.rows.length ? ('대기 중 ' + ADM.rows.length + '건') : '대기 중인 가사가 없어요', '');
-    admPaint();
+    ADM.pending = (res.data && res.data.length) ? res.data : [];
+    var i;
+    for (i = 0; i < ADM.pending.length; i++) if (ADM.pending[i] && !ADM.pending[i].status) ADM.pending[i].status = 'pending';
+    if (status === 'pending') {
+      ADM.loading = false;
+      ADM.rows = ADM.pending;
+      admMsg(ADM.rows.length ? ('대기 중 ' + ADM.rows.length + '건') : '대기 중인 가사가 없어요', '');
+      admPaint(); admTabsPaint();
+      return;
+    }
+    /* 승인됨 — 승인된 행은 공개 읽기(RLS)로 누구나 읽을 수 있다 · 따로 RPC 가 필요 없다
+       (track_key 열은 이 테이블에 없으니 select 에 넣으면 400 이 난다) */
+    lydbFetch('GET', LYDB.table + '?status=eq.approved&order=created_at.desc&limit=60' +
+      '&select=id,video_id,title,artist,lrc_text,author_name,created_at,status').then(function(r2){
+      ADM.loading = false;
+      if (!r2.ok) {
+        ADM.rows = []; ADM.approvedCount = 0;
+        admMsg('승인된 가사를 불러오지 못했어요 · 인터넷 연결을 확인해 주세요', 'err');
+        admPaint(); admTabsPaint();
+        return;
+      }
+      ADM.rows = (r2.data && r2.data.length) ? r2.data : [];
+      ADM.approvedCount = ADM.rows.length;
+      for (var k = 0; k < ADM.rows.length; k++) if (ADM.rows[k] && !ADM.rows[k].status) ADM.rows[k].status = 'approved';
+      admMsg(ADM.rows.length ? ('승인됨 ' + ADM.rows.length + '건 · 골라서 바로 고칠 수 있어요') : '아직 승인된 가사가 없어요', '');
+      admPaint(); admTabsPaint();
+    });
   });
 }
 
@@ -11199,10 +11393,16 @@ function admReview(row, status){
   lydbFetch('POST', 'rpc/admin_review_lyric', { pin: ADM.pin, target_id: row.id, new_status: status }).then(function(res){
     if (!res.ok) { admMsg('처리하지 못했어요 · PIN 이나 연결을 확인해 주세요', 'err'); return; }
     var left = [], i;
-    for (i = 0; i < ADM.rows.length; i++) if (ADM.rows[i].id !== row.id) left.push(ADM.rows[i]);
+    for (i = 0; i < ADM.rows.length; i++) if (String(ADM.rows[i].id) !== String(row.id)) left.push(ADM.rows[i]);
     ADM.rows = left;
+    if (ADM.pending) {
+      var lp = [];
+      for (i = 0; i < ADM.pending.length; i++) if (String(ADM.pending[i].id) !== String(row.id)) lp.push(ADM.pending[i]);
+      ADM.pending = lp;
+    }
     admMsg(status === 'approved' ? '승인했어요 · 이제 모든 기기에 적용돼요' : '반려했어요', status === 'approved' ? 'ok' : '');
     admPaint();
+    admTabsPaint();
     toast(status === 'approved' ? '가사를 승인했어요' : '가사를 반려했어요');
   });
 }
@@ -11282,8 +11482,9 @@ function admOpenUI(){
   if (!el) return;
   ADM.open = true;
   el.classList.remove('hidden');
-  admMsg(ADM.rows.length ? ('대기 중 ' + ADM.rows.length + '건') : '', '');
+  admMsg(ADM.rows.length ? ((ADM.status === 'approved' ? '승인됨 ' : '대기 중 ') + ADM.rows.length + '건') : '', '');
   admPaint();
+  admTabsPaint();
   var pin = $('adm-pin');
   if (pin) { try { pin.focus(); } catch (e) {} }
 }
@@ -13484,9 +13685,13 @@ function initUI(){
   /* ---------- 검수함 (관리자) ---------- */
   if ($('adm-close')) $('adm-close').addEventListener('click', admCloseUI);
   if ($('adm-backdrop')) $('adm-backdrop').addEventListener('click', admCloseUI);
-  if ($('adm-open')) $('adm-open').addEventListener('click', function(){ admLoad($('adm-pin') ? $('adm-pin').value : ''); });
+  if ($('adm-open')) $('adm-open').addEventListener('click', function(){ admLoad($('adm-pin') ? $('adm-pin').value : '', ADM.status); });
+  /* 대기 중 / 승인됨 탭 (12/01) */
+  if ($('adm-tab-pending')) $('adm-tab-pending').addEventListener('click', function(){ admSwitchTab('pending'); });
+  if ($('adm-tab-approved')) $('adm-tab-approved').addEventListener('click', function(){ admSwitchTab('approved'); });
+  if ($('tap-adm-drop')) $('tap-adm-drop').addEventListener('click', admDropEditing);
   if ($('adm-pin')) $('adm-pin').addEventListener('keydown', function(e){
-    if (e.key === 'Enter') { e.preventDefault(); admLoad(this.value); }
+    if (e.key === 'Enter') { e.preventDefault(); admLoad(this.value, ADM.status); }
   });
   if ($('adm-list')) $('adm-list').addEventListener('click', function(e){
     var b = e.target && e.target.closest ? e.target.closest('[data-adm]') : null;
