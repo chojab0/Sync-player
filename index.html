@@ -2760,6 +2760,291 @@ html.tv-lite .tap-line-tx{font-size:13px}
 html.tv-lite .tap-line-st,html.tv-lite .tap-line-no{font-size:11px}
 html.tv-lite .sheet-btn{height:56px;font-size:17px}
 html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
+/* =========================================================
+   화면 스타일 '기본' — 이퀄라이저 시크바 · 유리 카드 · 캡슐 컨트롤 (12/02)
+   ---------------------------------------------------------
+   · 이 블록의 모든 규칙은 body:not(.ui-classic) 아래에만 산다.
+     '클래식'을 고르면 한 줄도 걸리지 않아 예전 UI·일자 재생바·메타볼 인트로가 그대로 남는다.
+   · 모양(라운드·여백·간격)은 모든 테마에, 유리 질감·그림자는 어두운 테마에만 준다.
+     밝은 테마(light·aero)는 기존 흰 카드 느낌을 그대로 지킨다.
+   ========================================================= */
+body:not(.ui-classic){--r:26px}          /* 카드 모서리 — 조금 더 여유 있게 */
+
+/* ---------- 1. 시크바 자리 — 캔버스를 얹어도 높이는 그대로 26px ---------- */
+.seek-wrap{position:relative;display:block;width:100%}
+.seek-wrap .seek-eq{display:none}
+body:not(.ui-classic) .seek-wrap{
+  height:26px;
+  --eq-dim:rgba(255,255,255,.16);--eq-line:rgba(255,255,255,.13);--eq-knob:#ffffff;--eq-ring:rgba(0,0,0,.10);
+}
+html[data-theme="light"] body:not(.ui-classic) .seek-wrap,
+html[data-theme="aero"] body:not(.ui-classic) .seek-wrap{
+  --eq-dim:rgba(0,0,0,.22);--eq-line:rgba(0,0,0,.14);--eq-knob:#1d1d1f;--eq-ring:rgba(255,255,255,.85);
+}
+body:not(.ui-classic) .seek-wrap .seek-eq{
+  display:block;position:absolute;left:0;top:0;width:100%;height:100%;
+  pointer-events:none;z-index:1;
+}
+body:not(.ui-classic) .seek-wrap input[type=range]{
+  position:absolute;left:0;top:0;width:100%;height:100%;margin:0;z-index:2;
+  -webkit-appearance:none;appearance:none;background:transparent;opacity:0;
+}
+/* 투명해진 입력 대신 캔버스가 손잡이를 그린다 — 키보드 포커스는 테두리로 보여 준다 */
+body:not(.ui-classic) .seek-wrap:focus-within{
+  border-radius:999px;box-shadow:0 0 0 2px rgba(var(--mint-rgb),.42);
+}
+body:not(.ui-classic) .times{margin-bottom:7px}
+
+/* ---------- 2. 유리 카드 — 여유 있는 라운드 + 얇은 테두리 + 깊이 ---------- */
+body:not(.ui-classic) .card{border-radius:28px}
+body:not(.ui-classic) .yt-card.yt-pinning{backdrop-filter:none;-webkit-backdrop-filter:none}
+body:not(.ui-classic) .player-card{padding:20px 18px 18px}
+body:not(.ui-classic) .track-card,
+body:not(.ui-classic) .yt-card{border-radius:26px}
+body:not(.ui-classic) .yt-card{padding:16px}
+html:not([data-theme="light"]):not([data-theme="aero"]) body:not(.ui-classic) .card{
+  border-color:rgba(255,255,255,.085);
+  box-shadow:0 26px 60px -30px rgba(0,0,0,.92),inset 0 1px 0 rgba(255,255,255,.07);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.065) 0%,rgba(255,255,255,.014) 36%,rgba(255,255,255,0) 100%);
+}
+html:not([data-theme="light"]):not([data-theme="aero"]) body:not(.ui-classic) .player-card{
+  background-image:
+    radial-gradient(120% 90% at 50% -18%,rgba(var(--mint-rgb),.08) 0%,rgba(var(--mint-rgb),0) 62%),
+    linear-gradient(180deg,rgba(255,255,255,.07) 0%,rgba(255,255,255,.014) 38%,rgba(255,255,255,0) 100%);
+}
+
+/* 홈 — 모드 카드도 같은 결로 (색은 테마 것을 그대로 두고 모양만) */
+body:not(.ui-classic) .mode-btn{border-radius:28px}
+/* 오른쪽에 조용한 꺾쇠 — '기본'만의 결 (클래식은 그대로) */
+body:not(.ui-classic) .mode-btn::after{
+  content:'';flex:0 0 auto;width:7px;height:7px;margin-left:auto;margin-right:3px;
+  border-right:1.6px solid rgba(255,255,255,.26);border-bottom:1.6px solid rgba(255,255,255,.26);
+  transform:rotate(-45deg);
+}
+html[data-theme="light"] body:not(.ui-classic) .mode-btn::after{border-color:rgba(0,0,0,.28)}
+html[data-theme="aero"] body:not(.ui-classic) .mode-btn::after{border-color:rgba(8,48,61,.35)}
+body:not(.ui-classic) .mode-btn .ico{border-radius:16px}
+body:not(.ui-classic) .reclaim-banner{border-radius:22px}
+html:not([data-theme="light"]):not([data-theme="aero"]) body:not(.ui-classic) .mode-btn{
+  box-shadow:0 22px 50px -30px rgba(0,0,0,.92),inset 0 1px 0 rgba(255,255,255,.075);
+}
+
+/* ---------- 3. 캡슐 컨트롤 ---------- */
+body:not(.ui-classic) .transport{gap:10px;margin-top:14px}
+body:not(.ui-classic) .transport .tbtn{
+  flex:0 0 50px;width:50px;height:44px;border-radius:999px;
+}
+body:not(.ui-classic) .transport .tbtn svg{width:20px;height:20px}
+body:not(.ui-classic) .transport .tbtn.skip svg{width:22px;height:22px}
+body:not(.ui-classic) .transport .play-btn{flex:0 0 72px;height:72px}
+body:not(.ui-classic) .play-btn{box-shadow:0 26px 60px -30px rgba(0,0,0,.92),0 0 0 6px rgba(255,255,255,.04),inset 0 1px 0 rgba(255,255,255,.9)}
+html:not([data-theme="light"]):not([data-theme="aero"]) body:not(.ui-classic) .transport .tbtn{
+  border-color:rgba(255,255,255,.09);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 22px -16px rgba(0,0,0,.9);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.042));
+}
+html[data-theme="light"] body:not(.ui-classic) .play-btn{
+  background:linear-gradient(180deg,#2c2c2e,#141416);color:#fff;
+  box-shadow:0 14px 30px -18px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.16);
+}
+html[data-theme="light"] body:not(.ui-classic) .play-btn svg{fill:#fff}
+html[data-theme="aero"] body:not(.ui-classic) .play-btn{
+  background:linear-gradient(180deg,#063a4a,#062c38);color:#f2fdff;
+  box-shadow:0 14px 30px -18px rgba(3,66,90,.6),inset 0 1px 0 rgba(255,255,255,.18);
+}
+html[data-theme="aero"] body:not(.ui-classic) .play-btn svg{fill:#f2fdff}
+
+body:not(.ui-classic) .under{gap:10px;margin-top:14px}
+body:not(.ui-classic) .under span{font-size:11.5px;color:var(--dim)}
+body:not(.ui-classic) .under .ghost-btn{
+  height:34px;padding:0 15px;border-radius:999px;
+  display:inline-flex;align-items:center;font-size:11.5px;
+}
+body:not(.ui-classic) .nudge-panel .ghost-btn{height:38px;border-radius:999px;padding:0 14px}
+body:not(.ui-classic) .nudge-panel .nudge{height:38px;border-radius:999px}
+html:not([data-theme="light"]):not([data-theme="aero"]) body:not(.ui-classic) .under .ghost-btn,
+html:not([data-theme="light"]):not([data-theme="aero"]) body:not(.ui-classic) .nudge-panel .ghost-btn{
+  background:rgba(255,255,255,.055);border-color:rgba(255,255,255,.085);
+}
+
+/* 밝은 테마 — 흰 배경에서 사라지던 캡슐 버튼에 결을 준다 */
+html[data-theme="light"] body:not(.ui-classic) .transport .tbtn,
+html[data-theme="light"] body:not(.ui-classic) .fs-tbtn{
+  background:rgba(0,0,0,.055);border-color:rgba(0,0,0,.07);color:#1d1d1f;
+}
+html[data-theme="light"] body:not(.ui-classic) .q-mode{
+  background:rgba(0,0,0,.05);border-color:rgba(0,0,0,.07);color:#3a3a3c;
+}
+html[data-theme="light"] body:not(.ui-classic) .fs-tabs button{background:rgba(0,0,0,.05);color:#3a3a3c}
+html[data-theme="light"] body:not(.ui-classic) .fs-tabs button.on{background:#1d1d1f;color:#fff;border-color:#1d1d1f}
+html[data-theme="aero"] body:not(.ui-classic) .transport .tbtn,
+html[data-theme="aero"] body:not(.ui-classic) .fs-tbtn{
+  background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.85);color:#08303d;
+}
+html[data-theme="aero"] body:not(.ui-classic) .q-mode{
+  background:rgba(255,255,255,.5);border-color:rgba(255,255,255,.85);color:#0b4a5e;
+}
+html[data-theme="aero"] body:not(.ui-classic) .fs-tabs button{background:rgba(255,255,255,.5);color:#0b4a5e}
+html[data-theme="aero"] body:not(.ui-classic) .fs-tabs button.on{background:#063a4a;color:#f2fdff;border-color:#063a4a}
+
+/* 재생 방식 칩 — 알약을 조금 더 도톰하게 */
+body:not(.ui-classic) .q-modes{gap:7px;margin:4px 0 10px}
+body:not(.ui-classic) .q-mode{height:30px;padding:0 12px;gap:6px;font-size:11px;border-radius:999px}
+body:not(.ui-classic) .fs-qmodes .q-mode{height:31px;font-size:11px}
+body:not(.ui-classic) .q-ok,body:not(.ui-classic) .q-no{border-radius:999px}
+
+/* 헤더 알약 */
+html:not([data-theme="light"]):not([data-theme="aero"]) body:not(.ui-classic) .icon-btn,
+html:not([data-theme="light"]):not([data-theme="aero"]) body:not(.ui-classic) .room-code,
+html:not([data-theme="light"]):not([data-theme="aero"]) body:not(.ui-classic) .status-pill,
+html:not([data-theme="light"]):not([data-theme="aero"]) body:not(.ui-classic) .role-badge{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07);
+}
+
+/* ---------- 4. 시트 · 입력창 ---------- */
+body:not(.ui-classic) .sheet-group{border-radius:26px}
+body:not(.ui-classic) .sheet-btn{border-radius:18px}
+body:not(.ui-classic) .pick-row{border-radius:15px}
+html:not([data-theme="light"]):not([data-theme="aero"]) body:not(.ui-classic) .sheet-group{
+  border-color:rgba(255,255,255,.09);
+  box-shadow:0 30px 70px -34px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.07);
+}
+body:not(.ui-classic) .set-input,
+body:not(.ui-classic) .yt-url,
+body:not(.ui-classic) .lyr-q,
+body:not(.ui-classic) .lyr-paste,
+body:not(.ui-classic) .tap-paste,
+body:not(.ui-classic) .tap-nick,
+body:not(.ui-classic) .adm-input{border-radius:14px}
+body:not(.ui-classic) .lyr-btn,
+body:not(.ui-classic) .yt-act,
+body:not(.ui-classic) .tap-btn,
+body:not(.ui-classic) .tap-mode,
+body:not(.ui-classic) .tap-track,
+body:not(.ui-classic) .tap-rate,
+body:not(.ui-classic) .tap-lag,
+body:not(.ui-classic) .adm-act,
+body:not(.ui-classic) .set-upd-btn{border-radius:999px}
+body:not(.ui-classic) .set-upd-btn{height:42px}
+
+/* ---------- 5. 전체화면 플레이어 ---------- */
+body:not(.ui-classic) .fs-tbtn{width:50px;height:44px;border-radius:999px}
+body:not(.ui-classic) .fs-tbtn.main{width:62px;height:62px;border-radius:50%}
+body:not(.ui-classic) .fs-transport{gap:16px}
+body:not(.ui-classic) .fs-tabs button{border-radius:999px;height:34px}
+body:not(.ui-classic) .fs-art{border-radius:22px}
+body:not(.ui-classic) .fs-vol input{height:24px}
+html:not([data-theme="light"]):not([data-theme="aero"]) body:not(.ui-classic) .fs-tbtn{
+  border-color:rgba(255,255,255,.09);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 22px -18px rgba(0,0,0,.9);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.045));
+}
+html:not([data-theme="light"]):not([data-theme="aero"]) body:not(.ui-classic) .fs-corner{
+  box-shadow:0 20px 44px -28px rgba(0,0,0,.85);
+}
+
+@media (max-width:370px){
+  body:not(.ui-classic) .transport{gap:7px}
+  body:not(.ui-classic) .transport .tbtn{flex:0 0 44px;width:44px;height:42px}
+  body:not(.ui-classic) .transport .play-btn{flex:0 0 66px;height:66px}
+  body:not(.ui-classic) .player-card{padding:18px 15px 16px}
+}
+@media (min-width:1800px){
+  body:not(.ui-classic) .player-card{padding:34px 34px 26px}
+}
+
+/* =========================================================
+   새 인트로 (기본 UI 전용) — 유리 카드가 스펙트럼과 함께 떠오른다
+   · 클래식은 메타볼 물방울 인트로를 그대로 쓴다 (.intro-eq 는 숨김)
+   ========================================================= */
+.intro-eq{display:none}
+body:not(.ui-classic) .intro-eq{display:block;position:absolute;left:50%;top:50%;width:224px;height:158px;margin:-79px 0 0 -112px;pointer-events:none}
+body:not(.ui-classic) .meta-canvas,
+body:not(.ui-classic) .wave-layer{display:none}
+.ie-glow{
+  position:absolute;left:50%;top:50%;width:320px;height:320px;margin:-160px 0 0 -160px;border-radius:50%;
+  background:radial-gradient(circle,rgba(var(--mint-rgb),.20) 0%,rgba(var(--mint-rgb),.055) 44%,rgba(0,0,0,0) 70%);
+  filter:blur(10px);opacity:0;
+  animation:ieGlowIn 1.15s cubic-bezier(.22,1,.36,1) both;
+}
+.ie-card{
+  position:absolute;left:0;top:0;right:0;bottom:0;
+  display:flex;flex-direction:column;justify-content:flex-end;gap:12px;
+  padding:18px 18px 16px;border-radius:28px;
+  border:1px solid rgba(255,255,255,.12);
+  box-shadow:0 32px 70px -34px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.16);
+  -webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,.03) 46%,rgba(255,255,255,.012) 100%);
+  opacity:0;transform:translateY(16px) scale(.95);
+  animation:ieCardIn .92s cubic-bezier(.22,1,.36,1) .04s both;
+}
+.ie-dots{position:absolute;left:18px;top:16px;display:flex;gap:4px}
+.ie-dots i{width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.22)}
+.ie-mark{
+  position:absolute;right:17px;top:13px;font-size:8.5px;font-weight:700;letter-spacing:.24em;
+  color:rgba(255,255,255,.5);text-indent:.24em;
+}
+.ie-bars{display:flex;align-items:flex-end;gap:4px;height:70px}
+.ie-bars i{
+  flex:1 1 0;min-width:0;border-radius:99px;
+  background-image:linear-gradient(180deg,rgba(var(--mint-rgb),.95) 0%,rgba(var(--mint-rgb),.34) 100%);
+  transform-origin:50% 100%;transform:scaleY(1);
+  opacity:0;animation:ieBarIn .5s ease both,ieBreathe 2.6s ease-in-out infinite alternate;
+}
+.ie-bars i:nth-child(1){height:22%;animation-delay:.30s,.85s}
+.ie-bars i:nth-child(2){height:46%;animation-delay:.34s,.90s}
+.ie-bars i:nth-child(3){height:74%;animation-delay:.38s,.80s}
+.ie-bars i:nth-child(4){height:52%;animation-delay:.42s,1.00s}
+.ie-bars i:nth-child(5){height:88%;animation-delay:.46s,.95s}
+.ie-bars i:nth-child(6){height:60%;animation-delay:.50s,1.05s}
+.ie-bars i:nth-child(7){height:100%;animation-delay:.54s,.90s}
+.ie-bars i:nth-child(8){height:56%;animation-delay:.50s,1.00s}
+.ie-bars i:nth-child(9){height:80%;animation-delay:.46s,.85s}
+.ie-bars i:nth-child(10){height:44%;animation-delay:.42s,.95s}
+.ie-bars i:nth-child(11){height:66%;animation-delay:.38s,1.05s}
+.ie-bars i:nth-child(12){height:36%;animation-delay:.34s,.88s}
+.ie-bars i:nth-child(13){height:20%;animation-delay:.30s,.98s}
+.ie-line{position:relative;height:5px;border-radius:99px;background:rgba(255,255,255,.10);overflow:hidden}
+.ie-line b{
+  position:absolute;left:0;top:0;bottom:0;width:38%;border-radius:99px;
+  background-image:linear-gradient(90deg,rgba(var(--mint-rgb),.55),rgba(var(--mint-rgb),.95));
+  transform-origin:0 50%;transform:scaleX(0);
+  animation:ieLineIn 1.05s cubic-bezier(.22,1,.36,1) .34s both;
+}
+@keyframes ieCardIn{0%{opacity:0;transform:translateY(16px) scale(.95)}55%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes ieGlowIn{0%{opacity:0;transform:scale(.82)}100%{opacity:1;transform:none}}
+@keyframes ieBarIn{0%{opacity:0}100%{opacity:1}}
+@keyframes ieBreathe{0%{transform:scaleY(.78)}100%{transform:scaleY(1)}}
+@keyframes ieLineIn{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){
+  .ie-card{animation:none;opacity:1;transform:none}
+  .ie-glow{animation:none;opacity:1}
+  .ie-bars i{animation:none;opacity:1}
+  .ie-line b{animation:none;transform:none}
+}
+
+/* ---------- 6. '먼저 테마를' 미리보기 — 기본 카드에 이퀄라이저·유리 감성 ---------- */
+.eqbar{display:flex;align-items:flex-end;justify-content:space-between;height:17px;margin:2px 0 4px}
+.eqbar b{flex:0 0 3.5px;width:3.5px;border-radius:1.5px;background:rgba(255,255,255,.17)}
+.eqbar b.h{background-image:linear-gradient(180deg,rgba(var(--mint-rgb),.95),rgba(var(--mint-rgb),.5))}
+.eqbar b:nth-child(1){height:42%}
+.eqbar b:nth-child(2){height:64%}
+.eqbar b:nth-child(3){height:88%}
+.eqbar b:nth-child(4){height:54%}
+.eqbar b:nth-child(5){height:100%}
+.eqbar b:nth-child(6){height:60%}
+.eqbar b:nth-child(7){height:78%}
+.eqbar b:nth-child(8){height:46%}
+.eqbar b:nth-child(9){height:70%}
+.eqbar b:nth-child(10){height:40%}
+.eqbar b:nth-child(11){height:56%}
+.eqbar b:nth-child(12){height:34%}
+.sty-opt[data-sty="classic"] .eqbar{display:none}
+body:not(.ui-classic) .sty-opt[data-sty="default"] .sp-cover{
+  border-radius:14px;
+  background-image:linear-gradient(140deg,rgba(96,108,138,.95),rgba(28,30,38,.9) 72%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
+}
 </style>
 
 </head>
@@ -2777,6 +3062,16 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
       <span class="intro-glow"></span>
       <!-- 물방울(메타볼) · 캔버스에 2D 메타볼 필드를 직접 계산해 1 → 2 → 4로 끊어지며 분열 -->
       <canvas class="meta-canvas" id="intro-canvas" width="300" height="300" aria-hidden="true"></canvas>
+      <!-- 기본 UI 인트로 — 유리 카드가 스펙트럼과 함께 떠오른다 (12/02) · 클래식은 아래 물방울 그대로 -->
+      <div class="intro-eq" aria-hidden="true">
+        <span class="ie-glow"></span>
+        <span class="ie-card">
+          <span class="ie-dots"><i></i><i></i><i></i></span>
+          <span class="ie-mark">SYNC</span>
+          <span class="ie-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="ie-line"><b></b></span>
+        </span>
+      </div>
       <div class="wave-layer" id="wave-layer">
         <span class="wave-slot ws1"><i class="wave"></i><i class="wave"></i><i class="wave"></i></span>
         <span class="wave-slot ws2"><i class="wave"></i><i class="wave"></i><i class="wave"></i></span>
@@ -2970,7 +3265,10 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
 
   <div class="card player-card">
     <div class="times"><span id="t-now">0:00</span><span id="t-total">0:00</span></div>
-    <input type="range" id="seek" min="0" max="1000" step="1" value="0" aria-label="재생 위치">
+    <div class="seek-wrap" id="seek-wrap">
+      <canvas class="seek-eq" id="seek-eq" width="360" height="26" aria-hidden="true"></canvas>
+      <input type="range" id="seek" min="0" max="1000" step="1" value="0" aria-label="재생 위치">
+    </div>
     <div class="transport">
       <button class="tbtn" id="btn-prev" type="button" aria-label="이전 곡" title="이전 곡">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.8" y="5.6" width="2.4" height="12.8" rx="1.2" fill="currentColor"/><path d="M19.2 7.5v9q0 1.3-1.12.64l-7.56-4.48q-1.12-.66 0-1.32l7.56-4.48q1.12-.66 1.12.64z" fill="currentColor"/></svg>
@@ -3143,7 +3441,10 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
         </div>
         <div class="fs-controls">
           <div class="fs-progress">
-            <input type="range" id="fs-seek" min="0" max="1000" step="1" value="0" aria-label="재생 위치">
+            <div class="seek-wrap fs-seek-wrap">
+              <canvas class="seek-eq" id="fs-seek-eq" width="360" height="26" aria-hidden="true"></canvas>
+              <input type="range" id="fs-seek" min="0" max="1000" step="1" value="0" aria-label="재생 위치">
+            </div>
             <div class="fs-times"><span id="fs-now">0:00</span><span id="fs-total">0:00</span></div>
           </div>
           <div class="fs-transport">
@@ -3654,11 +3955,9 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
         <button class="sty-opt on2" id="sty-opt-default" type="button" role="radio" aria-checked="true" data-sty="default">
           <span class="sty-cap">기본</span>
           <span class="sty-prev" aria-hidden="true">
-            <span class="sp-top"><i></i><i></i><i></i></span>
             <span class="sp-cover"></span>
-            <span class="sp-line w1"></span>
+            <span class="eqbar"><b class="h"></b><b class="h"></b><b class="h"></b><b class="h"></b><b class="h"></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></span>
             <span class="sp-line w2 hot"></span>
-            <span class="sp-line w3"></span>
             <span class="sp-btn"></span>
           </span>
         </button>
@@ -12512,6 +12811,262 @@ function setTextOnce(el, txt){
   el.textContent = txt;
 }
 
+/* =========================================================
+   이퀄라이저 시크바 (화면 스타일 '기본' 전용 · 12/02)
+   ---------------------------------------------------------
+   · 방 화면 #seek · 전체화면 #fs-seek 위에 캔버스를 겹쳐 그린다.
+   · 멈춤 → 담백한 일자 바 + 손잡이 / 재생 → 막대들이 리듬 타고 오르내린다.
+   · 지나온 구간은 밝은 민트, 남은 구간은 은은한 흰색.
+   · 입력(range)은 투명하게 덮어 두어 터치·드래그·키보드가 예전 그대로 산다.
+   · 그릴 때만 requestAnimationFrame 을 돌리고, 멈춰 있으면 루프를 닫아 배터리를 아낀다.
+   ========================================================= */
+var EQ = { raf: 0, last: 0, sig: '', playing: false, mint: '', mintAt: 0, reduce: false, tone: null, toneAt: 0, drawnAt: 0 };
+try { if (window.matchMedia) EQ.reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (eMR) {}
+
+/* 화면 스타일이 '기본'인가 — 클래식이면 캔버스를 아예 건드리지 않는다 */
+function eqIsBasic(){
+  try { return !(document.body && document.body.classList && document.body.classList.contains('ui-classic')); }
+  catch (e) { return true; }
+}
+/* 인트로 시작 시점에는 body 에 아직 ui-classic 이 안 붙어 있을 수 있다 (설정 적용이 조금 뒤)
+   → 저장된 화면 스타일까지 같이 본다. 클래식이면 메타볼 인트로를 그대로 돌린다. */
+function uiStyleIsClassic(){
+  try { if (document.body && document.body.classList && document.body.classList.contains('ui-classic')) return true; } catch (e) {}
+  try { return window.localStorage.getItem('sync.uiStyle') === 'classic'; } catch (e2) { return false; }
+}
+/* 강조색 — 테마 변수(--mint-rgb)를 그대로 읽는다 (표지색 테마에서는 표지에서 뽑은 색) */
+function eqMintRGB(){
+  var now = Date.now();
+  if (EQ.mint && (now - EQ.mintAt) < 1500) return EQ.mint;
+  var v = '';
+  try {
+    var cv = $('seek-eq') || document.documentElement;
+    v = String(window.getComputedStyle(cv).getPropertyValue('--mint-rgb') || '').trim();
+  } catch (e) {}
+  if (!/^\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}$/.test(v)) v = '52,245,165';
+  EQ.mint = v; EQ.mintAt = now;
+  return v;
+}
+/* 바탕색 — 밝은 테마에서는 남은 막대·손잡이를 어둡게 (CSS 변수로 테마가 정한다) */
+function eqTone(cv){
+  var now = Date.now();
+  if (EQ.tone && (now - EQ.toneAt) < 1500) return EQ.tone;
+  var t = { dim: 'rgba(255,255,255,.16)', line: 'rgba(255,255,255,.13)', knob: '#ffffff', ring: 'rgba(255,255,255,.28)' };
+  try {
+    var cs = window.getComputedStyle(cv);
+    var v;
+    v = String(cs.getPropertyValue('--eq-dim') || '').trim(); if (v) t.dim = v;
+    v = String(cs.getPropertyValue('--eq-line') || '').trim(); if (v) t.line = v;
+    v = String(cs.getPropertyValue('--eq-knob') || '').trim(); if (v) t.knob = v;
+    v = String(cs.getPropertyValue('--eq-ring') || '').trim(); if (v) t.ring = v;
+  } catch (e) {}
+  EQ.tone = t; EQ.toneAt = now;
+  return t;
+}
+
+/* 막대마다 다른 위상 — 골든 시드로 고정해 매번 같은 결이 나오게 */
+function eqSeeds(n){
+  var a = [], i;
+  for (i = 0; i < n; i++) a.push((i * 0.6180339887498949) % 1);
+  return a;
+}
+function eqRound(ctx, x, y, w, h, r){
+  if (w <= 0 || h <= 0) return;
+  if (r > h / 2) r = h / 2;
+  if (r > w / 2) r = w / 2;
+  ctx.beginPath();
+  if (ctx.roundRect) { ctx.roundRect(x, y, w, h, r); return; }
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r); ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h); ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
+
+/* 캔버스 하나를 그린다 · 그렸으면 true */
+function eqPaint(cv, now, dt){
+  if (!cv) return false;
+  var box = null;
+  try { box = cv.getBoundingClientRect ? cv.getBoundingClientRect() : null; } catch (e0) { box = null; }
+  var w = box ? Math.round(box.width) : 0, h = box ? Math.round(box.height) : 0;
+  if (w < 8 || h < 6) return false;          /* 화면에 없으면(숨김·크기 0) 그리지 않는다 */
+  var dpr = 1;
+  try { dpr = Math.min(2, window.devicePixelRatio || 1); } catch (e1) { dpr = 1; }
+  var cw = Math.round(w * dpr), ch = Math.round(h * dpr);
+  if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+  var ctx = cv.__eqctx;
+  if (!ctx) {
+    try { ctx = cv.getContext('2d'); } catch (e2) { ctx = null; }
+    if (!ctx) return false;
+    cv.__eqctx = ctx;
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  var inp = cv.parentNode ? cv.parentNode.querySelector('input[type=range]') : null;
+  var val = 0;
+  try { val = inp ? Number(inp.value) : 0; } catch (e3) {}
+  if (!isFinite(val)) val = 0;
+  var off = !!(inp && inp.disabled);
+
+  /* 진행률 — 끌고 있는 동안은 입력 값을, 그 밖에는 실제 재생 위치를 60fps 로 따라간다
+     (tick 의 입력 값 갱신은 0.2초에 한 번이라 그대로 쓰면 손잡이가 뚝뚝 튄다) */
+  var pct = Math.max(0, Math.min(1000, val)) / 1000;
+  var scrubbing = (cv.id === 'fs-seek-eq') ? FS.scrub : S.scrub;
+  if (!scrubbing) {
+    var dur = 0, pos = 0;
+    try { dur = mediaDuration(); pos = mediaHas() ? mediaPos() : 0; } catch (e4) {}
+    if (dur > 1) pct = Math.max(0, Math.min(1, pos / dur));
+  }
+  var px = pct * w;
+  var mint = eqMintRGB();
+  var tone = eqTone(cv);
+  var st = cv.__eq;
+  if (!st) st = cv.__eq = { lv: null, seed: null, n: 0, settle: 0 };
+
+  /* 재생 ↔ 멈춤 사이를 약 0.3초에 걸쳐 옮긴다 */
+  var goal = (EQ.playing && !off) ? 1 : 0;
+  st.settle += (goal - st.settle) * Math.min(1, dt * 6.2);
+  if (st.settle > 0.999) st.settle = 1;
+  if (st.settle < 0.001) st.settle = 0;
+
+  var cy = h / 2;
+  var lineH = 5;
+  var lineA = 1 - st.settle;
+
+  /* 1) 멈춤 — 일자 바 */
+  if (lineA > 0.004) {
+    ctx.globalAlpha = lineA;
+    eqRound(ctx, 0, cy - lineH / 2, w, lineH, lineH / 2);
+    ctx.fillStyle = tone.line;
+    ctx.fill();
+    if (px > 0.5) {
+      eqRound(ctx, 0, cy - lineH / 2, Math.max(lineH, px), lineH, lineH / 2);
+      ctx.fillStyle = off ? tone.dim : 'rgba(' + mint + ',.9)';
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* 2) 재생 — 오르내리는 막대 */
+  if (st.settle > 0.004) {
+    var n = Math.max(10, Math.min(58, Math.round(w / 6)));
+    if (!st.lv || st.n !== n) {
+      st.n = n; st.seed = eqSeeds(n); st.lv = [];
+      for (var i0 = 0; i0 < n; i0++) st.lv.push(0.16);
+    }
+    var t = now / 1000;
+    var pitch = w / n;
+    var bw = Math.max(2, Math.min(4, pitch * 0.46));
+    ctx.globalAlpha = st.settle;
+    for (var i = 0; i < n; i++) {
+      var sd = st.seed[i], target;
+      if (EQ.reduce) {
+        target = 0.46 + 0.16 * Math.sin(i * 1.9 + 0.7);
+      } else {
+        var a1 = 0.5 + 0.5 * Math.sin(t * 2.15 + sd * 6.2832);
+        var a2 = 0.5 + 0.5 * Math.sin(t * 3.7 + sd * 12.566 + i * 0.07);
+        var a3 = 0.5 + 0.5 * Math.sin(t * 7.3 + sd * 3.1416);
+        target = 0.12 + 0.62 * a1 * (0.42 + 0.58 * a2) + 0.2 * a3;
+      }
+      if (target > 1) target = 1;
+      if (target < 0.08) target = 0.08;
+      st.lv[i] += (target - st.lv[i]) * Math.min(1, dt * (EQ.reduce ? 12 : 7.5));
+      var bh = 3 + st.lv[i] * (h - 7);
+      var x = i * pitch + (pitch - bw) / 2;
+      var y = cy - bh / 2;
+      var past = (i + 0.5) * pitch <= px;
+      eqRound(ctx, x, y, bw, bh, bw / 2);
+      ctx.fillStyle = off ? tone.line : (past ? 'rgba(' + mint + ',.92)' : tone.dim);
+      ctx.fill();
+    }
+    /* 지나온 구간의 옅은 바닥광 — 막대만으로는 경계가 흐려서 */
+    if (!off && px > 0) {
+      var g = ctx.createLinearGradient(0, 0, Math.max(1, Math.min(px, w)), 0);
+      g.addColorStop(0, 'rgba(' + mint + ',.06)');
+      g.addColorStop(1, 'rgba(' + mint + ',.18)');
+      ctx.globalAlpha = st.settle * 0.9;
+      ctx.fillStyle = g;
+      ctx.fillRect(0, cy - 1, Math.min(px, w), 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* 3) 손잡이 */
+  var kr = 4.6;
+  var kx = Math.max(kr, Math.min(w - kr, px));
+  ctx.beginPath();
+  ctx.arc(kx, cy, kr + 3.4, 0, Math.PI * 2);
+  ctx.fillStyle = off ? tone.line : 'rgba(' + mint + ',.16)';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(kx, cy, kr, 0, Math.PI * 2);
+  ctx.fillStyle = off ? tone.dim : tone.knob;
+  ctx.fill();
+  if (!off && tone.ring) {
+    ctx.beginPath();
+    ctx.arc(kx, cy, kr - 0.4, 0, Math.PI * 2);
+    ctx.strokeStyle = tone.ring;
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+  }
+  return true;
+}
+
+function eqFrame(now){
+  EQ.raf = 0;
+  if (!eqIsBasic()) { EQ.last = 0; return; }
+  /* 저사양 TV 경량 모드 · 33ms 보다 잦은 프레임은 그림을 건너뛴다 (≈30fps) */
+  if (TV_LITE && EQ.drawnAt && (now - EQ.drawnAt) < 32) {
+    EQ.raf = window.requestAnimationFrame(eqFrame);
+    return;
+  }
+  EQ.drawnAt = now;
+  var dt = EQ.last ? (now - EQ.last) / 1000 : 0.016;
+  if (dt <= 0) dt = 0.016;
+  if (dt > 0.06) dt = 0.06;
+  EQ.last = now;
+  try { EQ.playing = !!(S.playing && mediaHas()); } catch (eP) { EQ.playing = false; }
+  var list = [$('seek-eq'), $('fs-seek-eq')];
+  var drawn = false, anim = false, i, cv;
+  for (i = 0; i < list.length; i++) {
+    cv = list[i];
+    if (!cv) continue;
+    if (eqPaint(cv, now, dt)) {
+      drawn = true;
+      if (cv.__eq && (EQ.playing || cv.__eq.settle > 0.004)) anim = true;
+    }
+  }
+  if (!drawn) { EQ.last = 0; return; }
+  if (anim) EQ.raf = window.requestAnimationFrame(eqFrame);
+  else EQ.last = 0;
+}
+function eqKick(){
+  if (EQ.raf || !eqIsBasic()) return false;
+  if (!window.requestAnimationFrame) return false;
+  /* 화면에 실제로 자리를 잡은 캔버스가 없으면(숨김·자동 테스트 환경) 루프를 열지 않는다 */
+  var a = $('seek-eq'), b = $('fs-seek-eq');
+  if (!(a && a.clientWidth) && !(b && b.clientWidth)) return false;
+  EQ.raf = window.requestAnimationFrame(eqFrame);
+  return true;
+}
+/* tick(0.2초)이 부를 때 — 상태가 달라졌을 때만 다시 그린다 */
+function eqTick(){
+  if (!eqIsBasic()) { EQ.sig = ''; return; }
+  var a = $('seek-eq'), b = $('fs-seek-eq'), ia = $('seek'), ib = $('fs-seek');
+  var sig = (S.playing ? '1' : '0') + '|' + (a ? a.clientWidth : 0) + '|' + (b ? b.clientWidth : 0) +
+            '|' + (ia ? ia.value : '') + '|' + (ib ? ib.value : '') + '|' + (FS.open ? '1' : '0') +
+            '|' + (ia && ia.disabled ? 'd' : '') + '|' + ((document.body && document.body.className) || '');
+  if (sig !== EQ.sig) { EQ.sig = sig; eqKick(); }
+}
+/* 끌 때 바로 따라오게 · 창 크기가 바뀌면 다시 재서 그린다 */
+try {
+  if ($('seek')) $('seek').addEventListener('input', function(){ EQ.sig = ''; eqKick(); });
+  if ($('fs-seek')) $('fs-seek').addEventListener('input', function(){ EQ.sig = ''; eqKick(); });
+  window.addEventListener('resize', function(){ EQ.sig = ''; }, { passive: true });
+} catch (eEqBind) {}
+
 function tick(){
   var dur = mediaDuration();
   var pos = mediaHas() ? mediaPos() : 0;
@@ -12527,6 +13082,7 @@ function tick(){
     if ($('fs-seek') && !FS.scrub) $('fs-seek').value = dur > 0 ? Math.round((pos / dur) * 1000) : 0;
     renderFs();
   }
+  try { eqTick(); } catch (eEq) {}      /* 이퀄라이저 시크바 (기본 UI) */
 
   if (S.role === 'guest' && S.playing && mediaHas() && S.synced) {
     syncCheck();                      // 기준: 파일 0.18s / 유튜브 0.45s
@@ -13209,6 +13765,8 @@ function mbSetPhase(phase){
 }
 
 function mbStart(){
+  /* 기본 화면 스타일에서는 메타볼 대신 새 글래스 인트로(.intro-eq)를 쓴다 (12/02) */
+  if (!uiStyleIsClassic()) return;
   if (!mbBoot()) return;
   MB.alive = true;
   MB.lite = TV_LITE;
