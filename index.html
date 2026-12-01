@@ -88,6 +88,13 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .screen.active{display:flex}
 .screen.in{animation:screenIn .42s cubic-bezier(.22,.61,.36,1) both}
 @keyframes screenIn{from{opacity:0;transform:translateY(9px) scale(.996)}to{opacity:1;transform:none}}
+/* 기본 화면 스타일 — 확대 없이 조용히 자리 잡는 등장 (12/02) */
+body:not(.ui-classic) .screen.in{animation:screenInSoft .5s cubic-bezier(.22,1,.36,1) both}
+@keyframes screenInSoft{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* 첫 화면 글과 버튼 — 부트 화면이 걷힐 즈음 살짝 올라온다 */
+body:not(.ui-classic) .intro-copy{animation:introRise .6s cubic-bezier(.22,1,.36,1) .26s both}
+body:not(.ui-classic) .intro-bottom{animation:introRise .6s cubic-bezier(.22,1,.36,1) .34s both}
+@keyframes introRise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .screen::-webkit-scrollbar{display:none}
 
 /* ---------- intro (메타볼/Gooey · 1 → 2 → 4 물방울 분열) ---------- */
@@ -970,6 +977,12 @@ body.tap-open #lyr-lines .lyr-line.is-bg{
 body.tap-open #lyr-lines .lyr-line.is-bg > .lyr-bg-fold{grid-template-rows:1fr;transition:none}
 body.tap-open #lyr-lines .lyr-line.is-bg > .lyr-bg-fold > .lyr-bg-in > .lyr-bg-body{transform:none;transition:none}
 body.tap-open #lyr-lines .lyr-line.is-bg.on{opacity:1}
+/* 설정에서 '백보컬 가사 · 항상 보기'를 고르면 — 나오지 않는 구간에도 접지 않는다 (12/02) */
+html.bg-always #lyr-lines .lyr-line.is-bg{padding-top:0;padding-bottom:0;opacity:.72;transition:none}
+html.bg-always #lyr-lines .lyr-line.is-bg > .lyr-bg-fold{grid-template-rows:1fr;transition:none}
+html.bg-always #lyr-lines .lyr-line.is-bg > .lyr-bg-fold > .lyr-bg-in > .lyr-bg-body{transform:none;transition:none}
+html.bg-always #lyr-lines .lyr-line.is-bg.on,
+html.bg-always #lyr-lines .lyr-line.is-bg.cur{opacity:1}
 /* 움직임 줄이기 설정 — 펼침/접힘만 즉시 (글이 사라졌다 나타나는 느낌도 없앤다) */
 @media (prefers-reduced-motion: reduce){
   #lyr-lines .lyr-line.is-bg,
@@ -1003,6 +1016,9 @@ html.tv-lite .lyr-line.cur .lyr-w{color:inherit}
 .lyr-line.cur .lyr-wg.on{transform:scale(1.035)}
 .lyr-line.cur .lyr-wg .lyr-w.on{transform:none}   /* 영단어는 덩어리가 대신 커진다 (두 번 커지지 않게) */
 .lyr-line.cur .lyr-w.lyr-ws.on{transform:none}   /* 띄어쓰기 칸은 커질 게 없다 — 다시 그리지 않는다 */
+/* 설정에서 '채워지는 단어 커짐'을 끄면 — 차오르는 색은 그대로, 크기만 그대로 둔다 (12/02) */
+html.wordpop-off .lyr-line.cur .lyr-w.on,
+html.wordpop-off .lyr-line.cur .lyr-wg.on{transform:none}
 /* TV 경량 모드 — 글자마다 합성 레이어를 만들지 않는다 */
 html.tv-lite .lyr-line .lyr-w,html.tv-lite .lyr-wg,html.tv-lite .lyr-line.cur .lyr-w.on,html.tv-lite .lyr-line.cur .lyr-wg.on{transform:none;transition:none}
 @media (prefers-reduced-motion: reduce){
@@ -1241,6 +1257,7 @@ html.tv-lite .lyr-inter i{animation:none;opacity:.6}
 }
 .upd-list b{display:block;font-size:13.5px;font-weight:700;letter-spacing:-.02em;color:#f5f5f7}
 .upd-list span{display:block;margin-top:2px;font-size:11.5px;line-height:1.45;color:#9a9aa0;letter-spacing:-.012em;word-break:keep-all}
+.upd-note{margin:12px 0 0;font-size:10.5px;line-height:1.55;color:#7c7c82;letter-spacing:-.01em;word-break:keep-all}
 .upd-more-wrap{display:flex;justify-content:flex-end;margin-top:-2px}
 .upd-more{
   padding:6px 10px;border-radius:999px;background:transparent;border:1px solid rgba(255,255,255,.12);
@@ -1636,6 +1653,8 @@ html.tv-lite .sheet-backdrop{backdrop-filter:none;-webkit-backdrop-filter:none;b
   background:var(--bg);font-size:12px;color:var(--dim);letter-spacing:.08em;
 }
 #boot.hidden{display:none}
+body:not(.ui-classic) #boot{transition:opacity .32s ease}
+body:not(.ui-classic) #boot.out{opacity:0}
 
 /* =========================================================
    PC · 태블 블릿 가로 화면 — 2컬럼 와이드 레이아웃
@@ -2324,8 +2343,11 @@ html[data-theme="light"] .qr-url{background:rgba(0,0,0,.05);border-color:rgba(0,
 html[data-theme="light"] .qr-box{box-shadow:0 8px 22px rgba(0,0,0,.14);border:1px solid rgba(0,0,0,.08)}
 /* ---------- 설정 시트 (11/29) ---------- */
 .set-btn{flex:0 0 auto;width:30px;height:30px;padding:0;font-size:14px;line-height:1;border-radius:50%}
-.set-sheet{max-width:400px}
-.set-body{display:flex;flex-direction:column;gap:16px;padding:6px 18px 22px}
+.set-sheet{max-width:400px;max-height:calc(100vh - 26px);max-height:calc(100dvh - 26px)}
+/* 제목 줄은 절대 눌리지 않게 — 남는 높이는 본문만 스크롤한다 (12/02 · 가로 화면) */
+.set-sheet > .tap-top{flex:0 0 auto}
+.set-body{display:flex;flex-direction:column;gap:16px;padding:6px 18px 22px;flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.set-body::-webkit-scrollbar{display:none}
 .set-block{display:flex;flex-direction:column;gap:8px}
 .set-label{margin:0;font-size:10.5px;font-weight:650;letter-spacing:.1em;text-transform:uppercase;color:var(--dim2)}
 .set-seg{align-self:flex-start}
@@ -2333,6 +2355,119 @@ html[data-theme="light"] .qr-box{box-shadow:0 8px 22px rgba(0,0,0,.14);border:1p
 .set-body .theme-bar{margin-top:0;flex-wrap:wrap;overflow:visible}
 .set-body .theme-bar button{height:30px;padding:0 12px;font-size:11.5px}
 .set-body .font-row{margin-top:2px}
+/* 내 닉네임 입력칸 — 네이티브 설정처럼 낮고 조용하게 (12/02) */
+.set-input{
+  width:100%;height:40px;padding:0 12px;border-radius:11px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+  font-family:inherit;font-size:13.5px;font-weight:500;letter-spacing:-.012em;color:var(--txt);
+  transition:border-color .16s ease, background .16s ease;
+}
+.set-input::placeholder{color:var(--dim2);font-weight:400}
+.set-input:focus{outline:none;border-color:rgba(var(--mint-rgb),.5);background:rgba(255,255,255,.085)}
+.set-hint{margin:-2px 0 0;font-size:10.5px;font-weight:400;line-height:1.5;letter-spacing:-.01em;color:var(--dim2);text-transform:none}
+/* 설정 맨 아래 — 업데이트 내역 (조용한 보조 버튼) */
+.set-foot{margin-top:2px;padding-top:15px;border-top:1px solid rgba(255,255,255,.07)}
+.set-upd-btn{
+  width:100%;height:40px;border-radius:12px;
+  font-size:12.5px;font-weight:600;letter-spacing:-.012em;
+  background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);color:var(--dim);
+}
+.set-upd-btn:active{background:rgba(255,255,255,.09);color:var(--txt)}
+/* iOS 18+ 햅틱용 숨은 스위치 — 화면·스크롤에 영향을 주지 않게 1px 로 둔다 */
+.hap-switch{position:fixed;top:0;left:0;width:1px;height:1px;opacity:.001;pointer-events:none;margin:0;padding:0;border:0;overflow:hidden}
+
+/* ---------- 처음 한 번 — 먼저 테마를 (12/02 · 사용자 시안) ---------- */
+.sty-sheet{max-width:364px}
+.sty-wrap{align-items:center}
+.sty-card{padding:18px 14px 14px}
+.sty-head{padding:0 4px 14px;text-align:center}
+.sty-head strong{display:block;font-size:16px;font-weight:700;letter-spacing:-.024em;color:#f5f5f7}
+.sty-head p{margin:6px 0 0;font-size:11px;line-height:1.5;letter-spacing:-.012em;color:var(--dim2);word-break:keep-all}
+.sty-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch}
+.sty-opt{
+  display:flex;flex-direction:column;min-width:0;padding:0;overflow:hidden;text-align:left;
+  border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);
+  transition:border-color .18s ease, background .18s ease, transform .14s ease;
+}
+.sty-opt.on2{border-color:rgba(var(--mint-rgb),.62);background:rgba(var(--mint-rgb),.09)}
+.sty-opt:active{transform:scale(.985)}
+.sty-cap{
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  padding:9px 8px;font-size:12.5px;font-weight:700;letter-spacing:-.018em;color:var(--txt);
+  border-bottom:1px solid rgba(255,255,255,.07);
+}
+.sty-opt.on2 .sty-cap{color:var(--mint)}
+.sty-opt.on2 .sty-cap::after{content:'';width:5px;height:5px;border-radius:50%;background:var(--mint)}
+/* 미니 화면 미리보기 — 기본은 둥글고 부드럽게, 클래식은 각지고 담백하게 */
+.sty-prev{display:flex;flex-direction:column;gap:6px;flex:1;padding:10px 11px 12px}
+.sp-top{display:flex;gap:3px;margin-bottom:1px}
+.sp-top i{width:3.5px;height:3.5px;border-radius:50%;background:rgba(255,255,255,.22)}
+.sp-cover{flex:0 0 auto;height:48px;border-radius:10px;background:linear-gradient(140deg,#57607a,#262a34 70%)}
+.sp-line{height:5px;border-radius:99px;background:rgba(255,255,255,.13)}
+.sp-line.w1{width:82%}.sp-line.w2{width:100%}.sp-line.w3{width:58%}
+.sp-line.hot{background:rgba(var(--mint-rgb),.72)}
+.sp-btn{margin-top:auto;height:15px;border-radius:99px;background:rgba(255,255,255,.88)}
+/* 클래식 미리보기 — 라운드·강조색 없이 */
+.sty-opt[data-sty="classic"] .sp-cover{border-radius:4px;background:linear-gradient(140deg,#4b4b50,#2c2c30)}
+.sty-opt[data-sty="classic"] .sp-line{border-radius:2px;background:rgba(255,255,255,.2)}
+.sty-opt[data-sty="classic"] .sp-line.hot{background:rgba(255,255,255,.44)}
+.sty-opt[data-sty="classic"] .sp-btn{height:13px;border-radius:3px;background:rgba(255,255,255,.34)}
+.sty-go{
+  display:block;width:150px;height:44px;margin:16px auto 2px;border-radius:999px;
+  font-size:13.5px;font-weight:700;letter-spacing:-.01em;
+  background:#f5f5f7;color:#0a0a0c;box-shadow:0 8px 20px rgba(0,0,0,.28);
+  transition:transform .14s ease, background .16s ease;
+}
+.sty-go:active{transform:scale(.975);background:#e9e9ee}
+html[data-theme="light"] .sty-opt{background:rgba(0,0,0,.03);border-color:rgba(0,0,0,.08)}
+html[data-theme="light"] .sty-opt.on2{background:rgba(10,159,110,.08);border-color:rgba(10,159,110,.5)}
+html[data-theme="light"] .sty-cap{border-bottom-color:rgba(0,0,0,.07)}
+html[data-theme="aero"] .sty-opt{background:rgba(255,255,255,.6);border-color:rgba(255,255,255,.9)}
+html[data-theme="light"] .set-input{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.1);color:#1d1d1f}
+html[data-theme="light"] .set-input:focus{background:#fff;border-color:rgba(10,159,110,.42)}
+html[data-theme="light"] .set-foot{border-top-color:rgba(0,0,0,.08)}
+html[data-theme="light"] .set-upd-btn{background:rgba(0,0,0,.045);border-color:rgba(0,0,0,.08);color:#4a4a50}
+html[data-theme="aero"] .set-input{background:rgba(255,255,255,.6);border-color:rgba(255,255,255,.9);color:#08303d}
+html[data-theme="aero"] .set-foot{border-top-color:rgba(8,48,61,.12)}
+html[data-theme="aero"] .set-upd-btn{background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.9);color:#0b4a5e}
+
+/* =========================================================
+   손맛 (12/02) · 화면 스타일 '기본'에서만
+   ---------------------------------------------------------
+   · 버튼은 살짝 들어가고, 시트는 감속 커브로 조용히 올라온다.
+   · body.ui-classic 이면 이 블록이 통째로 빠져 예전의 정적 UI 로 돌아간다.
+   ========================================================= */
+@keyframes sheetIn{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+body:not(.ui-classic) .sheet{animation:sheetIn .42s cubic-bezier(.22,1,.36,1) both}
+body:not(.ui-classic) .sheet-backdrop{animation:fadeIn .26s ease both}
+body:not(.ui-classic) .sheet-btn,
+body:not(.ui-classic) .pick-row,
+body:not(.ui-classic) .share-btn,
+body:not(.ui-classic) .theme-bar button,
+body:not(.ui-classic) .lyr-style button,
+body:not(.ui-classic) .ghost-btn,
+body:not(.ui-classic) .icon-btn,
+body:not(.ui-classic) .q-mode,
+body:not(.ui-classic) .upd-ok,
+body:not(.ui-classic) .upd-more,
+body:not(.ui-classic) .set-upd-btn{transition:transform .14s ease, background .16s ease, color .16s ease, border-color .16s ease}
+body:not(.ui-classic) .sheet-btn:active,
+body:not(.ui-classic) .pick-row:active,
+body:not(.ui-classic) .share-btn:active,
+body:not(.ui-classic) .theme-bar button:active,
+body:not(.ui-classic) .lyr-style button:active,
+body:not(.ui-classic) .ghost-btn:active,
+body:not(.ui-classic) .icon-btn:active,
+body:not(.ui-classic) .q-mode:active,
+body:not(.ui-classic) .upd-ok:active,
+body:not(.ui-classic) .upd-more:active,
+body:not(.ui-classic) .set-upd-btn:active{transform:scale(.975)}
+body:not(.ui-classic) .transport .tbtn:active,
+body:not(.ui-classic) .play-btn:active{transform:scale(.96)}
+@media (prefers-reduced-motion: reduce){
+  body:not(.ui-classic) .sheet{animation:none}
+  body:not(.ui-classic) .sheet-backdrop{animation:none}
+}
 .fs-invite .ghost-btn{padding:5px 10px;font-size:11px}
 
 /* =========================================================
@@ -3339,13 +3474,20 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
         </div>
       </div>
       <div class="set-block">
-        <p class="set-label">테마</p>
-        <div class="theme-bar" id="theme-bar" role="group" aria-label="테마">
+        <p class="set-label">색상 테마</p>
+        <div class="theme-bar" id="theme-bar" role="group" aria-label="색상 테마">
           <button type="button" data-theme-opt="dark" aria-pressed="true">다크</button>
           <button type="button" data-theme-opt="light" aria-pressed="false">화이트</button>
           <button type="button" data-theme-opt="neon" aria-pressed="false">네온</button>
           <button type="button" data-theme-opt="aero" aria-pressed="false">에어로</button>
           <button type="button" data-theme-opt="cover" aria-pressed="false">표지색</button>
+        </div>
+      </div>
+      <div class="set-block">
+        <p class="set-label">화면 스타일</p>
+        <div class="lyr-style set-seg" role="group" aria-label="화면 스타일">
+          <button type="button" data-uistyle="default" aria-pressed="true">기본</button>
+          <button type="button" data-uistyle="classic" aria-pressed="false">클래식</button>
         </div>
       </div>
       <div class="set-block">
@@ -3368,6 +3510,35 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
           <input type="range" id="lyr-scale-fs" min="0.75" max="1.6" step="0.05" value="1" aria-label="전체화면 가사 크기">
           <b id="lyr-scale-fs-val">100%</b>
         </div>
+      </div>
+      <div class="set-block">
+        <label class="set-label" for="set-nick">내 닉네임</label>
+        <input class="set-input" id="set-nick" type="text" maxlength="16" placeholder="예: 준우" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="내 닉네임">
+        <p class="set-hint">가사 올릴 때 이 이름이 먼저 채워져요</p>
+      </div>
+      <div class="set-block">
+        <p class="set-label">채워지는 단어 커짐</p>
+        <div class="lyr-style set-seg" role="group" aria-label="채워지는 단어 커짐">
+          <button type="button" data-wordpop="on" aria-pressed="true">켜기</button>
+          <button type="button" data-wordpop="off" aria-pressed="false">끄기</button>
+        </div>
+      </div>
+      <div class="set-block">
+        <p class="set-label">백보컬 가사</p>
+        <div class="lyr-style set-seg" role="group" aria-label="백보컬 가사">
+          <button type="button" data-bgexpand="fold" aria-pressed="true">나올 때만 펼침</button>
+          <button type="button" data-bgexpand="always" aria-pressed="false">항상 보기</button>
+        </div>
+      </div>
+      <div class="set-block">
+        <p class="set-label">진동 피드백</p>
+        <div class="lyr-style set-seg" role="group" aria-label="진동 피드백">
+          <button type="button" data-haptic="on" aria-pressed="true">켜기</button>
+          <button type="button" data-haptic="off" aria-pressed="false">끄기</button>
+        </div>
+      </div>
+      <div class="set-foot">
+        <button class="set-upd-btn" id="set-upd" type="button">v2.5 업데이트 내역 보기</button>
       </div>
     </div>
   </div>
@@ -3417,16 +3588,17 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
         </div>
         <div class="upd-hero-txt">
           <strong class="upd-ver" id="upd-ver">v2.5</strong>
-          <span class="upd-tag" id="upd-tag">더 부드럽고 똑똑해진 SYNC</span>
+          <span class="upd-tag" id="upd-tag">조용한 업데이트, 알맹이는 꽉 찼어요</span>
         </div>
       </div>
       <p class="upd-label">바뀐 점</p>
       <ul class="upd-list" id="upd-list">
-        <li><b>가사 싱크 &amp; 스크롤 최적화</b><span>줄·단어·글자 어디서든 제때 따라오고, 위아래로만 흔들림 없이 넘어가요</span></li>
-        <li><b>5초 앞/뒤 · 앱 스타일 아이콘</b><span>이전·다음 곡과 ±5초, 설정까지 이모지 대신 진짜 앱 아이콘으로</span></li>
-        <li><b>영단어 단위 채움 &amp; 백보컬 모션</b><span>마지막 글자까지 제때 채워지고, 백보컬은 나오는 순간에만 떠요</span></li>
-        <li><b>승인 가사 수정 &amp; 싱크 다듬기</b><span>검수함에서 바로 고치고, 전체·고른 줄을 0.05초 단위로 밀고 당겨요</span></li>
+        <li><b>가사 싱크 &amp; 스크롤</b><span>줄이든 단어든 글자든, 노래가 부르는 그 순간에 맞춰요. 위아래로 흔들리던 스크롤도 이제 잠잠해요.</span></li>
+        <li><b>5초 앞/뒤 · 앱 아이콘</b><span>이전·다음 곡 옆에 ±5초. 이모지 대신 진짜 앱 아이콘으로 바꿔서 손에 익는 느낌이에요.</span></li>
+        <li><b>영단어 채움 &amp; 백보컬 모션</b><span>영단어도 마지막 글자까지 차오르고, 백보컬은 나오는 순간에만 살짝 떠요. 안 나올 땐 조용히 접혀 있고요.</span></li>
+        <li><b>검수함 수정 &amp; 새 설정 4종</b><span>검수함에서 바로 고치고 0.05초 단위로 밀고 당겨요. 닉네임·단어 커짐·백보컬 가사·진동까지, 취향대로.</span></li>
       </ul>
+      <p class="upd-note">버튼 누를 때 오는 짧은 진동은 설정에서 끌 수 있어요. (아이폰 iOS 18+ · 갤럭시)</p>
       <div class="upd-more-wrap">
         <button class="upd-more" id="upd-more" type="button" aria-expanded="false" aria-controls="upd-history">더 알아보기</button>
       </div>
@@ -3435,16 +3607,17 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
           <div class="upd-hist">
             <strong>v2.5 <em>지금</em></strong>
             <ul>
-              <li>가로로 돌려도 유튜브 영상이 표지 자리에 정확히 — 흔들려도 스스로 다시 맞춤</li>
+              <li>가로로 돌려도 유튜브 영상이 표지 자리에 정확히 — 살짝 흔들려도 알아서 다시 맞춰요</li>
               <li>재생목록 반복·셔플·들은 곡 빼기, 전체화면 재생목록 탭</li>
-              <li>가사 자동 스크롤이 더 빠르고 부드럽게, 좌우로 밀리지 않음</li>
-              <li>제출할 때 작성자 이름을 먼저 확인하는 창</li>
+              <li>가사 자동 스크롤이 더 빠르고 부드럽게 — 좌우로 밀리던 건 이제 없어요</li>
+              <li>제출하기 전에 올리는 사람 이름을 한 번 더 확인해요</li>
+              <li>설정에 닉네임·단어 커짐·백보컬 가사·진동, 그리고 화면 스타일(기본/클래식)까지</li>
             </ul>
           </div>
           <div class="upd-hist">
             <strong>v2.0</strong>
             <ul>
-              <li>유튜브 동시 재생 · 검색 · 재생목록 · 자동 다음 곡</li>
+              <li>유튜브 동시 재생 · 검색 · 재생목록 · 자동 다음 곡 — 이때부터 여러 대가 같이 놀았죠</li>
               <li>애플 뮤직 스타일 전체화면과 실시간 가사(줄·단어·글자)</li>
               <li>가사 기여·검수 DB, 테마 5종, QR 공유, TV 모드</li>
             </ul>
@@ -3466,6 +3639,44 @@ html.tv-lite .tap-gap-del{width:22px;height:22px;font-size:10px}
 </div>
 
 <div id="toast-wrap"></div>
+
+<!-- ───────── 처음 한 번 — 먼저 테마를 (12/02 · 사용자 시안) ───────── -->
+<div class="sheet-wrap sty-wrap hidden" id="sty-overlay">
+  <div class="sheet-backdrop" id="sty-backdrop"></div>
+  <div class="sheet sty-sheet" role="dialog" aria-modal="true" aria-labelledby="sty-title">
+    <div class="sheet-group sty-card">
+      <div class="sty-head">
+        <strong id="sty-title">먼저 테마를</strong>
+        <p>마음에 드는 화면으로 시작해요 · 설정에서 언제든 바꿀 수 있어요</p>
+      </div>
+      <div class="sty-opts" role="radiogroup" aria-label="화면 스타일">
+        <button class="sty-opt on2" id="sty-opt-default" type="button" role="radio" aria-checked="true" data-sty="default">
+          <span class="sty-cap">기본</span>
+          <span class="sty-prev" aria-hidden="true">
+            <span class="sp-top"><i></i><i></i><i></i></span>
+            <span class="sp-cover"></span>
+            <span class="sp-line w1"></span>
+            <span class="sp-line w2 hot"></span>
+            <span class="sp-line w3"></span>
+            <span class="sp-btn"></span>
+          </span>
+        </button>
+        <button class="sty-opt" id="sty-opt-classic" type="button" role="radio" aria-checked="false" data-sty="classic">
+          <span class="sty-cap">클래식</span>
+          <span class="sty-prev" aria-hidden="true">
+            <span class="sp-top"><i></i><i></i><i></i></span>
+            <span class="sp-cover"></span>
+            <span class="sp-line w1"></span>
+            <span class="sp-line w2 hot"></span>
+            <span class="sp-line w3"></span>
+            <span class="sp-btn"></span>
+          </span>
+        </button>
+      </div>
+      <button class="sty-go" id="sty-go" type="button">시작</button>
+    </div>
+  </div>
+</div>
 <div id="boot">SYNC</div>
 
 <input type="file" id="file-input" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac,.opus" style="display:none">
@@ -3653,11 +3864,68 @@ function updClose(save){
 function updMaybeAutoSoon(){
   try {
     if (updSeen()) return false;
+    if (styNeed()) return false;                 /* 스타일을 먼저 고르고 나서 (12/02) */
     if (!(document.body && document.body.clientWidth > 0)) return false;
     if (UPD.timer) clearTimeout(UPD.timer);
-    UPD.timer = setTimeout(function(){ UPD.timer = 0; if (!S.room) updOpen(); }, 1500);
+    UPD.timer = setTimeout(function(){ UPD.timer = 0; if (styNeed()) return; if (!S.room) updOpen(); }, 1500);
     return true;
   } catch (e) { return false; }
+}
+
+/* =========================================================
+   처음 한 번 — 먼저 테마를 (12/02 · 사용자 시안)
+   ---------------------------------------------------------
+   · sync.uiStyle 이 아직 없으면 인트로·업데이트 로그보다 먼저 띄운다
+   · '시작'을 누르면 저장하고 바로 적용, 그 다음에 v2.5 로그가 이어서 뜬다
+   · 한 번 고르면 다시 묻지 않고, 설정의 화면 스타일에서 언제든 바꾼다
+   ========================================================= */
+var STY = { open: false, pick: 'default' };
+function styNeed(){
+  try { return window.localStorage.getItem('sync.uiStyle') == null; } catch (e) { return false; }
+}
+function styPaint(){
+  if (typeof document === 'undefined' || !document.querySelectorAll) return;
+  var b = document.querySelectorAll('[data-sty]');
+  for (var i = 0; i < b.length; i++) {
+    var on = b[i].getAttribute('data-sty') === STY.pick;
+    if (b[i].classList) b[i].classList.toggle('on2', on);
+    try { b[i].setAttribute('aria-checked', on ? 'true' : 'false'); } catch (e) {}
+  }
+}
+function styPick(v){
+  STY.pick = (v === 'classic') ? 'classic' : 'default';
+  styPaint();
+  /* 저장은 아직 — 고르는 순간 분위기만 살짝 미리 보여 준다 */
+  try { if (document.body && document.body.classList) document.body.classList.toggle('ui-classic', STY.pick === 'classic'); } catch (e) {}
+  haptic();
+}
+function styStart(){
+  setPrefUiStyle(STY.pick);              /* 저장 + 즉시 적용 */
+  STY.open = false;
+  var el = $('sty-overlay');
+  if (el) el.classList.add('hidden');
+  haptic();
+  styAfter();
+}
+function styAfter(){
+  if (updSeen()) return;
+  try { setTimeout(function(){ if (!updSeen() && !UPD.open) updOpen(); }, 520); } catch (e) {}
+}
+function styOpen(){
+  var el = $('sty-overlay');
+  if (!el) return false;
+  STY.open = true;
+  STY.pick = 'default';
+  styPaint();
+  el.classList.remove('hidden');
+  return true;
+}
+function styMaybeSoon(){
+  if (!styNeed()) return false;
+  /* 실제 레이아웃이 있는 브라우저에서만 — 화면 크기가 0 인 자동 테스트 환경에서는 띄우지 않는다 */
+  try { if (!(document.body && document.body.clientWidth > 0)) return false; } catch (e) { return false; }
+  try { setTimeout(function(){ if (styNeed() && !UPD.open) styOpen(); }, 420); } catch (e) { return false; }
+  return true;
 }
 
 function showScreen(name){
@@ -8188,6 +8456,109 @@ function lyrStyleSet(m, quiet){
   lyrStylePaint();
   lyrRender();
   if (!quiet) toast(m === 'apple' ? '가사 스타일 · 애플뮤직' : '가사 스타일 · 페이드인', 1600);
+}
+
+/* =========================================================
+   내 설정 (12/02)
+   ---------------------------------------------------------
+   · 닉네임 · 채워지는 단어 커짐 · 백보컬 가사 · 진동 피드백 · 화면 스타일
+   · 값은 localStorage 에 남고 새로고침해도 그대로다.
+     sync.nick / sync.wordPop / sync.bgExpand / sync.haptic / sync.uiStyle
+   ========================================================= */
+var SETP = { nick: '', wordPop: true, bgExpand: 'fold', haptic: true, uiStyle: 'default' };
+function setPrefLoad(){
+  try { SETP.nick = String(localStorage.getItem('sync.nick') || '').slice(0, 16); } catch (e) {}
+  try { SETP.wordPop = localStorage.getItem('sync.wordPop') !== '0'; } catch (e) { SETP.wordPop = true; }
+  try { SETP.bgExpand = localStorage.getItem('sync.bgExpand') === 'always' ? 'always' : 'fold'; } catch (e) { SETP.bgExpand = 'fold'; }
+  try { SETP.haptic = localStorage.getItem('sync.haptic') !== '0'; } catch (e) { SETP.haptic = true; }
+  try { SETP.uiStyle = localStorage.getItem('sync.uiStyle') === 'classic' ? 'classic' : 'default'; } catch (e) { SETP.uiStyle = 'default'; }
+}
+/* 두 버튼짜리 세그먼트 — data-* 값과 지금 설정이 같은 쪽에 .on */
+function setPrefSeg(attr, on){
+  if (typeof document === 'undefined' || !document.querySelectorAll) return;
+  var b = document.querySelectorAll('[' + attr + ']');
+  for (var i = 0; i < b.length; i++) {
+    var is = !!on(b[i].getAttribute(attr));
+    if (b[i].classList) b[i].classList.toggle('on', is);
+    try { b[i].setAttribute('aria-pressed', is ? 'true' : 'false'); } catch (e) {}
+  }
+}
+function setPrefPaint(){
+  var de = document.documentElement;
+  if (de && de.classList) {
+    de.classList.toggle('wordpop-off', !SETP.wordPop);
+    de.classList.toggle('bg-always', SETP.bgExpand === 'always');
+  }
+  if (document.body && document.body.classList) document.body.classList.toggle('ui-classic', SETP.uiStyle === 'classic');
+  setPrefSeg('data-wordpop', function(v){ return (v === 'on') === SETP.wordPop; });
+  setPrefSeg('data-bgexpand', function(v){ return v === SETP.bgExpand; });
+  setPrefSeg('data-haptic', function(v){ return (v === 'on') === SETP.haptic; });
+  setPrefSeg('data-uistyle', function(v){ return v === SETP.uiStyle; });
+  var ni = $('set-nick');
+  if (ni && document.activeElement !== ni && ni.value !== SETP.nick) ni.value = SETP.nick;
+}
+function setPrefNick(v, soft){
+  var s = String(v == null ? '' : v).slice(0, 16);
+  if (!soft) s = s.trim();
+  SETP.nick = s;
+  try { localStorage.setItem('sync.nick', SETP.nick); } catch (e) {}
+  var main = $('tap-nick');
+  if (main) main.value = SETP.nick;
+}
+function setPrefWordPop(on){
+  SETP.wordPop = !!on;
+  try { localStorage.setItem('sync.wordPop', SETP.wordPop ? '1' : '0'); } catch (e) {}
+  setPrefPaint();
+}
+function setPrefBgExpand(v){
+  SETP.bgExpand = (v === 'always') ? 'always' : 'fold';
+  try { localStorage.setItem('sync.bgExpand', SETP.bgExpand); } catch (e) {}
+  setPrefPaint();
+}
+function setPrefHaptic(on){
+  SETP.haptic = !!on;
+  try { localStorage.setItem('sync.haptic', SETP.haptic ? '1' : '0'); } catch (e) {}
+  setPrefPaint();
+}
+function setPrefUiStyle(v){
+  SETP.uiStyle = (v === 'classic') ? 'classic' : 'default';
+  try { localStorage.setItem('sync.uiStyle', SETP.uiStyle); } catch (e) {}
+  setPrefPaint();
+}
+
+/* 진동 피드백 (12/02)
+   · 안드로이드·크롬: navigator.vibrate(12)
+   · 아이폰 iOS 18+ 사파리: <input type=checkbox switch> 와 연결한 label 을 눌러
+     Taptic Engine 을 울린다. 사용자 터치/클릭 흐름 안에서만 먹으므로
+     주요 버튼 핸들러에서 바로 부른다. */
+var HAP = { last: 0, lab: null };
+function hapticInit(){
+  if (HAP.lab || typeof document === 'undefined' || !document.body) return;
+  try {
+    var inp = document.createElement('input');
+    inp.type = 'checkbox';
+    inp.id = 'hap-switch';
+    inp.className = 'hap-switch';
+    inp.setAttribute('switch', '');
+    inp.setAttribute('tabindex', '-1');
+    inp.setAttribute('aria-hidden', 'true');
+    var lab = document.createElement('label');
+    lab.id = 'hap-label';
+    lab.className = 'hap-switch';
+    lab.setAttribute('for', 'hap-switch');
+    lab.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(inp);
+    document.body.appendChild(lab);
+    HAP.lab = lab;
+  } catch (e) {}
+}
+function haptic(){
+  if (!SETP.haptic) return;
+  var now = Date.now();
+  if (now - HAP.last < 80) return;          /* 두 번 울리지 않게 */
+  HAP.last = now;
+  try { if (navigator && typeof navigator.vibrate === 'function') { navigator.vibrate(12); return; } } catch (e) {}
+  try { if (HAP.lab) HAP.lab.click(); } catch (e) {}
 }
 
 /* =========================================================
@@ -13518,6 +13889,67 @@ function initUI(){
   if ($('fs-settings')) $('fs-settings').addEventListener('click', openSettingsSheet);
   if ($('set-close')) $('set-close').addEventListener('click', closeSettingsSheet);
   if ($('set-backdrop')) $('set-backdrop').addEventListener('click', closeSettingsSheet);
+
+  /* ---------- 내 설정 (12/02) ---------- */
+  setPrefLoad();
+  setPrefPaint();
+  hapticInit();
+  (function(){
+    var groups = [
+      ['data-wordpop', function(v){ setPrefWordPop(v === 'on'); }],
+      ['data-bgexpand', function(v){ setPrefBgExpand(v); }],
+      ['data-haptic', function(v){ setPrefHaptic(v === 'on'); }],
+      ['data-uistyle', function(v){ setPrefUiStyle(v); }]
+    ], gi, g, btns, bi;
+    for (gi = 0; gi < groups.length; gi++) {
+      g = groups[gi];
+      if (!document.querySelectorAll) continue;
+      btns = document.querySelectorAll('[' + g[0] + ']');
+      for (bi = 0; bi < btns.length; bi++) {
+        (function(btn, attr, apply){
+          btn.addEventListener('click', function(e){
+            try { e.preventDefault(); } catch (er) {}
+            apply(btn.getAttribute(attr));
+            haptic();
+          });
+        })(btns[bi], g[0], g[1]);
+      }
+    }
+  })();
+  if ($('set-nick')) {
+    $('set-nick').addEventListener('input', function(){ setPrefNick(this.value, true); });
+    $('set-nick').addEventListener('change', function(){
+      this.value = String(this.value || '').trim();
+      setPrefNick(this.value);
+      setPrefPaint();
+    });
+  }
+  if ($('set-upd')) $('set-upd').addEventListener('click', function(){
+    haptic();
+    closeSettingsSheet();
+    updOpen();
+  });
+  /* 처음 한 번 — 스타일 먼저 묻고 시작 (12/02) */
+  (function(){
+    var opts = document.querySelectorAll ? document.querySelectorAll('[data-sty]') : [], i;
+    for (i = 0; i < opts.length; i++) {
+      (function(b){ b.addEventListener('click', function(){ styPick(b.getAttribute('data-sty')); }); })(opts[i]);
+    }
+  })();
+  if ($('sty-go')) $('sty-go').addEventListener('click', styStart);
+  styMaybeSoon();
+  /* 주요 버튼을 누를 때 짧은 진동 — 설정이 켜져 있을 때만 */
+  var HAP_SEL = '#btn-start, #btn-prev, #btn-back5, #btn-play, #btn-fwd5, #btn-next, ' +
+                '#btn-lyr-beat, #tap-now, #tap-undo, #upd-ok, #set-upd, ' +
+                '.set-seg button, .theme-bar button, .lyr-style button';
+  if (document.addEventListener) {
+    document.addEventListener('click', function(e){
+      var t = e.target && e.target.closest ? e.target.closest(HAP_SEL) : null;
+      if (t) haptic();
+    }, true);
+  }
+  /* 싱크 찍기 판은 touchend 에서 click 이 막히므로 누르는 순간에 울린다 */
+  if ($('tap-pad')) $('tap-pad').addEventListener('pointerdown', function(){ haptic(); }, true);
   if ($('qr-close')) $('qr-close').addEventListener('click', closeShareSheet);
   if ($('qr-backdrop')) $('qr-backdrop').addEventListener('click', closeShareSheet);
   if ($('qr-copy')) $('qr-copy').addEventListener('click', copyInviteLink);
@@ -14506,6 +14938,8 @@ function openSettingsSheet(){
   lyrStylePaint();
   themePaint();
   fontWghtPaint();
+  setPrefLoad();
+  setPrefPaint();
   el.classList.remove('hidden');
 }
 function closeSettingsSheet(){
@@ -14623,7 +15057,13 @@ document.addEventListener('DOMContentLoaded', function(){
   renderSlots();
   refreshReclaimBanner();
   setTimeout(function(){
-    $('boot').classList.add('hidden');
+    /* 부트 화면 — 기본 스타일에서는 짧게 걷히고, 클래식은 그대로 바로 사라진다 */
+    var bootEl = $('boot');
+    try {
+      if (!bootEl) {}
+      else if (document.body && document.body.classList && document.body.classList.contains('ui-classic')) bootEl.classList.add('hidden');
+      else { bootEl.classList.add('out'); setTimeout(function(){ try { bootEl.classList.add('hidden'); } catch (eB2) {} }, 340); }
+    } catch (eB) { if (bootEl) bootEl.classList.add('hidden'); }
     var act = document.querySelector('.screen.active');
     if (act) { act.classList.remove('in'); void act.offsetWidth; act.classList.add('in'); }
     /* TV·리모컨 환경 · 인트로에서도 시작하기 버튼에 바로 포커스 */
