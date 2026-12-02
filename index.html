@@ -3879,6 +3879,7 @@ html.is-native[data-theme="aero"]{
 /* --- 웹에서는 완전히 숨김 --- */
 #native-chrome{display:none}
 #screen-library,#screen-settings{display:none}
+.nh-top,#nh-plist,.nh-eyebrow,.rm-hero,.rm-seg{display:none}
 
 /* =========================================================
    N1. 상단 다이나믹 아일랜드 알약
@@ -4171,6 +4172,259 @@ html.is-native .nset-slot .tap-head strong{font-size:22px;letter-spacing:-.03em}
 html.is-native .nset-slot .tap-top{display:none}
 html.is-native .nset-slot .set-seg button{min-height:42px}
 html.is-native .nset-slot .sheet-group{border-radius:22px}
+
+/* =========================================================
+   N9. 앱 모드 전용 레이아웃 v3 (12/02 밤)
+   ---------------------------------------------------------
+   브라우저와 확실히 다른 '네이티브 음악 앱' 화면 — 홈(지금 듣기) · 방(풀 블리드 플레이어) ·
+   설정(iOS 그룹 인셋 리스트). 모든 규칙이 html.is-native 아래에만 있어 웹은 그대로다.
+   ========================================================= */
+html.is-native body{background:#050506}
+html.is-native .screen{max-width:100%}
+
+/* ---------- 홈 : 라지 타이틀 + 히어로 카드 ---------- */
+html.is-native #screen-home{
+  justify-content:flex-start;align-items:stretch;gap:14px;text-align:left;
+  padding:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 22px) 18px calc(var(--nt-h) + 104px);
+}
+html.is-native #screen-home .brand{text-align:left;padding:0;margin:0 0 2px}
+html.is-native #screen-home .brand .hero-eyebrow,
+html.is-native #screen-home .brand .tagline{display:none}
+html.is-native #screen-home .logo{
+  font-size:40px;font-weight:800;letter-spacing:-.045em;line-height:1.02;
+  background:none;-webkit-background-clip:border-box;background-clip:border-box;
+  color:var(--nt-ink);-webkit-text-fill-color:currentColor;
+}
+html.is-native #screen-home .logo:after{
+  content:'같은 노래, 같은 순간';display:block;margin-top:7px;font-size:12px;font-weight:600;letter-spacing:-.01em;
+  color:var(--nt-ink3);
+}
+html.is-native .nh-top{
+  position:fixed;top:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 20px);right:16px;z-index:60;
+  display:flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;
+  background:rgba(var(--nt-mint-rgb),.14);border:1px solid rgba(var(--nt-mint-rgb),.34);
+  color:rgba(var(--nt-mint-rgb),.98);font-size:12.5px;font-weight:700;letter-spacing:-.01em;
+  -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+}
+html.is-native .nh-top:active{transform:scale(.96)}
+html.is-native .nh-top svg{width:14px;height:14px}
+html.is-native .nh-eyebrow{
+  display:block;margin:6px 0 0;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--nt-ink3);
+}
+html.is-native .nh-eyebrow[hidden]{display:none}
+html.is-native .home-cards{display:flex;flex-direction:column;gap:12px;max-width:100%;margin-top:10px}
+html.is-native .mode-btn{
+  min-height:132px;padding:20px;border-radius:28px;align-items:flex-end;gap:14px;
+  background:linear-gradient(158deg,rgba(var(--nt-mint-rgb),.92),rgba(24,150,116,.88) 52%,rgba(12,64,58,.94));
+  border:1px solid rgba(255,255,255,.18);color:#04231a;
+  box-shadow:0 26px 60px -34px rgba(var(--nt-mint-rgb),.75),inset 0 1px 0 rgba(255,255,255,.4);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+html.is-native .mode-btn .ico{
+  position:static;width:34px;height:34px;border-radius:11px;margin-bottom:auto;
+  background:rgba(4,35,26,.16);border:1px solid rgba(4,35,26,.14);color:#04231a;
+}
+html.is-native .mode-btn{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:12px;min-height:176px}
+html.is-native .mode-btn .ico svg{width:19px;height:19px}
+html.is-native .mode-btn .mode-text{gap:5px}
+html.is-native .mode-btn .mode-text strong{font-size:25px;font-weight:800;letter-spacing:-.035em;color:#04231a}
+html.is-native .mode-btn .mode-text small{font-size:12.5px;font-weight:600;color:rgba(4,35,26,.62)}
+html.is-native .mode-btn:active{transform:scale(.985);background:linear-gradient(158deg,rgba(var(--nt-mint-rgb),.86),rgba(24,150,116,.82) 52%,rgba(12,64,58,.92))}
+html.is-native .mode-btn.guest{
+  min-height:74px;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;padding:16px 18px;border-radius:22px;
+  background:var(--nt-glass);border:1px solid var(--nt-line);color:var(--nt-ink);
+  box-shadow:var(--nt-shadow);-webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);
+}
+html.is-native .mode-btn.guest .ico{position:static;width:40px;height:40px;border-radius:12px;background:rgba(10,132,255,.14);border:1px solid rgba(10,132,255,.3);color:#bfe0ff}
+html.is-native .mode-btn.guest .mode-text strong{font-size:16px;font-weight:700;color:var(--nt-ink)}
+html.is-native .mode-btn.guest .mode-text small{font-size:12px;color:var(--nt-ink2)}
+html.is-native .home-quick{display:none}
+html.is-native .home-foot{display:none}
+
+/* 홈 — 저장한 재생목록 미리보기 */
+html.is-native .nh-sec{
+  display:flex;align-items:center;justify-content:space-between;margin:18px 2px 2px;
+}
+html.is-native .nh-sec b{font-size:15px;font-weight:700;letter-spacing:-.02em;color:var(--nt-ink)}
+html.is-native .nh-sec button{font-size:12px;font-weight:600;color:rgba(var(--nt-mint-rgb),.95)}
+html.is-native #nh-plist{
+  display:flex;align-items:center;gap:13px;width:100%;padding:12px;border-radius:20px;text-align:left;
+  background:var(--nt-glass);border:1px solid var(--nt-line);box-shadow:var(--nt-shadow);
+  -webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);
+}
+html.is-native #nh-plist[hidden]{display:none}
+html.is-native #nh-plist:active{transform:scale(.99)}
+html.is-native .nh-plist-art{
+  flex:0 0 52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:20px;
+  background:linear-gradient(150deg,rgba(var(--nt-mint-rgb),.22),rgba(10,132,255,.18));
+  border:1px solid var(--nt-line2);color:var(--nt-ink);
+}
+html.is-native .nh-plist-txt{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 auto}
+html.is-native .nh-plist-txt strong{font-size:14px;font-weight:700;letter-spacing:-.02em;color:var(--nt-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.is-native .nh-plist-txt small{font-size:11.5px;color:var(--nt-ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.is-native .nh-plist-go{flex:0 0 auto;font-size:11.5px;font-weight:700;color:rgba(var(--nt-mint-rgb),.95);padding:0 6px}
+
+/* ---------- 방 : 풀 블리드 플레이어 ---------- */
+html.is-native #screen-room{
+  position:relative;overflow-x:hidden;
+  padding:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 52px) 0 calc(var(--nt-h) + 96px);
+  background:#050506;
+}
+html.is-native #screen-room:before{
+  content:'';position:fixed;left:-25%;right:-25%;top:-10%;height:74vh;z-index:0;pointer-events:none;
+  background-image:var(--room-art, radial-gradient(circle at 50% 20%, rgba(var(--nt-mint-rgb),.32), transparent 62%));
+  background-size:cover;background-position:center;
+  filter:blur(64px) saturate(170%);opacity:.5;
+  transform:scale(1.08);
+}
+html.is-native #screen-room:after{
+  content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(5,5,6,.18) 0%,rgba(5,5,6,.72) 46%,#050506 78%);
+}
+html.is-native #screen-room .room-shell{position:relative;z-index:1;display:flex;flex-direction:column;gap:12px;padding:0 18px}
+html.is-native #screen-room .room-code{display:none}
+html.is-native #screen-room .topbar{height:40px;padding:0 2px;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.is-native #screen-room .room-code span{font-size:10px;letter-spacing:.16em;color:var(--nt-ink3)}
+html.is-native #screen-room .room-code b{font-size:20px;letter-spacing:-.02em;color:var(--nt-ink)}
+html.is-native #screen-room .room-meta{gap:6px;margin:0;padding:0 2px;flex-wrap:wrap}
+html.is-native #screen-room .room-meta .lat-line,
+html.is-native #screen-room .room-meta .role-badge{display:none}
+html.is-native #screen-room .status-pill{height:26px;padding:0 10px;font-size:11px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--nt-line)}
+html.is-native #screen-room .room-cols{display:block}
+html.is-native #screen-room .room-col{width:100%;max-width:100%}
+
+/* 히어로 — 큰 앨범아트 · 굵은 컨트롤 */
+html.is-native .rm-hero{display:flex;flex-direction:column;align-items:center;gap:16px;margin:6px 0 4px}
+html.is-native .rm-art{
+  width:min(66vw, 250px);aspect-ratio:1/1;border-radius:24px;overflow:hidden;position:relative;
+  display:flex;align-items:center;justify-content:center;font-size:40px;color:rgba(255,255,255,.6);
+  background:linear-gradient(150deg,rgba(255,255,255,.12),rgba(255,255,255,.03));
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 40px 70px -40px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.16);
+}
+html.is-native .rm-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+html.is-native .rm-art img[hidden]{display:none}
+html.is-native .rm-meta{text-align:center;padding:0 8px;max-width:100%}
+html.is-native .rm-meta strong{display:block;font-size:20px;font-weight:800;letter-spacing:-.03em;color:var(--nt-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.is-native .rm-meta small{display:block;margin-top:4px;font-size:12px;font-weight:600;color:var(--nt-ink2);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.is-native .player-card{
+  background:none;border:0;box-shadow:none;padding:0 14px;-webkit-backdrop-filter:none;backdrop-filter:none;
+}
+html.is-native .player-card .hero-eyebrow,
+html.is-native .player-card .hero-track{display:none}
+html.is-native .player-card .times{padding:0 4px;position:static;margin:0 0 4px;font-size:11px;color:var(--nt-ink3);font-variant-numeric:tabular-nums;display:flex;justify-content:space-between}
+html.is-native .player-card .transport{gap:18px;margin-top:2px;align-items:center;justify-content:center}
+html.is-native .player-card .transport .play-btn{
+  width:74px;height:74px;border-radius:999px;
+  background:#fff;color:#050506;
+  box-shadow:0 18px 40px -18px rgba(255,255,255,.5),inset 0 -2px 6px rgba(0,0,0,.14);
+}
+html.is-native .player-card .transport .play-btn svg{width:30px;height:30px}
+html.is-native .player-card .transport .tbtn{color:var(--nt-ink);width:46px;height:46px;border-radius:999px;background:transparent}
+html.is-native .player-card .transport .tbtn.skip{opacity:.62}
+html.is-native .player-card .transport .tbtn:active{background:rgba(255,255,255,.1)}
+html.is-native .player-card .under{justify-content:center;gap:8px;opacity:.8}
+html.is-native .player-card .seek-wrap{margin:2px 0}
+
+/* 세그먼트 (가사 · 재생목록 · 방 관리) */
+html.is-native .rm-seg{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;border-radius:14px;
+  background:rgba(255,255,255,.07);border:1px solid var(--nt-line);
+}
+html.is-native .rm-seg button{
+  height:32px;border-radius:11px;font-size:12.5px;font-weight:700;letter-spacing:-.01em;color:var(--nt-ink2);
+}
+html.is-native .rm-seg button.on{background:rgba(255,255,255,.16);color:var(--nt-ink);box-shadow:0 6px 16px -10px rgba(0,0,0,.8)}
+html.is-native #screen-room.rm-lyrics #queue-card,
+html.is-native #screen-room.rm-lyrics #source-card,
+html.is-native #screen-room.rm-lyrics #peers-card,
+html.is-native #screen-room.rm-lyrics .sync-card{display:none}
+html.is-native #screen-room.rm-list #lyrics-card,
+html.is-native #screen-room.rm-list #source-card,
+html.is-native #screen-room.rm-list #peers-card,
+html.is-native #screen-room.rm-list .sync-card{display:none}
+html.is-native #screen-room.rm-manage #lyrics-card,
+html.is-native #screen-room.rm-manage #queue-card{display:none}
+html.is-native #screen-room .card{border-radius:22px}
+html.is-native #screen-room .lyrics-card,
+html.is-native #screen-room #queue-card,
+html.is-native #screen-room #source-card,
+html.is-native #screen-room #peers-card,
+html.is-native #screen-room .sync-card{
+  background:var(--nt-glass);border:1px solid var(--nt-line);box-shadow:var(--nt-shadow);
+  -webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);
+}
+html.is-native #screen-room .yt-card{border-radius:22px;overflow:hidden}
+
+/* ---------- 설정 : iOS 그룹 인셋 리스트 ---------- */
+html.is-native #screen-settings{background:#050506}
+html.is-native #screen-settings .nlib-head{margin-bottom:8px}
+html.is-native #screen-settings .nset-slot .set-sheet{background:none;box-shadow:none;border:0;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.is-native #screen-settings .nset-slot .set-body{padding:0 0 12px;background:none;display:block}
+html.is-native #screen-settings .set-block{
+  background:var(--nt-glass-solid);border:1px solid var(--nt-line);border-radius:18px;
+  padding:13px 14px 14px;margin:0 0 12px;box-shadow:var(--nt-shadow);
+}
+html.is-native #screen-settings .set-label{font-size:11.5px;font-weight:700;letter-spacing:.02em;color:var(--nt-ink3);margin:0 0 9px}
+html.is-native #screen-settings .set-seg{background:rgba(255,255,255,.06);border-radius:12px;padding:3px;gap:3px;border:1px solid var(--nt-line)}
+html.is-native #screen-settings .set-seg button{min-height:34px;border-radius:9px;font-size:12.5px;font-weight:600}
+html.is-native #screen-settings .set-seg button[aria-pressed="true"]{background:rgba(255,255,255,.18);color:var(--nt-ink)}
+html.is-native #screen-settings .theme-bar{gap:6px}
+html.is-native #screen-settings .font-row{background:rgba(255,255,255,.05);border-radius:12px;padding:8px 10px;margin:0 0 6px}
+html.is-native #screen-settings .set-input{background:rgba(255,255,255,.06);border:1px solid var(--nt-line);border-radius:12px;min-height:38px}
+html.is-native #screen-settings .set-foot{background:none;border:0}
+html.is-native #screen-settings .set-upd-btn{background:var(--nt-glass-solid);border:1px solid var(--nt-line);border-radius:14px;min-height:46px;width:100%}
+
+/* 네이티브 UITabBar 가 뜨면 웹 탭바·미니 플레이어는 숨고, 아래 여백만 네이티브가 준다 */
+html.is-native.native-tabbar #native-bottom{display:none}
+html.is-native.native-tabbar #screen-home,
+html.is-native.native-tabbar #screen-library,
+html.is-native.native-tabbar #screen-settings{padding-bottom:calc(var(--nt-inset, 96px) + 24px)}
+html.is-native.native-tabbar #screen-room{padding-bottom:calc(var(--nt-inset, 96px) + 78px)}
+html.is-native.native-tabbar #ni{top:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 4px)}
+
+/* ---------- 아일랜드 : 곡이 걸리면 앨범아트 + 컬러 파형 ---------- */
+html.is-native .ni-art{
+  flex:0 0 22px;width:22px;height:22px;border-radius:7px;overflow:hidden;position:relative;
+  display:none;align-items:center;justify-content:center;font-size:10px;color:rgba(255,255,255,.7);
+  background:rgba(255,255,255,.1);
+}
+html.is-native .ni-art img{width:100%;height:100%;object-fit:cover;display:block}
+html.is-native .ni-art img[hidden]{display:none}
+html.is-native .ni.has-art .ni-art{display:flex}
+html.is-native .ni-wave i{background:rgba(var(--nt-mint-rgb),.7)}
+html.is-native .ni.play .ni-wave i{background:linear-gradient(180deg,rgba(var(--nt-mint-rgb),1),rgba(120,180,255,.95));animation:niWave 1.05s ease-in-out infinite,niHue 6s linear infinite}
+@keyframes niHue{0%{filter:hue-rotate(0deg)}50%{filter:hue-rotate(38deg)}100%{filter:hue-rotate(0deg)}}
+/* 방에 없을 때는 알약을 띄우지 않는다 */
+html.is-native .ni.off{display:none}
+
+/* 펼친 아일랜드 — 그 자리에서 조작하는 위젯 */
+html.is-native .ni-expand{width:min(348px, calc(100vw - 24px))}
+html.is-native .ni.open .ni-expand{max-height:300px;padding:24px 14px 12px}
+/* 곡이 바뀔 때의 잠깐 미리보기(peek)는 작게 — 탭했을 때만 큰 위젯 */
+html.is-native .ni.open.peek .ni-expand{max-height:112px;padding:22px 14px 12px}
+html.is-native .ni.open.peek .ni-ctl,
+html.is-native .ni.open.peek .ni-foot{display:none}
+html.is-native .ni.open.peek .ni-now{margin-bottom:0}
+html.is-native .ni-expand .ni-x{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:var(--nt-ink3);background:rgba(255,255,255,.08)}
+html.is-native .ni-expand .ni-x svg{width:11px;height:11px}
+html.is-native .ni-now{display:flex;align-items:center;gap:10px;margin:2px 0 10px}
+html.is-native .ni-now .ni-art{display:flex;flex:0 0 38px;width:38px;height:38px;border-radius:11px;font-size:15px}
+html.is-native .ni-now-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+html.is-native .ni-now-text strong{font-size:13px;font-weight:700;letter-spacing:-.02em;color:var(--nt-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.is-native .ni-now-text small{font-size:10.5px;font-weight:600;color:var(--nt-ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.is-native .ni-ctl{display:flex;align-items:center;gap:8px;margin:0 0 9px}
+html.is-native .ni-ctl button{
+  display:flex;align-items:center;justify-content:center;height:36px;border-radius:12px;
+  background:rgba(255,255,255,.09);border:1px solid var(--nt-line);color:var(--nt-ink);
+}
+html.is-native .ni-ctl .ni-mid{flex:1 1 auto;font-size:12px;font-weight:700;letter-spacing:-.01em}
+html.is-native .ni-ctl .ni-sq{flex:0 0 44px}
+html.is-native .ni-ctl .ni-sq svg{width:16px;height:16px}
+html.is-native .ni-ctl .ni-sq.main{flex:0 0 54px;background:#fff;color:#050506;border-color:transparent}
+html.is-native .ni-ctl .ni-sq.main svg{width:19px;height:19px}
+html.is-native .ni-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;font-weight:600;color:var(--nt-ink3)}
+html.is-native .ni-foot .ni-room{height:28px;padding:0 12px;border-radius:999px;font-size:11px;font-weight:700;color:#04231a;background:rgba(var(--nt-mint-rgb),.9)}
 </style>
 
 </head>
@@ -4237,6 +4491,10 @@ html.is-native .nset-slot .sheet-group{border-radius:22px}
 
 <!-- ───────── home ───────── -->
 <section id="screen-home" class="screen">
+  <button class="nh-top" id="nh-join" type="button" aria-label="코드로 참여">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.4 13.6a4 4 0 0 0 5.66 0l2.55-2.55a4 4 0 0 0-5.66-5.66l-1.2 1.2"/><path d="M13.6 10.4a4 4 0 0 0-5.66 0L5.4 12.95a4 4 0 0 0 5.66 5.66l1.2-1.2"/></svg>
+    코드 참여
+  </button>
   <div class="brand">
     <p class="hero-eyebrow"><i></i><span>동시 재생 플레이어</span><b>최대 5대</b></p>
     <div class="logo">SYNC</div>
@@ -4268,6 +4526,12 @@ html.is-native .nset-slot .sheet-group{border-radius:22px}
     </button>
   </div>
   <p class="home-foot">같은 음원 파일을 여러 기기에서 같은 순간에 재생해요.<br>한 방에 최대 5대까지 · LTE·5G로도 연결됩니다.</p>
+  <p class="nh-eyebrow" id="nh-recent">최근 재생</p>
+  <button id="nh-plist" type="button" hidden>
+    <span class="nh-plist-art" aria-hidden="true">♪</span>
+    <span class="nh-plist-txt"><strong id="nh-plist-name">저장한 목록</strong><small id="nh-plist-sub">이 기기에 저장한 재생목록</small></span>
+    <span class="nh-plist-go">열기</span>
+  </button>
   <div class="home-quick">
     <button class="hq-btn" id="btn-home-set" type="button">
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.1.4.4.75.8 1H21a2 2 0 1 1 0 4h-.09c-.4 0-.75.35-.85.75z"/></svg>
@@ -4350,6 +4614,17 @@ html.is-native .nset-slot .sheet-group{border-radius:22px}
 
   <div class="room-cols">
   <div class="room-col main">
+
+  <div class="rm-hero" id="rm-hero">
+    <div class="rm-art" id="rm-art"><img id="rm-art-img" alt="" hidden><span id="rm-art-ico">♪</span></div>
+    <div class="rm-meta"><strong id="rm-title">음원을 선택해 주세요</strong><small id="rm-sub">방을 만들면 여기에 지금 곡이 보여요</small></div>
+  </div>
+
+  <div class="rm-seg" id="rm-seg" role="tablist" aria-label="방 화면 탭">
+    <button type="button" class="on" data-rmtab="lyrics" role="tab" aria-selected="true">가사</button>
+    <button type="button" data-rmtab="list" role="tab" aria-selected="false">재생목록</button>
+    <button type="button" data-rmtab="manage" role="tab" aria-selected="false">방 관리</button>
+  </div>
 
   <div class="card track-card" id="source-card" data-src="file">
     <div class="src-head" id="src-head">
@@ -5124,6 +5399,7 @@ html.is-native .nset-slot .sheet-group{border-radius:22px}
   <!-- 상단 다이나믹 아일랜드 알약 — 방 코드 · 기기 수 · 미니 파형 -->
   <div class="ni" id="ni" data-kind="idle">
     <button class="ni-pill" id="ni-pill" type="button" aria-label="방 상태 보기">
+      <span class="ni-art" id="ni-art-a"><img id="ni-art-img-a" alt="" hidden><span id="ni-art-ico-a">♪</span></span>
       <span class="ni-mark">SYNC</span>
       <span class="ni-code off" id="ni-code">방 없음</span>
       <span class="ni-peers" id="ni-peers">1대</span>
@@ -5131,8 +5407,27 @@ html.is-native .nset-slot .sheet-group{border-radius:22px}
     </button>
     <div class="ni-expand" id="ni-expand">
       <span class="ni-x-head"><i class="ni-x-k" id="ni-k">SYNC</i></span>
-      <strong class="ni-x-t" id="ni-t">아직 방에 없어요</strong>
-      <span class="ni-x-s" id="ni-s">방을 만들면 여기에 상태가 보여요</span>
+      <button class="ni-x" id="ni-x" type="button" aria-label="접기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg></button>
+      <div class="ni-now">
+        <span class="ni-art" id="ni-art"><img id="ni-art-img" alt="" hidden><span id="ni-art-ico">♪</span></span>
+        <span class="ni-now-text">
+          <strong id="ni-t">아직 방에 없어요</strong>
+          <small id="ni-s">방을 만들면 여기에 상태가 보여요</small>
+        </span>
+      </div>
+      <div class="ni-ctl">
+        <button class="ni-sq" id="ni-prev" type="button" aria-label="이전 곡"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4.8" y="5.6" width="2.4" height="12.8" rx="1.2"/><path d="M19.2 7.5v9q0 1.3-1.12.64l-7.56-4.48q-1.12-.66 0-1.32l7.56-4.48q1.12-.66 1.12.64z"/></svg></button>
+        <button class="ni-sq main" id="ni-play" type="button" aria-label="재생 · 일시정지">
+          <svg class="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6c0 .8.9 1.3 1.6.9l10.3-6.8c.6-.4.6-1.4 0-1.8L9.6 4.3C8.9 3.9 8 4.4 8 5.2z"/></svg>
+          <svg class="i-pause" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M7 4.5h3.6c.5 0 .9.4.9.9v13.2c0 .5-.4.9-.9.9H7c-.5 0-.9-.4-.9-.9V5.4c0-.5.4-.9.9-.9zm6.4 0H17c.5 0 .9.4.9.9v13.2c0 .5-.4.9-.9.9h-3.6c-.5 0-.9-.4-.9-.9V5.4c0-.5.4-.9.9-.9z"/></svg>
+        </button>
+        <button class="ni-sq" id="ni-next" type="button" aria-label="다음 곡"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="16.8" y="5.6" width="2.4" height="12.8" rx="1.2"/><path d="M4.8 7.5v9q0 1.3 1.12.64l7.56-4.48q1.12-.66 0-1.32L5.92 6.86Q4.8 6.2 4.8 7.5z"/></svg></button>
+        <button class="ni-mid" id="ni-resync" type="button">싱크 재조정</button>
+      </div>
+      <div class="ni-foot">
+        <span id="ni-peers2">기기 1대</span>
+        <button class="ni-room" id="ni-room" type="button">방으로</button>
+      </div>
     </div>
   </div>
 
@@ -10345,6 +10640,14 @@ function hapticInit(){
    · 앱은 @capacitor/haptics 를 싣고 빌드되므로 Capacitor.Plugins.Haptics 가 있다.
    · 웹·PWA 에서는 플러그인이 없어 false 를 돌려주고 아래 기존 경로로 이어진다. */
 function hapticNative(soft){
+  /* iOS 앱 — Swift 가 등록한 nativeHaptic 핸들러로 바로 (가장 확실한 Taptic) */
+  try {
+    var mh = window.webkit && window.webkit.messageHandlers;
+    if (mh && mh.nativeHaptic && typeof mh.nativeHaptic.postMessage === 'function') {
+      mh.nativeHaptic.postMessage({ type: soft ? 'selection' : 'impact' });
+      return true;
+    }
+  } catch (eN0) {}
   try {
     var C = window.Capacitor;
     if (!C || !C.isNativePlatform || !C.isNativePlatform()) return false;
@@ -17831,6 +18134,14 @@ function ntTabGo(tab){
   try { if (haptic) haptic(true); } catch (eH) {}
   if (tab === 'settings') { ntSettingsOpen(); return; }
   if (tab !== 'home' && tab !== 'library') tab = 'home';
+  /* 방에 들어와 있으면 '홈' 탭은 빈 홈이 아니라 지금 재생(방) 화면으로 간다 */
+  if (tab === 'home' && S.room) {
+    NT.tab = 'home';
+    showScreen('room');
+    if (!NT.rmTab) rmSegGo('lyrics');
+    ntPaint(true);
+    return;
+  }
   NT.tab = tab;
   showScreen(tab);
   ntPaint(true);
@@ -17851,8 +18162,9 @@ function ntSettingsOpen(){
 }
 function ntSettingsClose(){
   if (!NT.on) return false;
-  var back = NT.screen === 'settings' ? (NT.prevScreen || 'home') : 'home';
-  if (back === 'settings') back = 'home';
+  /* 방에 들어와 있으면 설정을 닫을 때 반드시 지금 방으로 돌아간다 (빈 홈으로 튕기지 않게) */
+  var back = S.room ? 'room' : (NT.screen === 'settings' ? (NT.prevScreen || 'home') : 'home');
+  if (back === 'settings') back = S.room ? 'room' : 'home';
   showScreen(back);
   ntPaint(true);
   return true;
@@ -17901,14 +18213,17 @@ function ntIslandShow(kind){
   if ($('ni-t')) $('ni-t').textContent = t;
   if ($('ni-s')) $('ni-s').textContent = s;
   ni.classList.add('open');
+  if (kind !== 'tap' && !NT.pinned) { if (ni.classList) ni.classList.add('peek'); }
+  else if (ni.classList) ni.classList.remove('peek');
   if (NT.islandTimer) { try { clearTimeout(NT.islandTimer); } catch (eT) {} }
-  NT.islandTimer = setTimeout(ntIslandHide, kind === 'tap' ? 3200 : 2800);
+  if (!NT.pinned) NT.islandTimer = setTimeout(ntIslandHide, kind === 'tap' ? 3200 : 2800);
   if (kind !== 'tap') { try { if (haptic) haptic(true); } catch (eH2) {} }
 }
-function ntIslandHide(){
+function ntIslandHide(force){
   var ni = $('ni');
+  if (NT.pinned && !force) return;
   NT.islandTimer = 0;
-  if (ni) ni.classList.remove('open');
+  if (ni) { ni.classList.remove('open'); ni.classList.remove('peek'); }
 }
 
 /* ---------- 미니 플레이어 ---------- */
@@ -17996,6 +18311,20 @@ function ntPaint(force){
   if (hideBottom && !FS.open) root.classList.remove('fs-on');
 
   ntIslandPill();
+  /* 앱 v3 — 방에 없으면 알약을 띄우지 않고, 있으면 앨범아트·위젯을 맞춘다 */
+  var niEl = $('ni');
+  if (niEl && niEl.classList) niEl.classList.toggle('off', !S.room);
+  ntIslandArt();
+  if (NT.pinned) ntIslandWidget();
+  ntRoomHero();
+  ntHomeList();
+  /* 첫 탭 라벨 — 방에 있으면 '지금 재생' */
+  var htab = $('nt-home');
+  if (htab) {
+    var hsp = htab.querySelector('span'), htxt = S.room ? '지금 재생' : '홈';
+    if (hsp && hsp.textContent !== htxt) hsp.textContent = htxt;
+  }
+  ntNativePush();
   var miniOn = ntMiniPaint();
   if (NT.miniOn !== miniOn) { NT.miniOn = miniOn; root.classList.toggle('has-mini', !!miniOn); }
   ntLibPaint();
@@ -18010,11 +18339,288 @@ function ntPaint(force){
   NT.peerSig = pSig;
 }
 
+/* =========================================================
+   N9. 앱 모드 v3 (12/02 밤)
+   ---------------------------------------------------------
+   · 홈/방/설정을 브라우저와 다른 네이티브 음악 앱 화면으로
+   · 네이티브(iOS) 브리지 — UITabBar · 미니 플레이어 · 진동 · 지금 재생
+   · 유튜브가 백그라운드에서 멈추면 되살리기
+   ========================================================= */
+var NTX = { nat: false, hap: false, inset: 0, sig: '', now: '', chrome: null, tab: '' };
+
+/* 네이티브로 보내기 — iOS 는 window.webkit.messageHandlers.nativeUI */
+function ntxSend(obj){
+  try {
+    var mh = window.webkit && window.webkit.messageHandlers;
+    if (mh && mh.nativeUI && typeof mh.nativeUI.postMessage === 'function') { mh.nativeUI.postMessage(obj); return true; }
+  } catch (e) {}
+  return false;
+}
+function ntxArt(imgSel, icoSel, url, fallback){
+  var img = $(imgSel), ico = $(icoSel);
+  if (!img) return;
+  if (url) {
+    if (img.getAttribute('src') !== url) img.setAttribute('src', url);
+    img.hidden = false;
+    if (ico) ico.style.display = 'none';
+  } else {
+    img.hidden = true;
+    if (ico) { ico.style.display = ''; ico.textContent = fallback || '♪'; }
+  }
+}
+
+/* ---------- 아일랜드 : 앨범아트 + 컬러 파형 + 인터랙티브 위젯 ---------- */
+function ntIslandArt(){
+  var url = coverUrl();
+  var ni = $('ni');
+  if (ni && ni.classList) ni.classList.toggle('has-art', !!url);
+  ntxArt('ni-art-img', 'ni-art-ico', url, isYouTube() ? '▶' : '♪');
+  ntxArt('ni-art-img-a', 'ni-art-ico-a', url, isYouTube() ? '▶' : '♪');
+  ntIslandPlayState();
+}
+function ntIslandPlayState(){
+  var p = $('ni-play'); if (!p) return;
+  var on = !!S.playing;
+  var a = p.querySelector('.i-play'), b = p.querySelector('.i-pause');
+  if (a) a.style.display = on ? 'none' : '';
+  if (b) b.style.display = on ? '' : 'none';
+  try { p.setAttribute('aria-label', on ? '일시정지' : '재생'); } catch (e) {}
+}
+function ntIslandWidget(){
+  var code = ntCode(), n = ntPeers();
+  if ($('ni-peers2')) $('ni-peers2').textContent = (code ? '방 #' + code + ' · ' : '') + n + '대 연결';
+  if ($('ni-t')) $('ni-t').textContent = mediaHas() ? ntTrackName() : (S.room ? '곡을 골라 주세요' : '아직 방에 없어요');
+  if ($('ni-s')) $('ni-s').textContent = mediaHas()
+    ? (S.playing ? '재생 중 · ' : '일시정지 · ') + ntSyncWord()
+    : (code ? '방 #' + code + ' · ' + ntSyncWord() : '방을 만들면 여기에 상태가 보여요');
+  ntIslandArt();
+}
+function ntIslandOpen(){
+  var ni = $('ni');
+  if (!ni) return;
+  NT.pinned = true;
+  if (NT.islandTimer) { try { clearTimeout(NT.islandTimer); } catch (e) {} NT.islandTimer = 0; }
+  if ($('ni-k')) $('ni-k').textContent = mediaHas() ? 'NOW PLAYING' : 'ROOM';
+  if (ni.classList) ni.classList.remove('peek');
+  ntIslandWidget();
+  ni.classList.add('open');
+  try { if (haptic) haptic(true); } catch (eH) {}
+}
+
+/* ---------- 방 히어로(풀 블리드 플레이어) ---------- */
+function ntRoomHero(){
+  var url = coverUrl();
+  ntxArt('rm-art-img', 'rm-art-ico', url, isYouTube() ? '▶' : '♪');
+  var root = document.documentElement;
+  try {
+    if (url) root.style.setProperty('--room-art', 'url("' + url + '")');
+    else root.style.removeProperty('--room-art');
+  } catch (e) {}
+  var code = ntCode(), n = ntPeers();
+  if ($('rm-title')) $('rm-title').textContent = mediaHas() ? ntTrackName() : '음원을 선택해 주세요';
+  if ($('rm-sub')) $('rm-sub').textContent = mediaHas()
+    ? ((code ? '방 #' + code + ' · ' : '') + n + '대 · ' + (S.playing ? '재생 중' : '일시정지'))
+    : '아래 방 관리에서 내 파일이나 유튜브를 골라 보세요';
+}
+
+/* ---------- 홈 : 저장한 재생목록 미리보기 ---------- */
+function ntHomeList(){
+  var card = $('nh-plist'), lbl = $('nh-recent');
+  if (!card) return;
+  var lists = [];
+  try { lists = (typeof plRead === 'function') ? plRead() : []; } catch (e) { lists = []; }
+  if (!lists || !lists.length) { card.hidden = true; if (lbl) lbl.hidden = true; return; }
+  card.hidden = false;
+  if (lbl) lbl.hidden = false;
+  var top = lists[0];
+  if ($('nh-plist-name')) $('nh-plist-name').textContent = top.name || '저장한 목록';
+  var cnt = 0;
+  try { cnt = (top.tracks || []).length; } catch (e2) { cnt = 0; }
+  if ($('nh-plist-sub')) $('nh-plist-sub').textContent = cnt + '곡 · 이 기기에 저장됨';
+}
+
+/* ---------- 네이티브 브리지 (탭바 · 미니 플레이어 · 지금 재생) ---------- */
+function ntNativePush(){
+  if (!NTX.nat) return;
+  var show = !!(S.room && mediaHas() && NT.screen !== 'room' && NT.screen !== 'intro' && NT.screen !== 'join' && !FS.open);
+  var dur = mediaDuration(), pos = mediaPos();
+  var pct = (isFinite(dur) && dur > 0) ? Math.round(clamp(pos / dur, 0, 1) * 1000) / 10 : 0;
+  var title = mediaHas() ? ntTrackName() : '';
+  var sub = S.room ? ('방 #' + ntCode() + ' · ' + ntPeers() + '대 · ' + (S.playing ? '재생 중' : '일시정지')) : '';
+  var sig = [show ? 1 : 0, title, sub, S.playing ? 1 : 0, Math.round(pct * 10), coverUrl()].join('|');
+  if (sig !== NTX.sig) {
+    NTX.sig = sig;
+    ntxSend({ type: 'mini', show: show, title: title, sub: sub, playing: !!S.playing, pct: pct, art: coverUrl() });
+  }
+  var nowSig = [title, sub, S.playing ? 1 : 0, Math.round(pos), Math.round(dur)].join('|');
+  if (nowSig !== NTX.now) {
+    NTX.now = nowSig;
+    ntxSend({ type: 'now', title: title || 'SYNC', artist: sub || 'SYNC', playing: !!S.playing, pos: Math.round(pos), dur: Math.round(dur), art: coverUrl() });
+  }
+  var chrome = (NT.screen !== 'intro' && !FS.open);
+  if (NTX.chrome !== chrome) { NTX.chrome = chrome; ntxSend({ type: 'chrome', visible: chrome }); }
+  var tab = (NT.screen === 'room') ? 'room' : NT.tab;
+  if (NTX.tab !== tab) { NTX.tab = tab; ntxSend({ type: 'tab', tab: tab }); }
+}
+
+function ntxBindNative(){
+  NTX.nat = !!window.__nativeTabBar;
+  if (window.__nativeHaptic) NTX.hap = true;
+  if (!NTX.nat) return;
+  try { document.documentElement.classList.add('native-tabbar'); } catch (e) {}
+  var inset = +window.__nativeTabBarInset || 0;
+  NTX.inset = inset || 96;
+  try { document.documentElement.style.setProperty('--nt-inset', NTX.inset + 'px'); } catch (e2) {}
+  ntxSend({ type: 'ready', platform: 'ios' });
+  NTX.tab = ''; NTX.chrome = null; NTX.sig = ''; NTX.now = '';
+  ntNativePush();
+}
+
+/* 네이티브 → 웹 */
+window.nativeSwitchTab = function(tab){
+  try {
+    if (tab === 'room') { if (S.room) { showScreen('room'); ntPaint(true); return; } tab = 'home'; }
+    if (tab === 'settings') { ntSettingsOpen(); return; }
+    if (tab === 'library') { ntTabGo('library'); return; }
+    ntTabGo('home');
+  } catch (e) {}
+};
+window.nativeTogglePlay = function(){ try { togglePlay(); } catch (e) {} try { ntPaint(true); } catch (e2) {} };
+window.nativePlay = function(){ try { if (!S.playing) togglePlay(); } catch (e) {} };
+window.nativePause = function(){ BG.userPaused = true; try { if (S.playing) togglePlay(); } catch (e) {} };
+window.nativePrev = function(){ try { var b = $('btn-prev'); if (b) b.click(); } catch (e) {} };
+window.nativeNext = function(){ try { var b = $('btn-next'); if (b) b.click(); } catch (e) {} };
+window.nativeResync = function(){ try { var b = $('btn-resync'); if (b) b.click(); } catch (e) {} };
+window.nativeOpenRoom = function(){ try { if (S.room) { showScreen('room'); ntPaint(true); } } catch (e) {} };
+window.nativeExpand = function(){ try { unlockAudio(); } catch (e) {} try { fsOpen(); } catch (e2) {} };
+window.nativeTabBarInset = function(px){ NTX.inset = +px || 0; try { document.documentElement.style.setProperty('--nt-inset', (NTX.inset || 96) + 'px'); } catch (e) {} };
+
+/* ---------- 백그라운드에서 유튜브·오디오가 멈추면 되살리기 ---------- */
+var BG = { userPaused: false, timer: 0, wasPlaying: false };
+function bgWatch(){
+  document.addEventListener('visibilitychange', function(){
+    var hidden = (document.visibilityState === 'hidden');
+    if (hidden) {
+      BG.wasPlaying = !!S.playing;
+      if (!BG.wasPlaying || !NTX.nat) return;
+      if (BG.timer) { try { clearInterval(BG.timer); } catch (e) {} }
+      var n = 0;
+      BG.timer = setInterval(function(){
+        n++;
+        if (document.visibilityState !== 'hidden' || n > 14 || !S.playing || BG.userPaused) {
+          try { clearInterval(BG.timer); } catch (e) {} BG.timer = 0; return;
+        }
+        try {
+          if (isYouTube() && YT.player && YT.ready) {
+            var st = 1;
+            try { st = YT.player.getPlayerState ? YT.player.getPlayerState() : 1; } catch (eS) { st = 1; }
+            if (st === 2 || st === 5 || st === -1 || st === 3) { YT.cmdAt = Date.now(); YT.player.playVideo(); }
+          } else if (audio && audio.paused && S.playing) {
+            audio.play().catch(function(){});
+          }
+        } catch (e) {}
+      }, 900);
+    } else {
+      if (BG.timer) { try { clearInterval(BG.timer); } catch (e2) {} BG.timer = 0; }
+      BG.userPaused = false;
+      try { if (S.playing) syncCheck(true); } catch (e3) {}
+    }
+  });
+  /* 잠금화면·제어센터에서 일시정지하면 복구 루프가 되살리지 않게 */
+  try {
+    var ms = navigator.mediaSession;
+    if (ms && ms.setActionHandler) {
+      ms.setActionHandler('pause', function(){ BG.userPaused = true; if (S.role === 'host' && S.playing) togglePlay(); else { try { audio.pause(); } catch (e) {} ytPause(); } });
+      ms.setActionHandler('play', function(){ BG.userPaused = false; if (S.role === 'host') { if (!S.playing) togglePlay(); } else if (S.role === 'guest') joinPlayback(); });
+    }
+  } catch (eM) {}
+}
+
+/* ---------- 앱 화면 묶음 (이벤트 · 초기 상태) ---------- */
+function ntxBindUI(){
+  /* 홈 — 코드 참여 빠른 버튼, 저장한 목록 카드 */
+  if ($('nh-join')) $('nh-join').addEventListener('click', function(e){ if (e && e.preventDefault) e.preventDefault(); var b = $('btn-guest'); if (b) b.click(); });
+  if ($('nh-plist')) $('nh-plist').addEventListener('click', function(e){ if (e && e.preventDefault) e.preventDefault(); ntTabGo('library'); });
+  /* 앱 홈 문구 — 웹과 다른 이름 */
+  try {
+    var h = $('btn-host'), g = $('btn-guest');
+    if (h) { var hs = h.querySelector('.mode-text strong'), hb = h.querySelector('.mode-text small');
+      if (hs) hs.textContent = '새 방 열기'; if (hb) hb.textContent = '이 기기가 기준 · 최대 5대'; }
+    if (g) { var gs = g.querySelector('.mode-text strong'), gb = g.querySelector('.mode-text small');
+      if (gs) gs.textContent = '코드로 합류'; if (gb) gb.textContent = '4자리 코드만 있으면 돼요'; }
+  } catch (eT) {}
+  /* 방 세그먼트 */
+  var seg = $('rm-seg');
+  if (seg) {
+    seg.addEventListener('click', function(e){
+      var b = e.target && e.target.closest ? e.target.closest('[data-rmtab]') : null;
+      if (!b) return;
+      var tab = b.getAttribute('data-rmtab');
+      rmSegGo(tab);
+    });
+  }
+  /* 아일랜드 위젯 */
+  if ($('ni-x')) $('ni-x').addEventListener('click', function(e){ if (e && e.stopPropagation) e.stopPropagation(); NT.pinned = false; ntIslandHide(); });
+  if ($('ni-play')) $('ni-play').addEventListener('click', function(e){ if (e && e.stopPropagation) e.stopPropagation(); try { togglePlay(); } catch (e1) {} ntIslandWidget(); ntPaint(true); });
+  if ($('ni-prev')) $('ni-prev').addEventListener('click', function(e){ if (e && e.stopPropagation) e.stopPropagation(); var b = $('btn-prev'); if (b) b.click(); });
+  if ($('ni-next')) $('ni-next').addEventListener('click', function(e){ if (e && e.stopPropagation) e.stopPropagation(); var b = $('btn-next'); if (b) b.click(); });
+  if ($('ni-resync')) $('ni-resync').addEventListener('click', function(e){ if (e && e.stopPropagation) e.stopPropagation(); var b = $('btn-resync'); if (b) b.click(); });
+  if ($('ni-room')) $('ni-room').addEventListener('click', function(e){ if (e && e.stopPropagation) e.stopPropagation(); NT.pinned = false; ntIslandHide(); if (S.room) { showScreen('room'); ntPaint(true); } });
+  if ($('ni-expand')) {
+    var sy = 0;
+    $('ni-expand').addEventListener('touchstart', function(e){ try { sy = e.touches[0].clientY; } catch (e1) {} }, { passive: true });
+    $('ni-expand').addEventListener('touchmove', function(e){
+      try { if (sy && e.touches[0].clientY - sy < -26) { NT.pinned = false; ntIslandHide(); sy = 0; } } catch (e2) {}
+    }, { passive: true });
+  }
+  /* 바깥을 누르면 접힌다 */
+  document.addEventListener('click', function(e){
+    if (!NT.pinned) return;
+    var t = e.target && e.target.closest ? e.target.closest('#ni') : null;
+    if (!t) { NT.pinned = false; ntIslandHide(); }
+  }, true);
+  /* 화면 스타일을 바꿔도 화면이 튕기지 않게 — 지금 보던 화면을 다시 잡아 준다 */
+  var keep = window.setPrefUiStyle;
+  if (typeof keep === 'function') {
+    window.setPrefUiStyle = function(v){
+      var scr = NT.screen || 'home';
+      var y = 0; try { var el = $('screen-' + scr); if (el) y = el.scrollTop; } catch (e) {}
+      keep(v);
+      try { if (scr && scr !== 'intro') { showScreen(scr); } } catch (e2) {}
+      try { var el2 = $('screen-' + scr); if (el2) el2.scrollTop = y; } catch (e3) {}
+      try { ntPaint(true); } catch (e4) {}
+    };
+  }
+  if (typeof hapSlideBind === 'function') { /* hapSlideBind 은 이미 걸려 있다 */ }
+}
+
+function rmSegGo(tab){
+  var room = $('screen-room');
+  if (!room) return;
+  if (tab !== 'lyrics' && tab !== 'list' && tab !== 'manage') tab = 'lyrics';
+  room.classList.remove('rm-lyrics', 'rm-list', 'rm-manage');
+  room.classList.add('rm-' + tab);
+  NT.rmTab = tab;
+  var btns = document.querySelectorAll('#rm-seg [data-rmtab]');
+  for (var i = 0; i < btns.length; i++) {
+    var on = btns[i].getAttribute('data-rmtab') === tab;
+    btns[i].classList.toggle('on', on);
+    try { btns[i].setAttribute('aria-selected', on ? 'true' : 'false'); } catch (e) {}
+  }
+  try { if (haptic) haptic(true); } catch (e2) {}
+}
+
 /* ---------- 시작 ---------- */
 function ntInit(){
   if (!ntIsNative()) return false;
   if (NT.on) return true;
   NT.on = true;
+
+  /* 앱 v3 — 네이티브 브리지 · 화면 묶음 · 백그라운드 복구 · 방 세그먼트 */
+  try { ntxBindNative(); } catch (eN0) {}
+  try { ntxBindUI(); } catch (eN1) {}
+  try { bgWatch(); } catch (eN2) {}
+  try { rmSegGo('lyrics'); } catch (eN3) {}
 
   /* 앱 전용 화면 두 개를 showScreen 이 관리하는 .screen 으로 승격 */
   ['screen-library', 'screen-settings'].forEach(function(id){
@@ -18056,13 +18662,17 @@ function ntInit(){
     }
   } catch (eTab) {}
 
-  /* 아일랜드 — 탭하면 방으로 / 길게 누르면 정보 접기 */
+  /* 아일랜드 — 탭하면 그 자리에서 조작 위젯으로 펼친다 (방으로 튕기지 않음) */
   if ($('ni-pill')) $('ni-pill').addEventListener('click', function(e){
     if (e && e.preventDefault) e.preventDefault();
-    if (S.room) { showScreen('room'); ntPaint(true); }
-    else ntIslandShow('tap');
+    if (!S.room) return;
+    if (NT.pinned) { NT.pinned = false; ntIslandHide(true); return; }
+    ntIslandOpen();
   });
-  if ($('ni-expand')) $('ni-expand').addEventListener('click', function(){ ntIslandHide(); });
+  if ($('ni-expand')) $('ni-expand').addEventListener('click', function(e){
+    if (e && e.target && e.target.closest && e.target.closest('button')) return;
+    if (!NT.pinned) ntIslandHide();
+  });
 
   /* 미니 플레이어 */
   if ($('np')) $('np').addEventListener('click', function(e){

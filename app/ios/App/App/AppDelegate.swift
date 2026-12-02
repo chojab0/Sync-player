@@ -1,6 +1,9 @@
 import UIKit
 import Capacitor
 import WebKit
+import AVFoundation
+import MediaPlayer
+import AudioToolbox
 
 /// 아이폰 앱(WKWebView)에서는 env(safe-area-inset-*) 이 0 으로 오는 경우가 있어
 /// 방 화면 헤더가 상태바·다이나믹 아일랜드 밑으로 들어간다 (12/02 스크린샷 제보).
@@ -69,6 +72,518 @@ final class SafeAreaInjector {
     }
 }
 
+// MARK: - 앱 v3 (12/02 밤)
+//  · iOS 26 순정 Liquid Glass UITabBar + UIGlassEffect 미니 플레이어
+//  · Swift 햅틱(nativeHaptic) — 웹뷰 플러그인에 기대지 않는 진동
+//  · AVAudioSession .playback + Now Playing + 리모트 커맨드 (백그라운드 재생)
+
+/// 웹뷰로 JS 를 보내는 통로 (한 곳에서만 잡는다)
+final class SyncWeb {
+    static let shared = SyncWeb()
+    weak var webView: WKWebView?
+    func eval(_ js: String) {
+        DispatchQueue.main.async { [weak self] in
+            guard let wv = self?.webView else { return }
+            wv.evaluateJavaScript(js, completionHandler: nil)
+        }
+    }
+}
+
+/// 햅틱 — JS 가 window.webkit.messageHandlers.nativeHaptic.postMessage({type:'selection'|'impact'})
+final class SyncHaptics: NSObject, WKScriptMessageHandler {
+    static let shared = SyncHaptics()
+    private let impactGen = UIImpactFeedbackGenerator(style: .medium)
+    private let selectionGen = UISelectionFeedbackGenerator()
+
+    func prepare() {
+        impactGen.prepare()
+        selectionGen.prepare()
+    }
+
+    /// 코드에서 직접 한 번 울린다 (탭 선택 등)
+    func tap() {
+        impactGen.impactOccurred()
+        impactGen.prepare()
+    }
+    func tick() {
+        selectionGen.selectionChanged()
+        selectionGen.prepare()
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "nativeHaptic" else { return }
+        var kind = "impact"
+        if let body = message.body as? [String: Any], let t = body["type"] as? String { kind = t }
+        if kind == "selection" {
+            selectionGen.selectionChanged()
+            selectionGen.prepare()
+        } else {
+            impactGen.impactOccurred()
+            impactGen.prepare()
+        }
+    }
+}
+
+/// 백그라운드 오디오 — 오디오 세션 + 잠금화면/제어센터
+final class SyncAudio {
+    static let shared = SyncAudio()
+    private var ready = false
+    private var artCache: [String: MPMediaItemArtwork] = [:]
+    private var artLoading: Set<String> = []
+
+    func start() {
+        guard !ready else { return }
+        ready = true
+        let s = AVAudioSession.sharedInstance()
+        do {
+            try s.setCategory(.playback, mode: .default, options: [])
+            try s.setActive(true)
+        } catch {
+            // 조용히 넘어간다 — 재생 자체는 웹뷰가 한다
+        }
+        UIApplication.shared.beginReceivingRemoteControlEvents()
+        let c = MPRemoteCommandCenter.shared()
+        c.playCommand.isEnabled = true
+        c.pauseCommand.isEnabled = true
+        c.togglePlayPauseCommand.isEnabled = true
+        c.nextTrackCommand.isEnabled = true
+        c.previousTrackCommand.isEnabled = true
+        _ = c.playCommand.addTarget { _ in
+            SyncWeb.shared.eval("window.nativePlay && window.nativePlay()")
+            return .success
+        }
+        _ = c.pauseCommand.addTarget { _ in
+            SyncWeb.shared.eval("window.nativePause && window.nativePause()")
+            return .success
+        }
+        _ = c.togglePlayPauseCommand.addTarget { _ in
+            SyncWeb.shared.eval("window.nativeTogglePlay && window.nativeTogglePlay()")
+            return .success
+        }
+        _ = c.nextTrackCommand.addTarget { _ in
+            SyncWeb.shared.eval("window.nativeNext && window.nativeNext()")
+            return .success
+        }
+        _ = c.previousTrackCommand.addTarget { _ in
+            SyncWeb.shared.eval("window.nativePrev && window.nativePrev()")
+            return .success
+        }
+    }
+
+    func reactivate() {
+        guard ready else { return }
+        try? AVAudioSession.sharedInstance().setActive(true)
+    }
+
+    func nowPlaying(title: String, artist: String, playing: Bool, pos: Double, dur: Double, art: String?) {
+        var info: [String: Any] = [:]
+        info[MPMediaItemPropertyTitle] = title
+        info[MPMediaItemPropertyArtist] = artist
+        info[MPNowPlayingInfoPropertyPlaybackRate] = playing ? 1.0 : 0.0
+        info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = max(0, pos)
+        if dur > 0 { info[MPMediaItemPropertyPlaybackDuration] = dur }
+        if let key = art, let url = URL(string: key) {
+            if let cached = artCache[key] {
+                info[MPMediaItemPropertyArtwork] = cached
+            } else if !artLoading.contains(key) {
+                artLoading.insert(key)
+                URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
+                    guard let self = self else { return }
+                    self.artLoading.remove(key)
+                    guard let data = data, let img = UIImage(data: data) else { return }
+                    let artwork = MPMediaItemArtwork(boundsSize: img.size) { _ in img }
+                    self.artCache[key] = artwork
+                    DispatchQueue.main.async {
+                        if var cur = MPNowPlayingInfoCenter.default().nowPlayingInfo {
+                            cur[MPMediaItemPropertyArtwork] = artwork
+                            MPNowPlayingInfoCenter.default().nowPlayingInfo = cur
+                        }
+                    }
+                }.resume()
+            }
+        }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        MPNowPlayingInfoCenter.default().playbackState = playing ? .playing : .paused
+    }
+}
+
+/// 탭바 스트립만 차지하는 탭 컨트롤러 (콘텐츠 영역은 웹뷰가 그대로 쓴다)
+final class SyncTabController: UITabBarController {
+    var onLayout: (() -> Void)?
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        onLayout?()
+    }
+}
+
+/// 미니 플레이어 — iOS 26 UIGlassEffect / 그 아래는 블러
+final class SyncMiniPlayer: UIVisualEffectView {
+    let art = UIImageView()
+    let artFallback = UILabel()
+    let title = UILabel()
+    let sub = UILabel()
+    let play = UIButton(type: .system)
+    let zoom = UIButton(type: .system)
+    let line = UIView()
+    let fill = UIView()
+    var onPlay: (() -> Void)?
+    var onOpen: (() -> Void)?
+    var onZoom: (() -> Void)?
+    private var fillWidth: NSLayoutConstraint?
+
+    static func makeEffect() -> UIVisualEffect {
+        if #available(iOS 26.0, *) {
+            let g = UIGlassEffect(style: .regular)
+            g.isInteractive = false
+            return g
+        }
+        return UIBlurEffect(style: .systemThinMaterial)
+    }
+
+    init() {
+        super.init(effect: SyncMiniPlayer.makeEffect())
+        layer.cornerRadius = 20
+        layer.cornerCurve = .continuous
+        clipsToBounds = true
+
+        let cv = contentView
+        art.translatesAutoresizingMaskIntoConstraints = false
+        art.contentMode = .scaleAspectFill
+        art.layer.cornerRadius = 10
+        art.layer.cornerCurve = .continuous
+        art.clipsToBounds = true
+        art.backgroundColor = UIColor.white.withAlphaComponent(0.10)
+        artFallback.translatesAutoresizingMaskIntoConstraints = false
+        artFallback.text = "♪"
+        artFallback.font = .systemFont(ofSize: 15, weight: .semibold)
+        artFallback.textColor = UIColor.white.withAlphaComponent(0.7)
+        artFallback.textAlignment = .center
+
+        title.translatesAutoresizingMaskIntoConstraints = false
+        title.font = .systemFont(ofSize: 13, weight: .semibold)
+        title.textColor = .label
+        title.lineBreakMode = .byTruncatingTail
+        sub.translatesAutoresizingMaskIntoConstraints = false
+        sub.font = .systemFont(ofSize: 10.5, weight: .medium)
+        sub.textColor = .secondaryLabel
+        sub.lineBreakMode = .byTruncatingTail
+
+        play.translatesAutoresizingMaskIntoConstraints = false
+        play.tintColor = .label
+        play.setImage(UIImage(systemName: "play.fill"), for: .normal)
+        zoom.translatesAutoresizingMaskIntoConstraints = false
+        zoom.tintColor = .tertiaryLabel
+        zoom.setImage(UIImage(systemName: "chevron.up"), for: .normal)
+
+        line.translatesAutoresizingMaskIntoConstraints = false
+        line.backgroundColor = UIColor.white.withAlphaComponent(0.14)
+        fill.translatesAutoresizingMaskIntoConstraints = false
+        fill.backgroundColor = UIColor(red: 0.20, green: 0.96, blue: 0.65, alpha: 1)
+
+        cv.addSubview(art)
+        cv.addSubview(artFallback)
+        cv.addSubview(title)
+        cv.addSubview(sub)
+        cv.addSubview(play)
+        cv.addSubview(zoom)
+        cv.addSubview(line)
+        line.addSubview(fill)
+
+        NSLayoutConstraint.activate([
+            art.leadingAnchor.constraint(equalTo: cv.leadingAnchor, constant: 10),
+            art.centerYAnchor.constraint(equalTo: cv.centerYAnchor, constant: -2),
+            art.widthAnchor.constraint(equalToConstant: 38),
+            art.heightAnchor.constraint(equalToConstant: 38),
+            artFallback.centerXAnchor.constraint(equalTo: art.centerXAnchor),
+            artFallback.centerYAnchor.constraint(equalTo: art.centerYAnchor),
+
+            title.leadingAnchor.constraint(equalTo: art.trailingAnchor, constant: 10),
+            title.topAnchor.constraint(equalTo: cv.topAnchor, constant: 11),
+            title.trailingAnchor.constraint(lessThanOrEqualTo: play.leadingAnchor, constant: -8),
+            sub.leadingAnchor.constraint(equalTo: title.leadingAnchor),
+            sub.topAnchor.constraint(equalTo: title.bottomAnchor, constant: 2),
+            sub.trailingAnchor.constraint(lessThanOrEqualTo: play.leadingAnchor, constant: -8),
+
+            play.trailingAnchor.constraint(equalTo: zoom.leadingAnchor, constant: -4),
+            play.centerYAnchor.constraint(equalTo: cv.centerYAnchor, constant: -2),
+            play.widthAnchor.constraint(equalToConstant: 38),
+            play.heightAnchor.constraint(equalToConstant: 38),
+            zoom.trailingAnchor.constraint(equalTo: cv.trailingAnchor, constant: -8),
+            zoom.centerYAnchor.constraint(equalTo: cv.centerYAnchor, constant: -2),
+            zoom.widthAnchor.constraint(equalToConstant: 28),
+            zoom.heightAnchor.constraint(equalToConstant: 38),
+
+            line.leadingAnchor.constraint(equalTo: cv.leadingAnchor, constant: 10),
+            line.trailingAnchor.constraint(equalTo: cv.trailingAnchor, constant: -10),
+            line.bottomAnchor.constraint(equalTo: cv.bottomAnchor, constant: -1),
+            line.heightAnchor.constraint(equalToConstant: 2)
+        ])
+        fillWidth = fill.widthAnchor.constraint(equalToConstant: 0)
+        NSLayoutConstraint.activate([
+            fill.leadingAnchor.constraint(equalTo: line.leadingAnchor),
+            fill.topAnchor.constraint(equalTo: line.topAnchor),
+            fill.bottomAnchor.constraint(equalTo: line.bottomAnchor),
+            fillWidth!
+        ])
+
+        play.addTarget(self, action: #selector(tapPlay), for: .touchUpInside)
+        zoom.addTarget(self, action: #selector(tapZoom), for: .touchUpInside)
+        let tap = UITapGestureRecognizer(target: self, action: #selector(tapBody(_:)))
+        tap.cancelsTouchesInView = false
+        cv.addGestureRecognizer(tap)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    @objc private func tapPlay() { onPlay?() }
+    @objc private func tapZoom() { onZoom?() }
+    @objc private func tapBody(_ g: UITapGestureRecognizer) {
+        let p = g.location(in: self)
+        if play.frame.contains(p) || zoom.frame.contains(p) { return }
+        onOpen?()
+    }
+
+    func setPlaying(_ on: Bool) {
+        play.setImage(UIImage(systemName: on ? "pause.fill" : "play.fill"), for: .normal)
+    }
+    func setProgress(_ pct: CGFloat) {
+        let total = max(0, bounds.width - 20)
+        fillWidth?.constant = total * max(0, min(1, pct))
+    }
+    func setArt(_ url: String?) {
+        art.image = nil
+        artFallback.isHidden = false
+        guard let s = url, let u = URL(string: s) else { return }
+        URLSession.shared.dataTask(with: u) { [weak self] data, _, _ in
+            guard let data = data, let img = UIImage(data: data) else { return }
+            DispatchQueue.main.async {
+                self?.art.image = img
+                self?.artFallback.isHidden = true
+            }
+        }.resume()
+    }
+}
+
+/// 네이티브 껍데기 총괄 — 탭바 · 미니 플레이어 · 웹 브리지
+final class SyncChrome: NSObject, UITabBarControllerDelegate, WKScriptMessageHandler {
+    static let shared = SyncChrome()
+
+    weak var window: UIWindow?
+    private weak var bridgeVC: CAPBridgeViewController?
+    private var tabC: SyncTabController?
+    private var mini: SyncMiniPlayer?
+    private var stripHeight: CGFloat = 96
+    private var pollTimer: Timer?
+    private var ticks = 0
+    private var installed = false
+    private var programmatic = false
+    private var chromeVisible = true
+    private var miniShown = false
+
+    private let tabs: [(String, String, String)] = [
+        ("home", "지금 재생", "house.fill"),
+        ("library", "내 재생목록", "music.note.list"),
+        ("settings", "설정", "gearshape.fill")
+    ]
+
+    // MARK: 부착
+    func attach(window: UIWindow?) {
+        if let w = window { self.window = w }
+        guard let win = self.window else { return }
+        guard let bridge = findBridge(win) else { return }
+        guard let webView = bridge.webView else { return }
+        bridgeVC = bridge
+        SyncWeb.shared.webView = webView
+        if installed { layout(); return }
+
+        installed = true
+        let uc = webView.configuration.userContentController
+        uc.add(SyncHaptics.shared, name: "nativeHaptic")
+        uc.add(self, name: "nativeUI")
+        let boot = WKUserScript(source: """
+            window.__nativeTabBar = true;
+            window.__nativeMini = true;
+            window.__nativeHaptic = true;
+            window.__nativeTabBarInset = \(Int(stripHeight));
+            """, injectionTime: .atDocumentStart, forMainFrameOnly: true)
+        uc.addUserScript(boot)
+
+        buildTabs(on: bridge)
+        buildMini(on: bridge)
+        layout()
+        SyncHaptics.shared.prepare()
+
+        // 이미 떠 있는 문서에도 지금 값을 넣어 준다
+        SyncWeb.shared.eval("window.__nativeTabBar = true; window.__nativeMini = true; window.__nativeHaptic = true; window.nativeTabBarInset && window.nativeTabBarInset(\(Int(stripHeight)))")
+        NotificationCenter.default.addObserver(forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self?.layout() }
+        }
+    }
+
+    func startPolling() {
+        attach(window: window)
+        guard pollTimer == nil, !installed else { return }
+        ticks = 0
+        pollTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] t in
+            guard let self = self else { t.invalidate(); return }
+            self.ticks += 1
+            self.attach(window: self.window)
+            if self.installed || self.ticks >= 24 { t.invalidate(); self.pollTimer = nil }
+        }
+    }
+
+    private func findBridge(_ win: UIWindow) -> CAPBridgeViewController? {
+        var vc: UIViewController? = win.rootViewController
+        while let cur = vc {
+            if let b = cur as? CAPBridgeViewController { return b }
+            if let nav = cur as? UINavigationController { vc = nav.viewControllers.first; continue }
+            if let tab = cur as? UITabBarController { vc = tab.selectedViewController; continue }
+            vc = cur.presentedViewController
+        }
+        return nil
+    }
+
+    // MARK: 탭바
+    private func buildTabs(on bridge: UIViewController) {
+        let tabC = SyncTabController()
+        tabC.viewControllers = tabs.map { _ in UIViewController() }
+        tabC.view.backgroundColor = .clear
+        tabC.tabBar.isTranslucent = true
+        tabC.delegate = self
+        tabC.onLayout = { [weak self] in self?.layout() }
+        for (i, cfg) in tabs.enumerated() {
+            guard let vc = tabC.viewControllers?[i] else { continue }
+            vc.view.backgroundColor = .clear
+            let img = UIImage(systemName: cfg.2)
+            vc.tabBarItem = UITabBarItem(title: cfg.1, image: img, tag: i)
+        }
+        bridge.addChild(tabC)
+        bridge.view.addSubview(tabC.view)
+        tabC.didMove(toParent: bridge)
+        tabC.selectedIndex = 0
+        self.tabC = tabC
+    }
+
+    private func buildMini(on bridge: UIViewController) {
+        let m = SyncMiniPlayer()
+        m.onPlay = {
+            SyncHaptics.shared.tap()
+            SyncWeb.shared.eval("window.nativeTogglePlay && window.nativeTogglePlay()")
+        }
+        m.onOpen = {
+            SyncWeb.shared.eval("window.nativeOpenRoom ? window.nativeOpenRoom() : null")
+        }
+        m.onZoom = {
+            SyncWeb.shared.eval("window.nativeExpand && window.nativeExpand()")
+        }
+        m.isHidden = true
+        bridge.view.addSubview(m)
+        self.mini = m
+    }
+
+    // MARK: 배치
+    private var layingOut = false
+    func layout() {
+        guard let bridge = bridgeVC, let tabC = tabC, !layingOut else { return }
+        layingOut = true
+        defer { layingOut = false }
+        let b = bridge.view.bounds
+        let safeBottom = bridge.view.safeAreaInsets.bottom
+        let strip = 96 + safeBottom
+        stripHeight = strip
+        tabC.view.frame = CGRect(x: 0, y: b.height - strip, width: b.width, height: strip)
+        SyncWeb.shared.eval("window.nativeTabBarInset && window.nativeTabBarInset(\(Int(strip)))")
+        if let m = mini {
+            let w = min(b.width - 24, 460)
+            m.frame = CGRect(x: (b.width - w) / 2, y: b.height - strip - 68, width: w, height: 58)
+        }
+        SyncWeb.shared.eval("document.documentElement.style.setProperty('--nt-inset','\(Int(strip))px')")
+    }
+
+    // MARK: 탭 선택
+    func tabBarController(_ tabBarController: UITabBarController, didSelect viewController: UIViewController) {
+        guard !programmatic else { return }
+        let idx = tabBarController.selectedIndex
+        guard idx >= 0 && idx < tabs.count else { return }
+        SyncHaptics.shared.tap()
+        let name = tabs[idx].0
+        if name == "library" {
+            SyncWeb.shared.eval("window.nativeSwitchTab && window.nativeSwitchTab('library')")
+        } else if name == "settings" {
+            SyncWeb.shared.eval("window.nativeSwitchTab && window.nativeSwitchTab('settings')")
+        } else {
+            SyncWeb.shared.eval("window.nativeSwitchTab && window.nativeSwitchTab('room')")
+        }
+    }
+
+    private func select(tab: String) {
+        guard let tabC = tabC else { return }
+        /* 첫 탭 라벨 — 방에 있으면 '지금 재생', 아니면 '홈' */
+        if let first = tabC.viewControllers?.first {
+            first.tabBarItem.title = (tab == "room") ? "지금 재생" : "홈"
+        }
+        var idx = 0
+        if tab == "library" { idx = 1 }
+        else if tab == "settings" { idx = 2 }
+        else { idx = 0 }
+        if tabC.selectedIndex == idx { return }
+        programmatic = true
+        tabC.selectedIndex = idx
+        programmatic = false
+    }
+
+    // MARK: 웹 → 네이티브
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "nativeUI" else { return }
+        guard let body = message.body as? [String: Any] else { return }
+        let type = body["type"] as? String ?? ""
+        switch type {
+        case "ready":
+            SyncAudio.shared.start()
+            SyncWeb.shared.eval("window.nativeTabBarInset && window.nativeTabBarInset(\(Int(stripHeight)))")
+        case "mini":
+            applyMini(body)
+        case "now":
+            SyncAudio.shared.nowPlaying(
+                title: body["title"] as? String ?? "SYNC",
+                artist: body["artist"] as? String ?? "SYNC",
+                playing: body["playing"] as? Bool ?? false,
+                pos: (body["pos"] as? NSNumber)?.doubleValue ?? 0,
+                dur: (body["dur"] as? NSNumber)?.doubleValue ?? 0,
+                art: body["art"] as? String
+            )
+        case "chrome":
+            setChromeVisible(body["visible"] as? Bool ?? true)
+        case "tab":
+            select(tab: body["tab"] as? String ?? "home")
+        default:
+            break
+        }
+    }
+
+    private func applyMini(_ body: [String: Any]) {
+        guard let m = mini else { return }
+        let show = body["show"] as? Bool ?? false
+        miniShown = show && chromeVisible
+        m.isHidden = !miniShown
+        if let t = body["title"] as? String { m.title.text = t }
+        if let s = body["sub"] as? String { m.sub.text = s }
+        m.setPlaying(body["playing"] as? Bool ?? false)
+        let pct = (body["pct"] as? NSNumber)?.doubleValue ?? 0
+        layout()
+        m.setProgress(CGFloat(pct / 100.0))
+        m.setArt(body["art"] as? String)
+    }
+
+    private func setChromeVisible(_ on: Bool) {
+        chromeVisible = on
+        tabC?.view.isHidden = !on
+        tabC?.view.isUserInteractionEnabled = on
+        if let m = mini { m.isHidden = !(on && miniShown) }
+        SyncWeb.shared.eval("document.documentElement.style.setProperty('--nt-inset','\(on ? Int(stripHeight) : 0)px')")
+    }
+}
+
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
 
@@ -76,6 +591,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         SafeAreaInjector.shared.window = window
+        /* 백그라운드에서도 소리가 이어지게 — 오디오 세션·잠금화면 컨트롤 (12/02 밤) */
+        SyncAudio.shared.start()
+        SyncChrome.shared.attach(window: window)
         /* 화면을 돌리면 안전 영역이 달라진다 (가로에서는 위아래가 0, 양옆이 생긴다) */
         NotificationCenter.default.addObserver(forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main) { _ in
             SafeAreaInjector.shared.apply(force: true)
@@ -104,6 +622,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // Restart any tasks that were paused (or not yet started) while the application was inactive. If the application was previously in the background, optionally refresh the user interface.
         SafeAreaInjector.shared.window = window
         SafeAreaInjector.shared.start()
+        SyncChrome.shared.window = window
+        SyncChrome.shared.attach(window: window)
+        SyncChrome.shared.startPolling()
+        SyncAudio.shared.reactivate()
     }
 
     func applicationWillTerminate(_ application: UIApplication) {

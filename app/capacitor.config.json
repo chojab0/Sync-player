@@ -13,6 +13,8 @@
     "scrollEnabled": false
   },
   "server": {
+    "url": "https://sync-player-olive.vercel.app",
+    "errorPath": "index.html",
     "androidScheme": "https",
     "allowNavigation": [
       "sync-player-olive.vercel.app",
