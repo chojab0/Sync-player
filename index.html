@@ -4431,6 +4431,156 @@ html.is-native .ni-ctl .ni-sq.main{flex:0 0 54px;background:#fff;color:#050506;b
 html.is-native .ni-ctl .ni-sq.main svg{width:19px;height:19px}
 html.is-native .ni-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;font-weight:600;color:var(--nt-ink3)}
 html.is-native .ni-foot .ni-room{height:28px;padding:0 12px;border-radius:999px;font-size:11px;font-weight:700;color:#04231a;background:rgba(var(--nt-mint-rgb),.9)}
+
+/* =========================================================
+   가사 싱크 시트 — 모던 리뉴얼 (12/03)
+   ---------------------------------------------------------
+   · 빽빽하던 3겹 카드를 카드 4장으로 나누고 여백을 늘렸다
+   · 시트 높이를 화면에 묶고 안쪽(.tap-scroll)만 스크롤 — 내용이 많아도 닫기 버튼은 늘 보인다
+   · 배경·카드의 backdrop-filter 를 걷어내 iOS 에서 스크롤·탭 반응이 무거워지던 것을 덜었다
+     (성능은 tapListPaint 의 DOM 재사용과 함께 간다)
+   ========================================================= */
+#beat-overlay{align-items:flex-end;padding-left:10px;padding-right:10px}
+/* 전체 화면 블러 한 장은 iOS 에서 비싸다 — 시트가 거의 덮으므로 옅은 딤으로 */
+#beat-overlay .sheet-backdrop{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.62)}
+#beat-overlay .tap-sheet{
+  display:flex;flex-direction:column;gap:0;padding:0;width:100%;max-width:540px;
+  max-height:calc(100vh - var(--safe-top, env(safe-area-inset-top, 0px)) - var(--safe-bottom, env(safe-area-inset-bottom, 0px)) - 20px);
+  max-height:calc(100dvh - var(--safe-top, env(safe-area-inset-top, 0px)) - var(--safe-bottom, env(safe-area-inset-bottom, 0px)) - 20px);
+  background:rgba(23,23,26,.97);border:1px solid rgba(255,255,255,.09);border-radius:26px;
+  box-shadow:0 28px 70px -34px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.06);
+  overflow:hidden;-webkit-backdrop-filter:none;backdrop-filter:none;
+}
+#beat-overlay .tap-head{
+  display:flex;align-items:flex-start;gap:10px;padding:16px 16px 10px;flex:0 0 auto;
+  border-bottom:1px solid rgba(255,255,255,.06);
+}
+#beat-overlay .tap-head-txt{flex:1;min-width:0}
+#beat-overlay .tap-head strong{display:block;font-size:17px;font-weight:750;letter-spacing:-.03em;color:#fff}
+#beat-overlay .tap-sub{margin:5px 0 0;font-size:11.5px;line-height:1.45;color:var(--dim2);letter-spacing:-.01em;word-break:keep-all}
+#beat-overlay .tap-x{flex:0 0 auto;width:30px;height:30px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--dim);font-size:12px;line-height:1}
+#beat-overlay .tap-scroll{
+  flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;
+  padding:12px 12px calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 12px);
+  display:flex;flex-direction:column;gap:10px;scrollbar-width:none;
+}
+#beat-overlay .tap-scroll::-webkit-scrollbar{display:none}
+#beat-overlay .tap-note{margin:0;padding:10px 12px;border-radius:14px;font-size:11.5px}
+#beat-overlay .tap-card{
+  flex:0 0 auto;padding:12px;border-radius:18px;
+  background:rgba(255,255,255,.042);border:1px solid rgba(255,255,255,.07);
+  display:flex;flex-direction:column;gap:10px;
+}
+#beat-overlay .tap-top{padding:12px}
+#beat-overlay .tap-modes{display:flex;gap:3px;padding:3px;border-radius:13px;background:rgba(0,0,0,.32);flex-wrap:nowrap}
+#beat-overlay .tap-mode{
+  flex:1 1 0;min-width:0;height:36px;border-radius:10px;border:0;background:transparent;
+  font-size:12.5px;font-weight:700;letter-spacing:-.01em;color:var(--dim2);
+}
+#beat-overlay .tap-mode.on{background:rgba(255,255,255,.13);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+#beat-overlay .tap-chips{display:flex;gap:6px}
+#beat-overlay .tap-chips .tap-mode.ghost{
+  flex:1 1 0;height:32px;border-radius:10px;background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.07);font-size:11.5px;font-weight:650;color:var(--dim2);
+}
+#beat-overlay .tap-tracks{gap:6px;padding:0}
+#beat-overlay .tap-track{height:36px;border-radius:11px;font-size:12px}
+#beat-overlay .tap-rates{gap:6px;padding:0}
+#beat-overlay .tap-rate{height:30px;border-radius:9px}
+#beat-overlay .tap-lag{height:30px;border-radius:9px}
+#beat-overlay .tap-paste{margin:0;height:min(26vh,180px);border-radius:14px;background:rgba(0,0,0,.32)}
+#beat-overlay .tap-src-acts{margin:0}
+#beat-overlay .tap-adm{margin:0}
+#beat-overlay .tap-mid{padding:12px}
+#beat-overlay .tap-nowline{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#beat-overlay .tap-now{
+  font-size:10.5px;font-weight:700;letter-spacing:.02em;color:var(--dim2);
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);
+  padding:3px 9px;border-radius:999px;
+}
+#beat-overlay .tap-ref{margin:0;font-size:11px}
+#beat-overlay .tap-pad{margin-top:0;padding:20px 14px 18px;border-radius:16px}
+#beat-overlay .tap-curline{
+  margin-top:0;min-height:0;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);
+  font-size:14px;line-height:1.45;font-weight:650;color:#fff;word-break:keep-all;
+}
+#beat-overlay .tap-big{height:62px;margin-top:0;border-radius:16px;font-size:14.5px}
+#beat-overlay .tap-acts{margin-top:0;gap:6px}
+#beat-overlay .tap-list-card{padding:8px}
+#beat-overlay .tap-list-head{
+  display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:4px 6px 2px;
+}
+#beat-overlay .tap-list-head span:first-child{font-size:11px;font-weight:750;letter-spacing:.01em;color:var(--dim)}
+#beat-overlay .tap-list-hint{font-size:10px;color:var(--dim2);letter-spacing:-.01em}
+#beat-overlay .tap-line-list{max-height:min(30vh,220px);margin-top:0;gap:1px}
+#beat-overlay .tap-line-row{padding:7px 8px;border-radius:10px}
+#beat-overlay .tap-bot{padding:12px}
+#beat-overlay .tap-nick{height:40px;border-radius:12px;background:rgba(0,0,0,.3)}
+#beat-overlay .tap-meta-row{margin-bottom:8px}
+#beat-overlay .tap-submit{height:40px;border-radius:12px}
+#beat-overlay .tap-anon{margin-top:8px;height:38px}
+#beat-overlay .tap-msg{margin:8px 0 0}
+#beat-overlay .tap-admin{margin-top:8px}
+/* 가사 수정 중 — 시트를 위에 붙이고 적용 줄을 아래에 붙인다 */
+body.tap-edit #beat-overlay .tap-sheet{align-self:flex-start}
+body.tap-edit #beat-overlay .tap-mid,
+body.tap-edit #beat-overlay .tap-list-card,
+body.tap-edit #beat-overlay .tap-bot{display:none}
+body.tap-edit #beat-overlay .tap-src-acts{
+  position:sticky;bottom:0;margin:0;padding:8px 0 2px;background:rgba(23,23,26,.96);
+}
+
+/* =========================================================
+   앱 모드 — 홈 카드 모서리·전체화면 플레이어 다듬기 (12/03)
+   ---------------------------------------------------------
+   · mode-btn 은 overflow:hidden + backdrop-filter 가 겹치면
+     iOS WKWebView 에서 둥근 모서리 밖으로 흐린 네모가 번지는 버그가 있다
+     → 앱에서는 블러를 걷어내고 불투명한 카드색으로 바꿔 모서리를 선명하게
+   · 전체화면 플레이어는 safe-area 를 더 넉넉히 주고, 가사 영역이 화면을 더 쓰게
+   ========================================================= */
+html.is-native .mode-btn{
+  -webkit-backdrop-filter:none !important;backdrop-filter:none !important;
+  background-color:rgba(20,21,25,.92);
+  border-radius:26px;overflow:hidden;isolation:isolate;
+  transform:translateZ(0);            /* 서브픽셀 클리핑으로 모서리가 깨지지 않게 */
+}
+html.is-native[data-theme="light"] .mode-btn{background-color:rgba(255,255,255,.96)}
+html.is-native[data-theme="aero"] .mode-btn{background-color:rgba(255,255,255,.9)}
+html.is-native .mode-btn.guest{background-color:rgba(20,21,25,.92)}
+html.is-native[data-theme="light"] .mode-btn.guest{background-color:rgba(255,255,255,.96)}
+
+html.is-native .fs-inner{
+  padding-top:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 14px);
+  padding-bottom:calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 20px);
+  padding-left:calc(var(--safe-left, env(safe-area-inset-left, 0px)) + 22px);
+  padding-right:calc(var(--safe-right, env(safe-area-inset-right, 0px)) + 22px);
+}
+html.is-native .fs-bar{padding:2px 0 10px}
+html.is-native .fs-mode{opacity:.8}
+html.is-native .fs-cols{gap:16px}
+html.is-native .fs-left{gap:14px}
+html.is-native .fs-art-wrap{gap:15px}
+html.is-native .fs-art{width:96px;height:96px;border-radius:18px}
+html.is-native .fs-art.is-video{border-radius:18px}
+html.is-native .fs-info strong{font-size:19px;letter-spacing:-.03em}
+html.is-native .fs-info small{font-size:12px;margin-top:4px}
+html.is-native .fs-progress{gap:6px}
+html.is-native .fs-transport{gap:22px}
+html.is-native .fs-vol{gap:10px;margin-top:2px}
+html.is-native .fs-tabs button{height:36px;border-radius:12px;font-size:12px}
+html.is-native .fs-lyr{border-radius:18px}
+html.is-native #fs-view-lyrics{padding-bottom:54px}
+html.is-native .fs-lyr .lyr-lines{padding-top:26%;padding-bottom:30%}
+/* 가로 — 세로 공간이 없으니 위아래 숨을 줄인다 */
+@media (max-height:540px) and (orientation:landscape){
+  html.is-native .fs-inner{padding-top:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 6px);padding-bottom:calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 8px)}
+  html.is-native .fs-bar{padding:0 0 4px}
+  html.is-native .fs-art{width:64px;height:64px;border-radius:14px}
+  html.is-native .fs-cols{gap:10px}
+  html.is-native .fs-info strong{font-size:16px}
+  html.is-native .fs-lyr .lyr-lines{padding-top:18%;padding-bottom:22%}
+}
 </style>
 
 </head>
@@ -5041,20 +5191,24 @@ html.is-native .ni-foot .ni-room{height:28px;padding:0 12px;border-radius:999px;
 <div class="sheet-wrap hidden" id="beat-overlay">
   <div class="sheet-backdrop" id="tap-backdrop"></div>
   <div class="sheet tap-sheet" role="dialog" aria-modal="true" aria-labelledby="tap-title">
-    <div class="sheet-group tap-top">
-      <div class="tap-head">
+    <div class="tap-head">
+      <div class="tap-head-txt">
         <strong id="tap-title">싱크 찍기</strong>
-        <button class="tap-x" id="tap-close" type="button" aria-label="닫기">✕</button>
+        <p class="tap-sub" id="tap-sub">가사 위를 왼쪽에서 오른쪽으로 밀면 지나간 글자에 싱크가 찍혀요</p>
       </div>
-      <p class="tap-sub" id="tap-sub">가사 위를 왼쪽에서 오른쪽으로 밀면 지나간 글자에 싱크가 찍혀요</p>
-      <p class="tap-note" id="tap-sync-note" hidden>이미 싱크가 맞춰진 가사예요 · 더 세밀하게 맞추고 싶다면 그대로 진행해도 돼요</p>
+      <button class="tap-x" id="tap-close" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="tap-scroll" id="tap-scroll">
+    <p class="tap-note" id="tap-sync-note" hidden>이미 싱크가 맞춰진 가사예요 · 더 세밀하게 맞추고 싶다면 그대로 진행해도 돼요</p>
+    <section class="tap-card tap-top">
       <div class="tap-modes">
         <button class="tap-mode on" id="tap-mode-line" data-mode="line" type="button">줄별</button>
         <button class="tap-mode" id="tap-mode-word" data-mode="word" type="button">단어별</button>
         <button class="tap-mode" id="tap-mode-char" data-mode="char" type="button">글자별</button>
+      </div>
+      <div class="tap-chips">
         <button class="tap-mode ghost" id="tap-usecur" type="button">지금 가사</button>
         <button class="tap-mode ghost" id="tap-paste-open" type="button">가사 수정</button>
-        <button class="tap-mode ghost" id="tap-restart" type="button">처음부터</button>
       </div>
       <div class="tap-tracks" id="tap-tracks">
         <button class="tap-track on" id="tap-track-main" data-track="main" type="button">메인 보컬</button>
@@ -5088,8 +5242,9 @@ html.is-native .ni-foot .ni-room{height:28px;padding:0 12px;border-radius:999px;
           <button class="tap-adm-btn" id="tap-adm-cancel" type="button">닫기</button>
         </div>
       </div>
-    </div>
-    <div class="sheet-group tap-mid">
+    </section>
+    <section class="tap-card tap-mid">
+      <div class="tap-nowline"><span class="tap-now" id="tap-now">찍은 싱크 0 / 0</span></div>
       <p class="tap-ref" id="tap-ref" hidden></p>
       <div class="tap-pad" id="tap-pad" role="application" aria-label="가사 위를 왼쪽에서 오른쪽으로 밀어 싱크 찍기">
         <div class="tap-pad-guide" id="tap-pad-guide" aria-hidden="true">
@@ -5100,7 +5255,6 @@ html.is-native .ni-foot .ni-room{height:28px;padding:0 12px;border-radius:999px;
         <div class="tap-pad-line" id="tap-pad-line"><span class="tap-pad-empty">가사를 준비해 주세요</span></div>
         <div class="tap-pad-hint" id="tap-pad-hint">가사를 <b>밀어서</b> 맞추기</div>
       </div>
-      <div class="tap-now" id="tap-now">찍은 싱크 0 / 0</div>
       <div class="tap-curline" id="tap-curline">가사를 준비해 주세요</div>
       <button class="tap-big" id="tap-big" type="button" aria-label="싱크 찍기">TAP</button>
       <div class="tap-acts">
@@ -5133,9 +5287,12 @@ html.is-native .ni-foot .ni-room{height:28px;padding:0 12px;border-radius:999px;
           <button class="tt-retap" id="tap-tune-retap" type="button">이 줄 다시 찍기</button>
         </div>
       </div>
+    </section>
+    <section class="tap-card tap-list-card">
+      <div class="tap-list-head"><span>전체 가사</span><span class="tap-list-hint">줄을 누르면 그 줄부터 이어서</span></div>
       <div class="tap-line-list" id="tap-line-list" aria-label="전체 가사 줄"></div>
-    </div>
-    <div class="sheet-group tap-bot">
+    </section>
+    <section class="tap-card tap-bot">
       <!-- 제출 정보 — 지금 곡에서 제목·가수를 미리 채우고, 닉네임은 마지막에 쓴 것을 기억한다 (11/30) -->
       <div class="tap-meta-row">
         <input class="tap-nick" id="tap-title-in" type="text" maxlength="120" placeholder="곡 제목" autocomplete="off" aria-label="곡 제목">
@@ -5148,6 +5305,7 @@ html.is-native .ni-foot .ni-room{height:28px;padding:0 12px;border-radius:999px;
       <button class="tap-anon" id="tap-anon-submit" type="button">익명으로 올리기</button>
       <p class="tap-msg" id="tap-msg"></p>
       <button class="tap-admin" id="tap-open-admin" type="button">검수함(관리자)</button>
+    </section>
     </div>
   </div>
 </div>
@@ -5368,6 +5526,8 @@ html.is-native .ni-foot .ni-room{height:28px;padding:0 12px;border-radius:999px;
           <div class="upd-hist">
             <strong>v2.5 <em>지금</em></strong>
             <ul>
+              <li>가사 싱크 화면이 확 가벼워졌어요 — TAP 이 손끝에 바로 붙고, 화면도 자연스럽게 스크롤돼요</li>
+              <li>미니 플레이어가 하단 탭바 바로 위에 딱 붙었고, 슬라이드·재생바의 '다다다' 진동도 다시 살아났어요</li>
               <li>가로로 돌려도 유튜브 영상이 표지 자리에 정확히 — 살짝 흔들려도 알아서 다시 맞춰요</li>
               <li>재생목록 반복·셔플·들은 곡 빼기, 전체화면 재생목록 탭</li>
               <li>가사 자동 스크롤이 더 빠르고 부드럽게 — 좌우로 밀리던 건 이제 없어요</li>
@@ -11345,10 +11505,14 @@ function lyrLoopOn(on){
     if (LYR_RAF.id) { try { cancelAnimationFrame(LYR_RAF.id); } catch (e) {} LYR_RAF.id = 0; }
     return;
   }
+  /* 가사 싱크 시트가 떠 있는 동안은 가사 추적 루프를 돌리지 않는다 (12/03)
+     — 뒤에서 60fps 로 스크롤·글자 페이드를 그리고 있었다 */
+  if (TAP.open) return;
   if (LYR_RAF.id) return;
   var step = function(){
     LYR_RAF.id = 0;
     if (!LYR.lines.length) return;
+    if (TAP.open) return;                    /* 시트가 열리면 이 프레임에서 멈춘다 */
     /* S.playing 이 아니어도 유튜브가 실제로 재생 중이면 계속 돈다 (검수 미리보기) */
     var live = S.playing || ytLive();
     if (!live) { return; }          // 멈춘 뒤엔 tick() 이 한 번 처리하고 끝
@@ -12719,6 +12883,7 @@ function tapPrep(text, mode){
   TAP.times = tapSrcTimes(TAP.lines, parsed.parents);
   if (TAP.track === 'bg' && !tapBgCount()) TAP.track = 'main';     /* 백보컬 줄이 없으면 메인으로 */
   TAP.items = tapBuildItems(TAP.raw, TAP.mode, TAP.bg, TAP.track);
+  TAP.rev = (TAP.rev || 0) + 1;
   TAP.idx = 0;
   TAP.marks = [];
   TAP.gaps = [];
@@ -12759,6 +12924,7 @@ function tapSwitchTrack(track){
   if (!TAP.items.length) {
     TAP.track = track;
     TAP.items = tapBuildItems(TAP.raw, TAP.mode, TAP.bg, TAP.track);
+  TAP.rev = (TAP.rev || 0) + 1;
     tapPaint();
     return true;
   }
@@ -12774,6 +12940,7 @@ function tapSwitchTrack(track){
   /* 2) 새 트랙의 단위 목록을 만들고 붙들어 둔 시각을 되살린다 */
   TAP.track = track;
   TAP.items = tapBuildItems(TAP.raw, TAP.mode, TAP.bg, track);
+  TAP.rev = (TAP.rev || 0) + 1;
   TAP.marks = [];
   var next = tapTrackLines(track);
   for (i = 0; i < next.length; i++) tapApplyCap(TAP.caps[next[i]], next[i]);
@@ -12818,6 +12985,7 @@ function tapToggleBg(L){
   TAP.bg[L] = !TAP.bg[L];
   /* 지금 트랙에서 빠져나갔으면 그 줄 기록은 caps 에 남겨 둔다 (다른 트랙의 기록이 된다) */
   TAP.items = tapBuildItems(TAP.raw, TAP.mode, TAP.bg, track);
+  TAP.rev = (TAP.rev || 0) + 1;
   TAP.marks = [];
   var now = tapTrackLines(track);
   for (i = 0; i < now.length; i++) tapApplyCap(TAP.caps[now[i]], now[i]);
@@ -12946,7 +13114,7 @@ function tapSwitchMode(mode){
   TAP.slide = null;
   if (!TAP.items.length) {
     TAP.mode = mode;
-    if (TAP.raw) { TAP.items = tapBuildItems(TAP.raw, mode, TAP.bg, TAP.track); }
+    if (TAP.raw) { TAP.items = tapBuildItems(TAP.raw, mode, TAP.bg, TAP.track); TAP.rev = (TAP.rev || 0) + 1; }
     tapPadPush(0);
     tapPaint();
     return false;
@@ -12965,6 +13133,7 @@ function tapSwitchMode(mode){
   /* 2) 새 단위로 다시 만든다 (노래·가사·간주·가이드 상태는 그대로) */
   TAP.mode = mode;
   TAP.items = tapBuildItems(TAP.raw, mode, TAP.bg, TAP.track);
+  TAP.rev = (TAP.rev || 0) + 1;
   TAP.marks = [];
   /* 3) 붙들어 둔 시각을 되살린다 (지금 트랙의 줄만) */
   for (li = 0; li < trackLines.length; li++) tapApplyCap(TAP.caps[trackLines[li]], trackLines[li]);
@@ -12978,10 +13147,12 @@ function tapSwitchMode(mode){
   return true;
 }
 
+var TAP_UI = { now: '', cur: '', big: '', sub: '' };   /* 마지막으로 그린 글 — 같은 글을 다시 쓰지 않는다 (12/03) */
 function tapPaint(active){
   var n = TAP.items.length, i = TAP.idx;
   var now = $('tap-now');
-  if (now) now.textContent = '찍은 싱크 ' + tapMarkCount() + ' / ' + n;
+  var nowTxt = '찍은 싱크 ' + tapMarkCount() + ' / ' + n;
+  if (now && TAP_UI.now !== nowTxt) { TAP_UI.now = nowTxt; now.textContent = nowTxt; }
   /* 트랙 버튼 — 백보컬 줄이 없으면 덧입히기 탭을 누를 수 없게 */
   var bgN = tapBgCount(), tmain = $('tap-track-main'), tbg = $('tap-track-bg'), tbn = $('tap-track-bg-n'), twrap = $('tap-tracks');
   if (tmain) { tmain.classList.toggle('on', TAP.track !== 'bg'); try { tmain.setAttribute('aria-pressed', TAP.track !== 'bg' ? 'true' : 'false'); } catch (e0) {} }
@@ -12995,12 +13166,19 @@ function tapPaint(active){
   tapRefPaint();
   var box = $('tap-curline');
   if (box) {
-    if (!n) box.innerHTML = '가사를 준비해 주세요 · <em>가사 넣기</em>로 붙여넣을 수 있어요';
-    else if (i >= n) box.innerHTML = '<em>다 찍었어요</em> · 미리보기로 확인하고 제출하세요';
-    else box.innerHTML = '다음 · <em>' + escHtml(TAP.items[i].text) + '</em>';
+    /* 탭할 때마다 innerHTML 을 다시 쓰면 스타일 재계산이 생긴다 — 바뀐 때만 */
+    var curHtml;
+    if (!n) curHtml = '가사를 준비해 주세요 · <em>가사 넣기</em>로 붙여넣을 수 있어요';
+    else if (i >= n) curHtml = '<em>다 찍었어요</em> · 미리보기로 확인하고 제출하세요';
+    else curHtml = '다음 · <em>' + escHtml(TAP.items[i].text) + '</em>';
+    if (TAP_UI.cur !== curHtml) { TAP_UI.cur = curHtml; box.innerHTML = curHtml; }
   }
   var big = $('tap-big');
-  if (big) { big.classList.toggle('done', n > 0 && i >= n); big.textContent = (n > 0 && i >= n) ? '완료' : 'TAP'; }
+  if (big) {
+    var bigTxt = (n > 0 && i >= n) ? '완료' : 'TAP';
+    big.classList.toggle('done', n > 0 && i >= n);
+    if (TAP_UI.big !== bigTxt) { TAP_UI.big = bigTxt; big.textContent = bigTxt; }
+  }
   var mw = $('tap-mode-word'), ml = $('tap-mode-line'), mc = $('tap-mode-char');
   if (mw) mw.classList.toggle('on', TAP.mode === 'word');
   if (ml) ml.classList.toggle('on', TAP.mode === 'line');
@@ -13008,7 +13186,8 @@ function tapPaint(active){
   var sub = $('tap-sub');
   if (sub) {
     var unit = TAP.mode === 'line' ? '한 줄마다' : (TAP.mode === 'char' ? '한 글자마다' : '단어마다');
-    sub.textContent = unit + ' 슬라이드하거나 탭 · Space 로 찍어요';
+    var subTxt = unit + ' 슬라이드하거나 탭 · Space 로 찍어요';
+    if (TAP_UI.sub !== subTxt) { TAP_UI.sub = subTxt; sub.textContent = subTxt; }
   }
   tapPadPaint(active);
   tapListPaint();
@@ -13037,11 +13216,17 @@ function tapRefPaint(){
 
 /* ---------- 슬라이드 패드 · 지금 줄의 단어/글자를 가로로 보여 준다 ---------- */
 /* 지금 줄의 칸 목록 — 단어별이면 낱말마다, 글자별이면 한 글자마다, 줄별이면 글자는 다 보이되 시각은 줄 하나에
-   · sp: 이 칸 앞에 원래 공백이 있었다 (글자별 패드에서 띄어쓰기 자리를 지킨다) */
+   · sp: 이 칸 앞에 원래 공백이 있었다 (글자별 패드에서 띄어쓰기 자리를 지킨다)
+   · 12/03 렉 제거: 같은 줄·같은 모드면 만든 배열을 그대로 돌려쓴다 */
+var TAP_CELL_MEM = { key: '', list: [] };
 function tapPadCells(){
   var L = tapCurLineNo(), i, k, ws;
-  if (L < 0) return [];
-  var cells = [];
+  /* 같은 줄·같은 모드면 지난번에 만든 배열을 그대로 쓴다 — 탭할 때마다 새로 만들지 않는다 (12/03) */
+  var key = L + '|' + TAP.mode + '|' + TAP.items.length + '|' + TAP.lines.length + '|' + (TAP.raw || '').length + '|' + (TAP.rev || 0);
+  if (TAP_CELL_MEM.key === key) return TAP_CELL_MEM.list;
+  TAP_CELL_MEM = { key: key, list: [] };
+  var cells = TAP_CELL_MEM.list;
+  if (L < 0) return cells;
   var r = tapLineRange(L);
   if (!r) return cells;
   ws = String(TAP.lines[L] || '').split(/\s+/);
@@ -13097,17 +13282,24 @@ function tapPadPoint(e, el){
    — 패드 전체 폭 비율로 계산하면 글자 수에 따라 민감도가 달라졌다
      (짧은 줄은 끝까지 밀어야 하고, 긴 줄은 조금만 움직여도 여러 칸이 넘어감)
    — 화면에 그려진 .tap-pad-w 의 left~right 중심을 지날 때마다 그 글자까지 찍는다
-   — 레이아웃이 없는 환경(jsdom 등 rect.width 가 0) 은 -1 을 돌려 비율 폴백을 쓰게 한다 */
-function tapPadIndexAt(pt, cells){
+   — 레이아웃이 없는 환경(jsdom 등 rect.width 가 0) 은 -1 을 돌려 비율 폴백을 쓰게 한다
+   — 12/03: 손끝이 움직일 때마다 글자 수만큼 getBoundingClientRect 를 부르면 강제 레이아웃이
+     매 프레임 반복됐다. 줄을 그릴 때·창이 바뀔 때·시트를 스크롤할 때만 한 번 재고,
+     손끝이 도는 동안은 잰 값을 그대로 쓴다 (끄는 손맛이 눈에 띄게 가벼워진다) */
+var TAP_RECTS = { key: '', list: [], rows: [] };
+function tapPadRectsClear(){ TAP_RECTS = { key: '', list: [], rows: [] }; }
+function tapPadRectsMeasure(cells){
   var box = $('tap-pad-line');
-  if (!box || !box.querySelectorAll || !cells || !cells.length) return -1;
-  var spans = box.querySelectorAll('.tap-pad-w');
-  if (spans.length !== cells.length) return -1;
+  if (!box || !box.querySelectorAll || !cells || !cells.length) return false;
+  var key = TAP_PAD.line + '|' + TAP_PAD.mode + '|' + cells.length + '|' + (box.clientWidth || 0) + '|' + TAP.items.length + '|' + (TAP.rev || 0);
+  if (TAP_RECTS.key === key) return true;
+  var spans = (TAP_PAD.spans && TAP_PAD.spans.length === cells.length) ? TAP_PAD.spans : box.querySelectorAll('.tap-pad-w');
+  if (spans.length !== cells.length) return false;
   var rects = [], i, r;
   for (i = 0; i < spans.length; i++) {
     r = spans[i].getBoundingClientRect ? spans[i].getBoundingClientRect() : null;
-    if (!r || !r.width) return -1;                 // 측정 불가 → 비율 폴백
-    rects.push(r);
+    if (!r || !r.width) return false;                 // 측정 불가 → 비율 폴백
+    rects.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height });
   }
   /* 줄바꿈된 줄은 세로 위치로 어느 행인지 먼저 고른다 */
   var rows = [], k, j, row;
@@ -13129,6 +13321,14 @@ function tapPadIndexAt(pt, cells){
       j[b + 1] = v;
     }
   }
+  TAP_RECTS = { key: key, list: rects, rows: rows };
+  return true;
+}
+function tapPadIndexAt(pt, cells){
+  var box = $('tap-pad-line');
+  if (!box || !box.querySelectorAll || !cells || !cells.length) return -1;
+  if (!tapPadRectsMeasure(cells)) return -1;
+  var rows = TAP_RECTS.rows, rects = TAP_RECTS.list, k, i;
   var use = rows[0];
   if (pt && pt.y) {
     for (k = 0; k < rows.length; k++) {
@@ -13142,24 +13342,26 @@ function tapPadIndexAt(pt, cells){
   }
   return use.idx[use.idx.length - 1];
 }
+/* 글자 스팬·잰 자리 캐시 — 줄이 바뀔 때만 새로 만들고, 탭할 때는 밝기만 바꿈다 (12/03) */
+var TAP_PAD = { line: -2, mode: '', n: -1, rev: -1, spans: [], active: null };
 function tapPadPaint(active){
   var box = $('tap-pad-line'), pad = $('tap-pad'), hint = $('tap-pad-hint'), guide = $('tap-pad-guide');
-  var cells = tapPadCells(), L = tapCurLineNo();
+  var cells = tapPadCells(), L = tapCurLineNo(), k, spans;
   if (box) {
     if (!cells.length) {
       if (box.getAttribute('data-line') !== 'none') {
         box.innerHTML = '<span class="tap-pad-empty">가사를 준비해 주세요</span>';
         box.className = 'tap-pad-line';
         box.setAttribute('data-line', 'none');
+        TAP_PAD = { line: -2, mode: '', n: -1, rev: -1, spans: [], active: null };
+        tapPadRectsClear();
       }
-    } else if (box.getAttribute('data-line') === String(L) && box.getAttribute('data-mode') === TAP.mode && box.querySelectorAll('.tap-pad-w').length === cells.length) {
+    } else if (TAP_PAD.line === L && TAP_PAD.mode === TAP.mode && TAP_PAD.n === TAP.items.length && TAP_PAD.rev === (TAP.rev || 0) && TAP_PAD.spans.length === cells.length) {
       /* 같은 줄이면 글자를 다시 만들지 않고 밝기만 바꿔다 (끌 때 버벅임 방지) */
-      var spans = box.querySelectorAll('.tap-pad-w'), k;
-      for (k = 0; k < spans.length && k < cells.length; k++) {
-        if (spans[k].classList) {
-          spans[k].classList.toggle('on', TAP.marks[cells[k].i] != null);
-          spans[k].classList.toggle('act', !!active && TAP.slide && TAP.slide.last === k);
-        }
+      spans = TAP_PAD.spans;
+      for (k = 0; k < spans.length; k++) {
+        spans[k].classList.toggle('on', TAP.marks[cells[k].i] != null);
+        spans[k].classList.toggle('act', !!active && TAP.slide && TAP.slide.last === k);
       }
     } else {
       var html = '', i, char = (TAP.mode === 'char');
@@ -13175,7 +13377,11 @@ function tapPadPaint(active){
       box.className = 'tap-pad-line' + (char ? ' char' : '') + (txt.length > 40 ? ' xs' : (txt.length > 26 ? ' sm' : ''));
       box.setAttribute('data-line', String(L));
       box.setAttribute('data-mode', TAP.mode);
+      /* 만든 스팬을 잡아 둔다 — 다음 탭부터는 querySelector 없이 바로 만진다 */
+      TAP_PAD = { line: L, mode: TAP.mode, n: TAP.items.length, rev: (TAP.rev || 0), spans: box.querySelectorAll('.tap-pad-w'), active: null };
+      tapPadRectsClear();
     }
+    if (TAP_PAD.active !== !!active) { TAP_PAD.active = !!active; }
   }
   if (pad) pad.classList.toggle('act', !!active);
   /* 손가락 가이드 — 한 줄을 끝까지 채우기 전까지만 시범을 보인다 */
@@ -13190,13 +13396,45 @@ function tapPadPush(px){
   var v = Math.round(Math.min(14, Math.max(0, px)) * 10) / 10;
   line.style.transform = 'translateX(' + v + 'px)';
 }
-/* 전체 가사 줄 목록 — 아직 안 찍은 뒷줄까지 다 보이고, 눌러서 그 줄부터 이어 찍기 */
-function tapListPaint(){
-  var box = $('tap-line-list');
-  if (!box) return;
-  if (!TAP.lines.length) { box.innerHTML = ''; box.hidden = true; return; }
-  box.hidden = false;
-  var html = '', L, cur = tapCurLineNo(), g, gapHtml;
+/* 전체 가사 줄 목록 — 아직 안 찍은 뒷줄까지 다 보이고, 눌러서 그 줄부터 이어 찍기
+   ---------------------------------------------------------
+   12/03 렉 제거
+   · 예전: 한 글자 탭할 때마다 50～100줄 HTML 문자열을 만들어 box.innerHTML 로 목록 전체를 부수고 다시 만들었다
+     → 탭마다 수백 개 DOM 노드 생성/삭제 + 스타일 재계산 + 강제 레이아웃(scrollIntoView)
+   · 지금: 목록·모드·가사·간주·다듬기 상태가 바뀔 때만 줄 DOM 을 한 번 만들고,
+     탭할 때는 바뀐 줄의 .cur/.done/.bg/.sel 클래스와 상태 글자만 건드린다
+   · 스크롤도 지금 줄이 실제로 바뀔 때만, scrollIntoView 대신 목록의 scrollTop 으로 */
+var TAP_LS = { key: '', rows: [], st: [], cur: -2 };
+function tapListKey(){
+  return TAP.lines.length + '|' + TAP.mode + '|' + (TAP.tune ? 1 : 0) + '|' +
+         TAP.gaps.length + '|' + (TAP.raw || '').length + '|' + TAP.track + '|' + (TAP.items.length) + '|' + (TAP.rev || 0);
+}
+/* 줄 상태를 한 번 도는 것으료 모은다 — tapLineDone/Any 를 줄마다 부르면 칸×줄 번복 조회가 된다 */
+function tapLineStats(){
+  var out = [], L, i, m, cap, any;
+  for (L = 0; L < TAP.lines.length; L++) out.push({ a: -1, b: -1, any: false, done: false });
+  for (i = 0; i < TAP.items.length; i++) {
+    m = out[TAP.items[i].line];
+    if (!m) continue;
+    if (m.a < 0) m.a = i;
+    m.b = i;
+    if (TAP.marks[i] != null) m.any = true;
+  }
+  for (L = 0; L < out.length; L++) {
+    m = out[L];
+    m.done = m.a >= 0;
+    for (i = m.a; i >= 0 && i <= m.b; i++) if (TAP.marks[i] == null) { m.done = false; break; }
+    cap = TAP.caps && TAP.caps[L];
+    if (cap) {
+      if (cap.done) { m.done = true; m.any = true; }
+      if (cap.toks) for (i = 0; i < cap.toks.length; i++) if (cap.toks[i] && cap.toks[i].t != null) { m.any = true; break; }
+    }
+    if (m.a < 0 && !cap) { m.done = false; }
+  }
+  return out;
+}
+function tapListBuild(box){
+  var html = '', L, g, gapHtml;
   for (L = 0; L <= TAP.lines.length; L++) {
     /* 이 줄 앞에 끼워 넣은 간주 */
     gapHtml = '';
@@ -13210,19 +13448,67 @@ function tapListPaint(){
         '<button type="button" class="tap-gap-del" data-gap-del="' + g + '" aria-label="간주 삭제">✕</button></div>';
     }
     if (L >= TAP.lines.length) { html += gapHtml; break; }
-    var done = tapLineDone(L), any = tapLineAny(L), bgLine = !!(TAP.bg && TAP.bg[L]);
-    var sel = !!(TAP.tune && TAP.sel && TAP.sel[L]);
-    html += gapHtml + '<button class="tap-line-row' + (L === cur ? ' cur' : '') + (done ? ' done' : '') + (bgLine ? ' bg' : '') + (sel ? ' sel' : '') + '" data-line="' + L + '" type="button">' +
+    var bgLine = !!(TAP.bg && TAP.bg[L]);
+    html += gapHtml + '<button class="tap-line-row" data-line="' + L + '" type="button">' +
       (TAP.tune ? '<span class="tap-sel-box" aria-hidden="true"></span>' : '') +
       '<span class="tap-line-no">' + (L + 1) + '</span>' +
       '<span class="tap-line-tx">' + escHtml(TAP.lines[L]) + '</span>' +
       '<span class="tap-bg-chip' + (bgLine ? ' on' : '') + '" data-bg-toggle="' + L + '" role="button" tabindex="-1" aria-label="가사 ' + (L + 1) + '번째 줄을 백보컬로">백보컬</span>' +
-      '<span class="tap-line-st">' + (done ? '완료' : (any ? '찍는 중' : '')) + '</span></button>';
+      '<span class="tap-line-st"></span></button>';
   }
   box.innerHTML = html;
-  /* 지금 줄이 목록 밖으로 밀리지 않게 */
-  var rowEl = box.querySelector ? box.querySelector('.tap-line-row.cur') : null;
-  if (rowEl && rowEl.scrollIntoView) { try { rowEl.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+  /* 만든 요소를 줄번호로 잡아 둔다 — 다음 탭부터는 querySelector 없이 바로 만진다 */
+  var rows = [], kids = box.children, i, el, dl;
+  for (i = 0; i < kids.length; i++) {
+    el = kids[i];
+    dl = el.getAttribute ? el.getAttribute('data-line') : null;
+    if (dl != null) rows[parseInt(dl, 10)] = el;
+  }
+  TAP_LS = { key: tapListKey(), rows: rows, st: [], cur: -2 };
+}
+function tapListPaint(){
+  var box = $('tap-line-list');
+  if (!box) return;
+  if (!TAP.lines.length) {
+    if (TAP_LS.key !== '') { box.innerHTML = ''; TAP_LS = { key: '', rows: [], st: [], cur: -2 }; }
+    box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  var key = tapListKey();
+  if (key !== TAP_LS.key || TAP_LS.rows.length !== TAP.lines.length) tapListBuild(box);
+  var cur = tapCurLineNo(), stats = tapLineStats(), L, el, done, any, bgLine, sel, sig, cl, txt, stEl, chip;
+  for (L = 0; L < TAP.lines.length; L++) {
+    el = TAP_LS.rows[L];
+    if (!el) continue;
+    done = !!stats[L].done; any = !!stats[L].any;
+    bgLine = !!(TAP.bg && TAP.bg[L]);
+    sel = !!(TAP.tune && TAP.sel && TAP.sel[L]);
+    sig = (L === cur ? 'c' : '') + (done ? 'd' : '') + (any ? 'a' : '') + (bgLine ? 'b' : '') + (sel ? 's' : '');
+    if (TAP_LS.st[L] === sig) continue;          /* 바뀐 게 없으면 DOM 을 만지지 않는다 */
+    TAP_LS.st[L] = sig;
+    cl = el.classList;
+    cl.toggle('cur', L === cur);
+    cl.toggle('done', done);
+    cl.toggle('bg', bgLine);
+    cl.toggle('sel', sel);
+    stEl = el.lastElementChild;
+    txt = done ? '완료' : (any ? '찍는 중' : '');
+    if (stEl && stEl.className === 'tap-line-st' && stEl.textContent !== txt) stEl.textContent = txt;
+    chip = el.querySelector ? el.querySelector('.tap-bg-chip') : null;
+    if (chip) chip.classList.toggle('on', bgLine);
+  }
+  /* 지금 줄이 바뀔 때만 스크롤 — 탭마다 강제 레이아웃(scrollIntoView)을 부르지 않는다 */
+  if (cur !== TAP_LS.cur) {
+    TAP_LS.cur = cur;
+    var rowEl = TAP_LS.rows[cur];
+    /* offsetTop 은 위치 잡은 조상(body) 기준이라 목록 기준으로 다시 잰다 — 줄이 바뀔 때만 1회 */
+    if (rowEl && rowEl.getBoundingClientRect) {
+      var rr = rowEl.getBoundingClientRect(), br = box.getBoundingClientRect();
+      var hh = box.clientHeight, delta = rr.top - br.top;
+      if (delta < 0 || delta + rr.height > hh - 2) box.scrollTop += delta - (hh - rr.height) / 2;
+    }
+  }
 }
 
 /* ---------- 싱크 다듬기 — 전체/고른 줄을 앞·뒤로 (11/30) ----------
@@ -13390,6 +13676,7 @@ function tapSlideBegin(frac, pt){
   if (pad && pad.classList) pad.classList.add('drag');   /* 끄는 동안은 스프링 정지 */
   tapPadPush(14 * Math.pow(TAP.slide.frac, 0.85));
   tapMark(cells[at].i, t);
+  try { if (typeof haptic === 'function') haptic(); } catch (eH) {}   /* 손을 대는 순간 — 톡 */
   tapPaint(true);
 }
 function tapMark(i, t){
@@ -13435,6 +13722,8 @@ function tapSlideMove(frac, pt){
   for (k = 1; k <= n; k++) tapMark(cells[from + k].i, t0 + (now - t0) * (k / n));
   TAP.slide.last = to;
   TAP.slide.t = now;
+  /* 글자를 지날 때마다 '다다다' — 칸 수만큼이 아니라 한 번에 한 틱(38ms 간격은 haptic 이 지킴) */
+  try { if (typeof haptic === 'function') haptic(true); } catch (eH1) {}
   tapPaint(true);
 }
 /* 다음 줄로 — 아직 안 찍은 첫 칸부터 이어서 찍을 수 있게 */
@@ -13516,6 +13805,7 @@ function tapNow(){
   TAP.marks[TAP.idx] = Math.round(Math.max(0, pos) * 100) / 100;
   TAP.idx++;
   tapMsg('', '');
+  try { if (typeof haptic === 'function') haptic(); } catch (eH) {}   /* TAP 버튼 — 톡 */
   tapPaint();
 }
 
@@ -13900,7 +14190,11 @@ function tapOpenUI(){
   var el = $('beat-overlay');
   if (!el) return;
   TAP.open = true;
-  try { if (document.body && document.body.classList) document.body.classList.add('tap-open'); } catch (eB) {}
+  /* 뒤에서 돌던 가사 추적(60fps)·이퀄라이저 그리기를 멈춘다 — 싱크 찍는 동안은 패드가 제일 중요하다 (12/03) */
+  try { lyrLoopOn(false); } catch (eL) {}
+  try { if (EQ.raf) { cancelAnimationFrame(EQ.raf); EQ.raf = 0; } EQ.last = 0; EQ.sig = ''; } catch (eQ) {}
+  TAP_UI = { now: '', cur: '', big: '', sub: '' };
+  try { document.body && document.body.classList && document.body.classList.add('tap-open'); } catch (eB) {}
   /* 다시 열면 다듬기 패널은 접어 둔다 (11/30) */
   if (TAP.tune) { TAP.tune = false; TAP.sel = {}; TAP.tuneStack = []; TAP.tuneBase = null; }
   var tp = $('tap-tune-panel'); if (tp) tp.hidden = true;
@@ -13947,6 +14241,11 @@ function tapCloseUI(){
   try { if (document.body && document.body.classList) document.body.classList.remove('tap-open'); } catch (eB) {}
   TAP.slide = null;
   tapSetRate(1);                       // 느리게 틀었다면 원래 속도로 되돌린다
+  /* 멈춰 뒀던 배경을 다시 깨운다 (12/03) */
+  try { lyrLoopOn(true); } catch (eL) {}
+  try { EQ.sig = ''; eqKick(); } catch (eQ) {}
+  if (typeof NT !== 'undefined' && NT) { NT.paintAt = 0; NT.tapIdle = false; }
+  try { ntPaint(true); } catch (eN) {}
 }
 
 /* ---------------- 검수함 ---------------- */
@@ -14815,6 +15114,8 @@ function eqPaint(cv, now, dt){
 
 function eqFrame(now){
   EQ.raf = 0;
+  /* 가사 싱크 시트가 떠 있는 동안은 이퀄라이저를 그리지 않는다 (12/03 백그라운드 부하) */
+  if (TAP.open) { EQ.last = 0; return; }
   if (!eqIsBasic()) { EQ.last = 0; return; }
   /* 저사양 TV 경량 모드 · 33ms 보다 잦은 프레임은 그림을 건너뛴다 (≈30fps) */
   if (TV_LITE && EQ.drawnAt && (now - EQ.drawnAt) < 32) {
@@ -14852,6 +15153,7 @@ function eqKick(){
 }
 /* tick(0.2초)이 부를 때 — 상태가 달라졌을 때만 다시 그린다 */
 function eqTick(){
+  if (TAP.open) return;                    /* 싱크 찍는 동안은 다시 그리지 않는다 (12/03) */
   if (!eqIsBasic()) { EQ.sig = ''; return; }
   var a = $('seek-eq'), b = $('fs-seek-eq'), ia = $('seek'), ib = $('fs-seek');
   var sig = (S.playing ? '1' : '0') + '|' + (a ? a.clientWidth : 0) + '|' + (b ? b.clientWidth : 0) +
@@ -16334,7 +16636,12 @@ function initUI(){
   /* 주요 버튼을 누를 때 짧은 진동 — 설정이 켜져 있을 때만 */
   var HAP_SEL = '#btn-start, #btn-prev, #btn-back5, #btn-play, #btn-fwd5, #btn-next, ' +
                 '#btn-lyr-beat, #tap-now, #tap-undo, #upd-ok, #set-upd, ' +
-                '.set-seg button, .theme-bar button, .lyr-style button';
+                '.set-seg button, .theme-bar button, .lyr-style button, ' +
+                /* 가사 싱크 시트 — 모드·트랙·줄·다듬기 버튼도 누를 때 톡 (12/03) */
+                '#tap-close, #tap-mode-line, #tap-mode-word, #tap-mode-char, #tap-usecur, #tap-paste-open, ' +
+                '#tap-track-main, #tap-track-bg, #tap-rate-05, #tap-rate-075, #tap-rate-1, #tap-lag, ' +
+                '#tap-gap, #tap-reset, #tap-tune, #tap-preview, #tap-submit, #tap-anon-submit, ' +
+                '.tap-line-row, .tap-bg-chip, .tt-btn, .tt-ghost';
   if (document.addEventListener) {
     document.addEventListener('click', function(e){
       var t = e.target && e.target.closest ? e.target.closest(HAP_SEL) : null;
@@ -16614,7 +16921,38 @@ function initUI(){
   if ($('fs-lyr-beat')) $('fs-lyr-beat').addEventListener('click', openTap);
   if ($('tap-close')) $('tap-close').addEventListener('click', tapCloseUI);
   if ($('tap-backdrop')) $('tap-backdrop').addEventListener('click', tapCloseUI);
-  if ($('tap-big')) $('tap-big').addEventListener('click', function(e){ try { e.preventDefault(); } catch (er) {} tapNow(); });
+  if ($('tap-big')) {
+    /* TAP 버튼 — 누르는 순간(pointerdown) 바로 반응한다 (12/03)
+       · 예전엔 click 만 들어서 iOS 가 300ms 가까이 기다렸다가 반응하는 느낌이 났다
+       · pointerdown 에서 preventDefault → 고스트 클릭·더블탭 확대 방지, click 은 키보드(Space/Enter)용으로만 */
+    (function(big){
+      var lastDown = 0;
+      var fire = function(e){
+        if (e && e.cancelable) { try { e.preventDefault(); } catch (er) {} }
+        try { if (typeof haptic === 'function') haptic(); } catch (eh) {}
+        tapNow();
+      };
+      if (window.PointerEvent) {
+        big.addEventListener('pointerdown', function(e){
+          if (e && e.pointerType === 'mouse' && e.button !== 0) return;
+          lastDown = Date.now();
+          fire(e);
+        });
+        big.addEventListener('click', function(e){
+          try { e.preventDefault(); } catch (er) {}
+          if (Date.now() - lastDown < 800) return;   /* 방금 pointerdown 으로 이미 찍었다 */
+          fire(e);
+        });
+      } else {
+        big.addEventListener('touchstart', function(e){ lastDown = Date.now(); fire(e); }, { passive: false });
+        big.addEventListener('click', function(e){
+          try { e.preventDefault(); } catch (er) {}
+          if (Date.now() - lastDown < 800) return;
+          fire(e);
+        });
+      }
+    })($('tap-big'));
+  }
   if ($('tap-undo')) $('tap-undo').addEventListener('click', tapUndo);
   if ($('tap-gap')) $('tap-gap').addEventListener('click', tapGapInsert);
   if ($('tap-reset')) $('tap-reset').addEventListener('click', tapResetAsk);
@@ -16624,6 +16962,12 @@ function initUI(){
   if ($('tap-confirm-backdrop')) $('tap-confirm-backdrop').addEventListener('click', tapResetAskClose);
   if ($('tap-preview')) $('tap-preview').addEventListener('click', tapPreview);
   if ($('tap-submit')) $('tap-submit').addEventListener('click', tapSubmit);
+  /* 시트를 스크롤하거나 창이 바뀌면 글자 자리가 달라진다 → 패드 좌표 캐시를 버린다 (12/03) */
+  if ($('tap-scroll')) $('tap-scroll').addEventListener('scroll', function(){ try { tapPadRectsClear(); } catch (e) {} }, { passive: true });
+  if (window.addEventListener) {
+    window.addEventListener('resize', function(){ try { tapPadRectsClear(); } catch (e) {} }, { passive: true });
+    window.addEventListener('orientationchange', function(){ try { tapPadRectsClear(); } catch (e) {} }, { passive: true });
+  }
 
   /* 박자 찍기 · 슬라이드 패드 (11/29)
      가사 위를 왼쪽→오른쪽으로 밀면 지나간 단어에 그 순간의 재생 시각이 찍힌다.
@@ -18290,7 +18634,17 @@ function ntPaint(force){
   if (!NT.on) return;
   var now = Date.now();
   if (!force && now - NT.paintAt < 200) return;
+  /* 가사 싱크 시트가 떠 있는 동안은 껍데기 계산을 건너뛴다 (12/03)
+     · 처음 한 번만(탭바 숨기기) 그리고 그 뒤 220ms 마다 도는 querySelectorAll·getBoundingClientRect 를 쉼
+     · 시트를 닫으면 tapCloseUI 가 NT.tapIdle 을 풀고 한 번 다시 그린다 */
+  if (TAP.open) {
+    if (NT.tapIdle) return;
+    NT.tapIdle = true;
+  } else if (NT.tapIdle) {
+    NT.tapIdle = false;
+  }
   NT.paintAt = now;
+  NT.paints = (NT.paints || 0) + 1;
 
   var act = document.querySelector ? document.querySelector('.screen.active') : null;
   var scr = act ? String(act.id || '').replace(/^screen-/, '') : 'home';

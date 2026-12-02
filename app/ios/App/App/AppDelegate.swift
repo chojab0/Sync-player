@@ -89,37 +89,58 @@ final class SyncWeb {
     }
 }
 
-/// 햅틱 — JS 가 window.webkit.messageHandlers.nativeHaptic.postMessage({type:'selection'|'impact'})
+/// 햅틱 — JS 가 window.webkit.messageHandlers.nativeHaptic.postMessage({type:'selection'|'impact'|'light'})
+///  · 12/03: 엔진을 메인 스레드에서만 만지고, 울릴 때마다 prepare() 로 대기시켜
+///    '슬라이드 다다다'가 중간에 씹히지 않게 한다. 메시지가 어떤 스레드로 와도 메인으로 넘긴다.
 final class SyncHaptics: NSObject, WKScriptMessageHandler {
     static let shared = SyncHaptics()
     private let impactGen = UIImpactFeedbackGenerator(style: .medium)
+    private let lightGen = UIImpactFeedbackGenerator(style: .light)
     private let selectionGen = UISelectionFeedbackGenerator()
 
     func prepare() {
-        impactGen.prepare()
-        selectionGen.prepare()
+        run {
+            self.impactGen.prepare()
+            self.lightGen.prepare()
+            self.selectionGen.prepare()
+        }
     }
 
     /// 코드에서 직접 한 번 울린다 (탭 선택 등)
     func tap() {
-        impactGen.impactOccurred()
-        impactGen.prepare()
+        run {
+            self.impactGen.impactOccurred()
+            self.impactGen.prepare()
+        }
     }
     func tick() {
-        selectionGen.selectionChanged()
-        selectionGen.prepare()
+        run {
+            self.selectionGen.selectionChanged()
+            self.selectionGen.prepare()
+        }
+    }
+
+    private func run(_ body: @escaping () -> Void) {
+        if Thread.isMainThread { body() } else { DispatchQueue.main.async(execute: body) }
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.name == "nativeHaptic" else { return }
         var kind = "impact"
         if let body = message.body as? [String: Any], let t = body["type"] as? String { kind = t }
-        if kind == "selection" {
-            selectionGen.selectionChanged()
-            selectionGen.prepare()
-        } else {
-            impactGen.impactOccurred()
-            impactGen.prepare()
+        else if let s = message.body as? String, !s.isEmpty { kind = s }
+        run {
+            switch kind {
+            case "selection", "tick", "soft":
+                self.selectionGen.selectionChanged()
+                self.selectionGen.prepare()
+            case "light":
+                self.lightGen.impactOccurred()
+                self.lightGen.prepare()
+            default:
+                self.impactGen.impactOccurred()
+                self.impactGen.prepare()
+            }
         }
     }
 }
@@ -544,13 +565,32 @@ final class SyncChrome: NSObject, UITabBarControllerDelegate, WKScriptMessageHan
         defer { layingOut = false }
         let b = bridge.view.bounds
         let safeBottom = bridge.view.safeAreaInsets.bottom
-        let strip = 96 + safeBottom
+        /* 탭바가 실제로 차지하는 높이를 잰다 — 예전엔 96 + safeBottom 으로 박아 둬서
+           미니 플레이어가 탭바 위 96pt 허공에 떠 있었다 (12/03 제보)
+           1) 잠정 높이로 탭 컨트롤러를 먼저 자리를 잡게 하고
+           2) 그 다음 실제 tabBar.frame.height 로 프레임을 꽉 맞춘다 */
+        var provisional = tabC.tabBar.sizeThatFits(CGSize(width: b.width, height: .greatestFiniteMagnitude)).height
+        if !(provisional > 24) { provisional = 49 }
+        if provisional < 49 + safeBottom { provisional += safeBottom }   // safe-area 가 빠져 있으면 더해 준다
+        if provisional > b.height { provisional = b.height }
+        tabC.view.frame = CGRect(x: 0, y: b.height - provisional, width: b.width, height: provisional)
+        tabC.view.layoutIfNeeded()
+        var strip = tabC.tabBar.frame.height
+        if !(strip > 24) { strip = provisional }
+        if abs(strip - provisional) > 0.5 {
+            tabC.view.frame = CGRect(x: 0, y: b.height - strip, width: b.width, height: strip)
+            tabC.view.layoutIfNeeded()
+        }
         stripHeight = strip
-        tabC.view.frame = CGRect(x: 0, y: b.height - strip, width: b.width, height: strip)
         SyncWeb.shared.eval("window.nativeTabBarInset && window.nativeTabBarInset(\(Int(strip)))")
         if let m = mini {
             let w = min(b.width - 24, 460)
-            m.frame = CGRect(x: (b.width - w) / 2, y: b.height - strip - 68, width: w, height: 58)
+            /* 탭바 바로 위에 9pt 만 띄워 붙인다 */
+            let gap: CGFloat = 9, h: CGFloat = 58
+            let barTop = b.height - strip + tabC.tabBar.frame.minY
+            var y = barTop - gap - h
+            if y < 0 { y = 0 }
+            m.frame = CGRect(x: (b.width - w) / 2, y: y, width: w, height: h)
         }
         SyncWeb.shared.eval("document.documentElement.style.setProperty('--nt-inset','\(Int(strip))px')")
     }
@@ -698,6 +738,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         SyncChrome.shared.window = window
         SyncChrome.shared.attach(window: window)
         SyncChrome.shared.startPolling()
+        SyncHaptics.shared.prepare()          // 앱으로 돌아올 때마다 Taptic 엔진을 다시 대기시킨다 (12/03)
         SyncAudio.shared.reactivate()
     }
 
