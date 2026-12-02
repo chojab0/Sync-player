@@ -1,0 +1,189 @@
+name: Build Sync apps
+
+# main 에 푸시할 때마다 안드로이드 APK 와 아이폰 IPA 를 만들어 올린다.
+#   · Android : 서명된 디버그 APK (그대로 설치 가능)
+#   · iOS     : 서명 없는 IPA (SideStore 가 본인 인증서로 서명해서 설치)
+# 결과는 Actions 아티팩트 + Releases 의 'app-latest' 두 곳에 올라간다.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-sync-apps-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install packages
+        run: npm ci --no-audit --no-fund
+
+      - name: Copy web app into www/
+        run: node scripts/copy-web.mjs
+
+      - name: Capacitor sync (android)
+        run: npx cap sync android
+
+      - name: Generate launcher icons & splash
+        run: npx capacitor-assets generate --android
+
+      - name: Patch adaptive icon XML
+        run: node scripts/patch-android-icon.mjs
+
+      - name: Build debug APK
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Collect APK
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/artifacts"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/artifacts/Sync-player.apk"
+          ls -lh "$GITHUB_WORKSPACE/artifacts"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sync-player-android-apk
+          path: artifacts/Sync-player.apk
+          if-no-files-found: error
+          retention-days: 90
+
+  ios:
+    name: iOS IPA (unsigned, SideStore)
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install packages
+        run: npm ci --no-audit --no-fund
+
+      - name: Copy web app into www/
+        run: node scripts/copy-web.mjs
+
+      - name: Capacitor sync (ios, runs pod install)
+        run: npx cap sync ios
+
+      - name: Generate app icon & splash
+        run: npx capacitor-assets generate --ios
+
+      - name: Make sure Info.plist keeps background audio
+        run: node scripts/patch-ios-plist.mjs
+
+      - name: Show iOS versions
+        run: |
+          xcodebuild -version
+          /usr/bin/pod --version || true
+
+      - name: Build unsigned .app
+        working-directory: app/ios/App
+        run: |
+          xcodebuild \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            ENABLE_USER_SCRIPT_SANDBOXING=NO \
+            build
+
+      - name: Package as .ipa (Payload/App.app)
+        run: |
+          APP_PATH="ios/App/build/Build/Products/Release-iphoneos/App.app"
+          test -d "$APP_PATH" || { echo "빌드 결과 App.app 이 없습니다"; ls -R ios/App/build/Build/Products || true; exit 1; }
+          rm -rf "$GITHUB_WORKSPACE/artifacts"
+          mkdir -p "$GITHUB_WORKSPACE/artifacts/Payload"
+          cp -R "$APP_PATH" "$GITHUB_WORKSPACE/artifacts/Payload/"
+          cd "$GITHUB_WORKSPACE/artifacts"
+          zip -qry Sync-player.ipa Payload
+          rm -rf Payload
+          ls -lh Sync-player.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sync-player-ios-ipa
+          path: artifacts/Sync-player.ipa
+          if-no-files-found: error
+          retention-days: 90
+
+  release:
+    name: Publish download links
+    needs: [android, ios]
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Attach both files to the 'app-latest' release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          APK="$(find artifacts -name 'Sync-player.apk' -print -quit)"
+          IPA="$(find artifacts -name 'Sync-player.ipa' -print -quit)"
+          echo "APK=$APK"; echo "IPA=$IPA"
+          test -n "$APK"; test -n "$IPA"
+
+          read -r -d '' NOTES <<'EOF' || true
+          SYNC — 최신 자동 빌드 (main 브랜치)
+
+          **휴대폰(안드로이드)**
+          `Sync-player.apk` 를 내려받아 열면 바로 설치됩니다. (서명된 디버그 빌드)
+          처음 한 번은 "출처를 알 수 없는 앱 설치" 허용이 필요할 수 있습니다.
+
+          **아이폰 (SideStore)**
+          1. `Sync-player.ipa` 를 내려받습니다.
+          2. SideStore 앱에서 + (또는 Files 앱에서 공유) → 이 ipa 선택
+          3. 본인 Apple ID 인증서로 서명되면 홈 화면에 "Sync" 앱이 생깁니다.
+          서명이 없는 빌드라 SideStore로 본인이 서명해야 설치됩니다.
+
+          웹 버전은 그대로 https://sync-player-olive.vercel.app/ 에서도 쓸 수 있습니다.
+          EOF
+
+          if gh release view app-latest >/dev/null 2>&1; then
+            gh release edit app-latest --title "SYNC 앱 최신 빌드" --notes "$NOTES" --latest
+          else
+            gh release create app-latest --title "SYNC 앱 최신 빌드" --notes "$NOTES" --target "$GITHUB_SHA" --latest
+          fi
+          gh release upload app-latest "$APK" "$IPA" --clobber
+          gh release view app-latest --json url,assets --jq '.url, (.assets[] | "  \(.name)  \(.size) bytes")'
