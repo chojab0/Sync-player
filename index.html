@@ -3049,26 +3049,51 @@ body:not(.ui-classic) .intro-skip:active{background:rgba(255,255,255,.11);color:
 body:not(.ui-classic) .intro-skip svg{width:12px;height:12px;opacity:.7}
 
 /* 장면은 #screen-intro.i2-run 이 붙은 뒤에 출발한다 (부트 화면이 걷힌 직후 · JS 가 붙인다)
-   · JS 가 어떤 이유로 못 붙여도 아래 시작하기·건너뛰기는 그대로 떠서 앱에 들어갈 수 있다 */
-body:not(.ui-classic) .intro2 .i2-amb,
-body:not(.ui-classic) .intro2 .i2-d,
-body:not(.ui-classic) .intro2 .i2-feats,
-body:not(.ui-classic) .intro2 .i2-f span,
-body:not(.ui-classic) .intro2 .i2-brand,
-body:not(.ui-classic) .intro2 .i2-rule{animation-play-state:paused}
-body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-amb,
-body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-d,
-body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-feats,
-body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-f span,
-body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-brand,
-body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-rule{animation-play-state:running}
+   · 애니메이션을 처음부터 걸어 두고 재우기(animation-play-state 의 paused)로 버티는 방식은
+     iOS WebKit(홈 화면 앱)에서 재우기가 무시되거나 시작 시각이 어긋나, 부트가 걷히기 전에
+     원 다섯 개가 다 지나가 버렸다 (12/02 제보 · 732b858)
+   · 그래서 animation 선언 자체를 .i2-run 안으로 옮긴다 — 붙기 전에는 애니메이션이 아예 없어
+     첫 프레임(아래 각 요소의 초기 opacity:0·width:0)에 그대로 머물고, 붙는 순간 0초부터 새로 시작한다
+   · JS 가 어떤 이유로 못 붙여도 아래 시작하기·건너뛰기는 그대로 떠서 앱에 들어갈 수 있다
+   · 이 블록이 인트로 타임라인의 유일한 곳이다 (각 요소 규칙에는 animation 을 두지 않는다) */
+body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-amb{
+  animation:i2Amb 3.9s cubic-bezier(.22,1,.36,1) both;
+}
+body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-d1{
+  animation:i2Center .66s cubic-bezier(.16,1.12,.3,1) .2s both,
+            i2Go .5s cubic-bezier(.4,0,.2,1) 1.72s forwards;
+}
+body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-d2,
+body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-d3{
+  animation:i2Emerge .76s cubic-bezier(.16,1.16,.3,1) .5s both,
+            i2Go .48s cubic-bezier(.4,0,.2,1) 1.6s forwards;
+}
+body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-d4,
+body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-d5{
+  animation:i2Emerge .78s cubic-bezier(.16,1.16,.3,1) .66s both,
+            i2Go .48s cubic-bezier(.4,0,.2,1) 1.6s forwards;
+}
+body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-feats{
+  animation:i2FeatsOut .3s cubic-bezier(.4,0,.6,1) 2.84s forwards;
+}
+body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-f1 span{animation:i2Rise .74s cubic-bezier(.16,1,.3,1) 1.72s both}
+body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-f1 span:last-child{animation-delay:1.78s}
+body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-f2 span{animation:i2Rise .74s cubic-bezier(.16,1,.3,1) 2.08s both}
+body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-f2 span:last-child{animation-delay:2.14s}
+body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-f3 span{animation:i2Rise .74s cubic-bezier(.16,1,.3,1) 2.44s both}
+body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-f3 span:last-child{animation-delay:2.5s}
+body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-brand{
+  animation:i2BrandIn .8s cubic-bezier(.22,1,.36,1) 3.0s both;
+}
+body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-rule{
+  animation:i2Rule .8s cubic-bezier(.22,1,.36,1) 3.24s both;
+}
 
 /* --- 1-1. 바탕 글로우 --- */
 .i2-amb{
   position:absolute;left:50%;top:31%;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;
   background:radial-gradient(circle,rgba(var(--mint-rgb),.20) 0%,rgba(var(--mint-rgb),.07) 38%,rgba(0,0,0,0) 68%);
   opacity:0;filter:blur(6px);
-  animation:i2Amb 3.9s cubic-bezier(.22,1,.36,1) both;
 }
 @keyframes i2Amb{
   0%{opacity:0;transform:scale(.72)}
@@ -3091,16 +3116,12 @@ body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-rule{animation-play-state
 /* 가운데 = 기준 기기 — 먼저 선명하게 앞에 서고, 뒤의 넷이 다 빠져나올 때까지 그 자리를 지킨다 */
 .i2-d1{--x:0px;z-index:5;
   box-shadow:0 0 66px rgba(255,255,255,.30),0 0 16px rgba(255,255,255,.12),0 20px 42px -12px rgba(0,0,0,.98);
-  animation:i2Center .66s cubic-bezier(.16,1.12,.3,1) .2s both,
-            i2Go .5s cubic-bezier(.4,0,.2,1) 1.72s forwards;
 }
 /* 뒤에 숨은 넷 — 가운데 원 아래 레이어 (바깥으로 갈수록 한 겹 더 뒤) */
 .i2-d2{--x:-64px;z-index:2}
 .i2-d3{--x:64px;z-index:2}
 .i2-d4{--x:-128px;z-index:1}
 .i2-d5{--x:128px;z-index:1}
-.i2-d2,.i2-d3{animation:i2Emerge .76s cubic-bezier(.16,1.16,.3,1) .5s both, i2Go .48s cubic-bezier(.4,0,.2,1) 1.6s forwards}
-.i2-d4,.i2-d5{animation:i2Emerge .78s cubic-bezier(.16,1.16,.3,1) .66s both, i2Go .48s cubic-bezier(.4,0,.2,1) 1.6s forwards}
 @keyframes i2Center{
   0%{opacity:0;transform:translate(-50%,-50%) scale(.32)}
   26%{opacity:1}
@@ -3125,7 +3146,6 @@ body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-rule{animation-play-state
 .i2-feats{
   position:absolute;left:0;right:0;top:36.5%;padding:0 26px;
   display:flex;flex-direction:column;gap:22px;
-  animation:i2FeatsOut .3s cubic-bezier(.4,0,.6,1) 2.84s forwards;
 }
 .i2-f{
   display:flex;flex-direction:column;gap:0;margin:0;overflow:hidden;
@@ -3134,12 +3154,6 @@ body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-rule{animation-play-state
 .i2-f span{display:block;transform:translateY(112%);opacity:0}
 .i2-f span:first-child{color:#f4f5f7}
 .i2-f span:last-child{color:rgba(238,241,245,.44)}
-.i2-f1 span{animation:i2Rise .74s cubic-bezier(.16,1,.3,1) 1.72s both}
-.i2-f1 span:last-child{animation-delay:1.78s}
-.i2-f2 span{animation:i2Rise .74s cubic-bezier(.16,1,.3,1) 2.08s both}
-.i2-f2 span:last-child{animation-delay:2.14s}
-.i2-f3 span{animation:i2Rise .74s cubic-bezier(.16,1,.3,1) 2.44s both}
-.i2-f3 span:last-child{animation-delay:2.5s}
 .i2-f3 span:first-child{color:rgba(var(--mint-rgb),.9)}
 @keyframes i2Rise{from{transform:translateY(112%);opacity:0}to{transform:translateY(0);opacity:1}}
 @keyframes i2FeatsOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-14px)}}
@@ -3148,7 +3162,7 @@ body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-rule{animation-play-state
 .i2-brand{
   position:absolute;left:0;right:0;top:calc(39% - 6px);padding:0 26px;
   display:flex;flex-direction:column;align-items:flex-start;gap:10px;
-  opacity:0;animation:i2BrandIn .8s cubic-bezier(.22,1,.36,1) 3.0s both;
+  opacity:0;
 }
 .i2-mark{
   font-size:56px;font-weight:800;line-height:1;letter-spacing:-.05em;
@@ -3159,7 +3173,6 @@ body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-rule{animation-play-state
 .i2-rule{
   display:block;width:0;height:1px;margin-top:2px;
   background:linear-gradient(90deg,rgba(var(--mint-rgb),.85),rgba(var(--mint-rgb),0));
-  animation:i2Rule .8s cubic-bezier(.22,1,.36,1) 3.24s both;
 }
 @keyframes i2BrandIn{0%{opacity:0;transform:translateY(12px) scale(.985)}100%{opacity:1;transform:none}}
 @keyframes i2Rule{from{width:0;opacity:.9}to{width:132px;opacity:1}}
@@ -16546,24 +16559,38 @@ document.addEventListener('DOMContentLoaded', function(){
 /* =========================================================
    인트로 출발 — 부트 화면이 완전히 걷힌 다음에 원 다섯 개를 0초부터
    ---------------------------------------------------------
-   · CSS 는 #screen-intro.i2-run 이 붙기 전까지 .intro2 애니메이션을 paused 로 잡고 있다
-   · iOS 홈화면 앱은 부트가 화면을 오래 덮어서, 일찍 붙이면 원이 다 지나가 버린다 → 부트가 사라진 뒤에 붙인다
-   · 홈화면 앱이 아직 앞으로 나오지 않았으면(문서가 숨김) 보이는 순간 출발시킨다
+   · CSS 는 #screen-intro 에 .i2-run 이 붙기 전까지 .intro2 애니메이션 선언 자체가 없다
+     (붙는 순간 0초부터 새로 시작 — animation-play-state 로 재우던 방식을 걷어냈다 · 12/02)
+   · iOS 홈 화면 앱(standalone)은 부트가 걷힌 뒤에도 열기·부트 전환이 눈앞에서 한 번 더 끝나느라
+     바로 붙이면 첫 장면이 잘리거나 묻힌다 → 280ms 더 기다린 뒤 붙인다 (일반 브라우저는 80ms)
+   · 홈 화면 앱이 아직 앞으로 나오지 않았으면(문서가 숨김) 보이는 순간부터 세기 시작한다
    ========================================================= */
 function ui3IntroStart(){
   var i2 = $('screen-intro');
   if (!i2 || !i2.classList || i2.classList.contains('i2-run')) return;
+  /* 출발 여유 — 홈 화면 앱은 조금 더 (280ms), 브라우저는 80ms */
+  var delay = 80;
+  try {
+    var standalone = false;
+    try { standalone = !!(window.navigator && window.navigator.standalone); } catch (eS) {}
+    if (!standalone && window.matchMedia) {
+      try { standalone = window.matchMedia('(display-mode: standalone)').matches; } catch (eM) {}
+    }
+    if (standalone) delay = 280;
+  } catch (eD) {}
   function go(){
+    if (!i2 || (i2.classList && i2.classList.contains('i2-run'))) return;
     if (document.hidden) {
       document.addEventListener('visibilitychange', function once(){
-        if (!document.hidden) { document.removeEventListener('visibilitychange', once); go(); }
+        if (!document.hidden) { document.removeEventListener('visibilitychange', once); start(); }
       });
       return;
     }
     if (window.requestAnimationFrame) window.requestAnimationFrame(function(){ try { i2.classList.add('i2-run'); } catch (e) {} });
     else { try { i2.classList.add('i2-run'); } catch (e2) {} }
   }
-  go();
+  function start(){ setTimeout(go, delay); }
+  start();
 }
 
 /* =========================================================
