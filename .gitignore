@@ -1,0 +1,19 @@
+# 앱 껍데기(Capacitor) 빌드 산출물 — 웹 원본은 저장소 루트에 있다
+app/node_modules/
+app/www/
+
+# 네이티브 빌드 캐시
+app/android/.gradle/
+app/android/build/
+app/android/app/build/
+app/android/local.properties
+app/android/app/src/main/assets/public/
+app/android/app/src/main/assets/capacitor.config.json
+app/ios/App/build/
+app/ios/App/Pods/
+app/ios/App/App/public/
+app/ios/App/App/capacitor.config.json
+app/ios/App/App.xcworkspace/xcuserdata/
+app/ios/App/App.xcodeproj/xcuserdata/
+app/ios/App/App.xcworkspace/xcshareddata/swiftpm/configuration/
+app/.node-osinfo.cjs

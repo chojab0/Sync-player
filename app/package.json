@@ -1,0 +1,25 @@
+{
+  "name": "sync-player-app",
+  "version": "2.5.0",
+  "private": true,
+  "description": "SYNC — 같은 노래를 여러 기기에서 동시에 트는 앱의 Android/iOS 껍데기 (Capacitor)",
+  "scripts": {
+    "web:copy": "node scripts/copy-web.mjs",
+    "android:sync": "npm run web:copy && cap sync android",
+    "ios:sync": "npm run web:copy && cap sync ios",
+    "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug",
+    "icons": "capacitor-assets generate --android --ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/haptics": "^6.0.0",
+    "@capacitor/ios": "^6.2.0",
+    "@capacitor/splash-screen": "^6.0.0",
+    "@capacitor/status-bar": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^6.2.0"
+  }
+}

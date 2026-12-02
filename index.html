@@ -9731,6 +9731,24 @@ function hapticInit(){
     HAP.lab = lab;
   } catch (e) {}
 }
+/* 네이티브 앱(Capacitor) 안에서는 WebView 진동 대신 OS 햅틱 엔진을 부른다.
+   · 앱은 @capacitor/haptics 를 싣고 빌드되므로 Capacitor.Plugins.Haptics 가 있다.
+   · 웹·PWA 에서는 플러그인이 없어 false 를 돌려주고 아래 기존 경로로 이어진다. */
+function hapticNative(soft){
+  try {
+    var C = window.Capacitor;
+    if (!C || !C.isNativePlatform || !C.isNativePlatform()) return false;
+    var H = C.Plugins && C.Plugins.Haptics;
+    if (!H) return false;
+    var p = null;
+    if (soft && typeof H.selectionChanged === 'function') p = H.selectionChanged();
+    else if (!soft && typeof H.impact === 'function') p = H.impact({ style: 'MEDIUM' });
+    else if (typeof H.vibrate === 'function') p = H.vibrate({ duration: soft ? 8 : 12 });
+    else return false;
+    if (p && typeof p.catch === 'function') p.catch(function(){});
+    return true;
+  } catch (e) { return false; }
+}
 function haptic(soft){
   if (!SETP.haptic) return;
   if (!HAP.lab) hapticInit();               /* 부트 직후에도 한 번 더 확인 */
@@ -9738,6 +9756,7 @@ function haptic(soft){
   var gap = soft ? 38 : 80;                 /* 슬라이더 틱은 '다다다' 손맛 · 버튼은 두 번 울리지 않게 */
   if (now - HAP.last < gap) return;
   HAP.last = now;
+  if (hapticNative(soft)) return;           /* 앱(안드로이드·아이폰) — 네이티브 햅틱 */
   try { if (navigator && typeof navigator.vibrate === 'function') { navigator.vibrate(soft ? 8 : 12); return; } } catch (e) {}
   /* iOS 18+ · 홈 화면 앱 — switch 를 누른 것처럼 만들어 Taptic Engine 을 울린다 */
   try { if (HAP.lab) HAP.lab.click(); } catch (e2) {}
@@ -16598,6 +16617,7 @@ function ui3IntroStart(){
    ---------------------------------------------------------
    · range 값이 약 1.2%(1000분의 12) 바뀌거나 38ms 지날 때마다 짧은 틱
    · 아이폰은 haptic(true) → switch 틱, 안드로이드는 navigator.vibrate(8)
+   · 설치 앱(안드로이드·아이폰)은 hapticNative() → Capacitor Haptics
    ========================================================= */
 function hapSlideBind(){
   var bars = [$('seek'), $('fs-seek')];
@@ -17083,6 +17103,8 @@ function pwaHead(){
 function pwaRegister(){
   try {
     if (!('serviceWorker' in navigator)) return;
+    /* 앱(Capacitor) 안에서는 SW 캐시가 오히려 옛 화면을 붙잡는다 — 끄고 산다 */
+    if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return;
     if (!/^https?:$/.test(window.location.protocol)) return;
     navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).then(function(reg){
       try { reg.update(); } catch (e) {}
