@@ -10,6 +10,25 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="SYNC">
 <title>SYNC — 최대 5대 동시 재생</title>
+<script>
+/* 앱(웹뷰) 눈속임 — 화면 밖으로 나가도 문서가 '보이는 중'으로 보이게 한다 (12/03)
+   · iOS WKWebView 는 앱이 백그라운드로 가면 visibilityState 를 hidden 으로 바꾸고,
+     유튜브 IFrame 은 그 순간 스스로 재생을 멈춘다 (백그라운드 재생 제보)
+   · 웹에서는 아무것도 바꾸지 않는다 (앱 껍데기가 문서 시작에 __nativeTabBar 를 넣는다)
+   · 진짜 백그라운드 복구는 네이티브 브리지(nativeResumeAudio)와 pagehide 가 맡는다 */
+(function(){
+  try{
+    if (!window.__nativeTabBar) return;
+    var ro = function(obj, key, val){
+      try { Object.defineProperty(obj, key, { configurable: true, get: function(){ return val; } }); } catch (e) {}
+    };
+    ro(document, 'hidden', false);
+    ro(document, 'visibilityState', 'visible');
+    ro(document, 'webkitHidden', false);
+    ro(document, 'webkitVisibilityState', 'visible');
+  }catch(e){}
+})();
+</script>
 <!-- 가변 폰트 · Pretendard Variable (오프라인이면 시스템 폰트로 자연스럽게 폴백) -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -651,10 +670,14 @@ html.tv-lite .yt-shield{background:transparent}
 .fs-vol input{flex:1}
 .fs-lyr-state{margin:0;font-size:10.5px;color:var(--dim2);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:0}
 .fs-lyr-state:empty{display:none}
-.fs-lyr{flex:1;min-height:0;border-radius:16px;overflow:hidden;position:relative;
-  /* 위아래 페더를 짧게 — 활성 줄이 가장자리에서 흐려지거나 잘려 보이지 않게 (11/30) */
-  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 11%,#000 89%,transparent 100%);
-  mask-image:linear-gradient(180deg,transparent 0,#000 11%,#000 89%,transparent 100%)}
+.fs-lyr{flex:1;min-height:0;border-radius:16px;overflow:hidden;position:relative}
+/* 위아래 페이드 — 12/03: mask-image 는 스크롤·isolation 과 겹치면 iOS 에서 가사 타일을 통째로 날렸다.
+   같은 느낌을 pointer-events:none 인 그라데이션 두 장으로 낸다. */
+.fs-lyr::before,.fs-lyr::after{
+  content:'';position:absolute;left:0;right:0;height:9%;min-height:18px;z-index:3;pointer-events:none;
+}
+.fs-lyr::before{top:0;background:linear-gradient(180deg,#000 0%,rgba(0,0,0,0) 100%)}
+.fs-lyr::after{bottom:0;background:linear-gradient(0deg,#000 0%,rgba(0,0,0,0) 100%)}
 .fs-lyr .lyr-lines{padding:38% 4px 38%;padding-right:calc(4px + 6%);height:100%;max-height:none}
 .fs-lyr .lyr-line{--lyr-sz:calc(var(--lyr-sz-fs,17px) * var(--lyr-scale-fs,1));font-size:var(--lyr-sz);line-height:1.5;padding:6px 0}
 .fs-lyr .lyr-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;padding:0 18px}
@@ -889,10 +912,22 @@ input[type=range]:disabled::-webkit-slider-thumb{background:#8e8e93;box-shadow:n
   position:relative;margin-top:11px;height:154px;border-radius:16px;overflow:hidden;
   background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));
   border:1px solid rgba(255,255,255,.07);
-  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 86%,transparent 100%);
-  mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 86%,transparent 100%);
 }
-.lyr-body.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 18px;-webkit-mask-image:none;mask-image:none}
+/* 12/03 — 가사 박스가 통째로 깜빡이며 사라지던 문제
+   `.lyr-body` 의 mask-image + `.lyr-lines` 의 isolation + overflow 스크롤 + 줄 transform 이
+   iOS WKWebView 에서 합성 타일을 깨뜨렸다. 마스크를 걷어내고 같은 페이드를
+   pointer-events:none 인 그라데이션 두 장으로 대신한다 (스크롤은 그대로). */
+.lyr-body::before,.lyr-body::after{
+  content:'';position:absolute;left:0;right:0;height:26px;z-index:3;pointer-events:none;
+}
+.lyr-body::before{top:0;background:linear-gradient(180deg,rgba(13,14,16,.97) 0%,rgba(13,14,16,0) 100%)}
+.lyr-body::after{bottom:0;background:linear-gradient(0deg,rgba(13,14,16,.97) 0%,rgba(13,14,16,0) 100%)}
+html[data-theme="light"] .lyr-body::before{background:linear-gradient(180deg,rgba(250,250,254,.97) 0%,rgba(250,250,254,0) 100%)}
+html[data-theme="light"] .lyr-body::after{background:linear-gradient(0deg,rgba(250,250,254,.97) 0%,rgba(250,250,254,0) 100%)}
+html[data-theme="aero"] .lyr-body::before{background:linear-gradient(180deg,rgba(238,250,255,.97) 0%,rgba(238,250,255,0) 100%)}
+html[data-theme="aero"] .lyr-body::after{background:linear-gradient(0deg,rgba(238,250,255,.97) 0%,rgba(238,250,255,0) 100%)}
+.lyr-body.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 18px}
+.lyr-body.empty::before,.lyr-body.empty::after{display:none}
 .lyr-lines{
   /* position:relative — .lyr-line 의 offsetTop 기준을 이 목록 안으로 고정한다 (11/29)
      (없으면 상위 부모 기준이 되어 스크롤 위치가 0 근처로 튄다) */
@@ -909,6 +944,8 @@ input[type=range]:disabled::-webkit-slider-thumb{background:#8e8e93;box-shadow:n
   overflow-x:hidden;overflow-x:clip;overflow-y:auto;
   touch-action:pan-y;overscroll-behavior-x:contain;overscroll-behavior-y:contain;
   scrollbar-width:none;-webkit-overflow-scrolling:touch;
+  /* 12/03 — 스크롤·isolation 합성에서 줄 레이어가 다시 그려지지 않도록 자기 레이어로 고정한다 */
+  -webkit-transform:translateZ(0);transform:translateZ(0);
   /* 활성 줄이 6% 커진 만큼 오른쪽에 자리를 비워 둔다 — 확대된 줄 끝이 잘리지 않게 (11/30) */
   padding-right:calc(18px + 6%);
   /* scroll-behavior:smooth 는 CSS 에서 끈다 — JS 가 한 번만 scrollTo(smooth) 하고 쿨다운을 건다 */
@@ -4581,6 +4618,130 @@ html.is-native .fs-lyr .lyr-lines{padding-top:26%;padding-bottom:30%}
   html.is-native .fs-info strong{font-size:16px}
   html.is-native .fs-lyr .lyr-lines{padding-top:18%;padding-bottom:22%}
 }
+
+/* =========================================================
+   12/03 — 앱 모드 마무리
+   (전체화면 밝기 · 방 헤더 겹침 · 가로 영상 · 리퀴드 글래스 · 가사 가독성)
+   ========================================================= */
+
+/* 1) 전체화면이 어둡게 묻히던 문제
+   iOS WKWebView 에서 큰 filter: blur() 레이어(.fs-bg)가 콘텐츠 위로 합성돼
+   화면 전체가 20% 밝기로 덮였다 (12/03 제보 녹화) → 앱에서는 블러 레이어를 걷고
+   옅은 표지 워시 + 어두운 그라데이션만 쓴다. 무대(.fs-inner)는 확실히 위로 올린다. */
+html.is-native .fs{
+  opacity:1;isolation:isolate;
+  background:radial-gradient(120% 80% at 50% 0%, #17181c 0%, #08090b 55%, #000 100%);
+}
+html.is-native .fs-bg{
+  -webkit-filter:none!important;filter:none!important;
+  transform:none!important;opacity:.26;
+  background-size:cover;background-position:50% 40%;
+}
+html.is-native .fs-bg::after{
+  background:linear-gradient(180deg,rgba(0,0,0,.52) 0%,rgba(0,0,0,.84) 52%,#000 100%);
+}
+html.is-native .fs-inner{position:relative;z-index:3}
+/* 1-b) iOS 에서 영상이 #fs 뒤로 가려질 때 방 화면을 위로 올리는 2차 방법(yt-fs-pin-raise)이 쓰인다.
+   이때 방 화면(z 91)의 배경 레이어 — :before 의 흐린 표지와 :after 의 어두운 그라데이션 — 이
+   화면 전체를 덮어 전체화면이 20% 밝기로 깔렸다 (12/03 녹화의 진짜 원인).
+   올려 있는 동안에는 두 배경 레이어를 끈다. */
+body.yt-fs-pinning.yt-fs-pin-raise #screen-room::before,
+body.yt-fs-pinning.yt-fs-pin-raise #screen-room::after{display:none!important}
+
+/* 2) 방 화면 — 노치·상단바에 내용이 겹치지 않게
+   .topbar 는 스크롤해도 위에 붙는 sticky 인데 배경이 비쳐서, 올라온 제목이
+   `<`·공유·설정·온라인 버튼과 겹쳐 보였다 → 안전영역까지 불투명하게 채운다. */
+html.is-native #screen-room{padding-top:0}
+html.is-native #screen-room .topbar{
+  height:auto;min-height:44px;margin:0 -18px;
+  padding:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 4px) 18px 9px;
+  background:linear-gradient(180deg,#050506 0%,#050506 84%,rgba(5,6,7,.62) 95%,rgba(5,6,7,0) 100%);
+  -webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);
+}
+html.is-native[data-theme="light"] #screen-room .topbar{
+  background:linear-gradient(180deg,#f8f8fb 0%,#f8f8fb 84%,rgba(248,248,251,.72) 95%,rgba(248,248,251,0) 100%);
+}
+html.is-native[data-theme="aero"] #screen-room .topbar{
+  background:linear-gradient(180deg,#8fdcf4 0%,#8fdcf4 84%,rgba(143,220,244,.72) 95%,rgba(143,220,244,0) 100%);
+}
+/* 유튜브 카드를 펼치면 히어로 앨범아트와 영상이 같은 화면에 두 번 보인다 → 히어로는 접는다 */
+html.is-native #screen-room.yt-open .rm-hero{display:none}
+
+/* 3) 가사 가독성 — 지나간 줄·다음 줄의 그림자와 확대를 걷어 선명하게 */
+html.is-native .lyr-line{color:rgba(255,255,255,.42)}
+html.is-native .lyr-line.near{color:rgba(255,255,255,.64)}
+html.is-native .lyr-line.past{color:rgba(255,255,255,.36)}
+html.is-native .lyr-line.cur{transform:none;text-shadow:none}
+html.is-native .lyr-play .lyr-line.cur .lyr-w::after{text-shadow:none}
+html.is-native .lyr-line.cur .lyr-w.on,
+html.is-native .lyr-line.cur .lyr-wg.on{transform:none}
+
+/* 4) 리퀴드 글래스 — iOS 26 UIGlassEffect(탭바·미니 플레이어)와 같은 중립 유리
+   · 색을 입히지 않고 흰색 알파만 쓴다
+   · 목록 줄(.tap-btn·plib 행)에는 블러를 넣지 않는다 (시트 렉 방지) */
+html.is-native .mode-btn,
+html.is-native .ghost-btn,
+html.is-native .icon-btn,
+html.is-native .seg-btn,
+html.is-native .sheet-btn,
+html.is-native .plib-go,
+html.is-native .nlib-go,
+html.is-native .tap-big,
+html.is-native .hq-btn,
+html.is-native .upd-link{
+  background:rgba(255,255,255,.11);
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.30), 0 12px 28px -22px rgba(0,0,0,.9);
+  -webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);
+  transition:transform .16s cubic-bezier(.3,1.2,.4,1), background .16s ease, border-color .16s ease;
+}
+/* 홈 카드 — 예전에 둥근 모서리 밖으로 블러가 번지던 문제를 막는 속성은 그대로 유지 */
+html.is-native .mode-btn{
+  background:rgba(255,255,255,.12);
+  -webkit-backdrop-filter:blur(24px) saturate(190%)!important;
+  backdrop-filter:blur(24px) saturate(190%)!important;
+  overflow:hidden;isolation:isolate;transform:translateZ(0);
+}
+html.is-native .mode-btn.guest{background:rgba(255,255,255,.09)}
+html.is-native .mode-btn:active,
+html.is-native .ghost-btn:active,
+html.is-native .icon-btn:active,
+html.is-native .seg-btn:active,
+html.is-native .sheet-btn:active,
+html.is-native .tap-big:active,
+html.is-native .hq-btn:active,
+html.is-native .upd-link:active{transform:scale(.96)}
+html.is-native[data-theme="light"] .mode-btn,
+html.is-native[data-theme="light"] .ghost-btn,
+html.is-native[data-theme="light"] .icon-btn,
+html.is-native[data-theme="light"] .seg-btn,
+html.is-native[data-theme="light"] .hq-btn,
+html.is-native[data-theme="light"] .upd-link{
+  background:rgba(255,255,255,.62);border-color:rgba(255,255,255,.78);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85), 0 12px 28px -22px rgba(0,0,0,.35);
+}
+html.is-native[data-theme="light"] .mode-btn.guest{background:rgba(255,255,255,.54)}
+html.is-native[data-theme="aero"] .mode-btn,
+html.is-native[data-theme="aero"] .ghost-btn,
+html.is-native[data-theme="aero"] .icon-btn,
+html.is-native[data-theme="aero"] .seg-btn,
+html.is-native[data-theme="aero"] .hq-btn,
+html.is-native[data-theme="aero"] .upd-link{
+  background:rgba(255,255,255,.62);border-color:rgba(255,255,255,.8);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 12px 28px -22px rgba(3,66,90,.35);
+}
+html.is-native[data-theme="aero"] .mode-btn.guest{background:rgba(255,255,255,.54)}
+/* 홈 카드 글자·아이콘 — 카드가 민트 그라데이션에서 중립 유리로 바뀌었으니
+   어두운 글자(#04231a)를 테마 글자색으로 되돌린다 (12/03) */
+html.is-native .mode-btn .mode-text strong{color:var(--nt-ink)}
+html.is-native .mode-btn .mode-text small{color:var(--nt-ink2)}
+html.is-native .mode-btn .ico{
+  background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16);color:var(--nt-ink);
+}
+html.is-native .mode-btn:active{background:rgba(255,255,255,.17)}
+html.is-native .mode-btn.guest:active{background:rgba(255,255,255,.15)}
+html.is-native[data-theme="light"] .mode-btn .mode-text strong,
+html.is-native[data-theme="aero"] .mode-btn .mode-text strong{color:var(--nt-ink)}
 </style>
 
 </head>
@@ -8073,7 +8234,10 @@ function YtBridgePlayer(target, cfg){
 YtBridgePlayer.prototype._url = function(){
   var base = this.urls[this.urlIndex] || this.urls[0] || '';
   var join = base.indexOf('?') === -1 ? '?' : '&';
-  return base + join + 'ch=' + encodeURIComponent(this.ch) + (this.videoId ? '&v=' + encodeURIComponent(this.videoId) : '');
+  /* app=1 — 앱 웹뷰 안에서 열렸을 때만 yt-embed 도 문서 숨김을 무시하게 한다 (12/03) */
+  var appFlag = '';
+  try { if (window.__nativeTabBar) appFlag = '&app=1'; } catch (e0) {}
+  return base + join + 'ch=' + encodeURIComponent(this.ch) + (this.videoId ? '&v=' + encodeURIComponent(this.videoId) : '') + appFlag;
 };
 YtBridgePlayer.prototype._build = function(){
   var el = this.el;
@@ -9661,6 +9825,11 @@ function fsOpen(){
   el.classList.remove('hidden');
   el.classList.add('show');
   el.setAttribute('aria-hidden', 'false');
+  /* 어떤 이유로든 전체화면이 어둡게 깔리지 않게 — 남아 있는 어두운 흔적을 걷어낸다 (12/03 제보) */
+  try {
+    el.style.opacity = '1'; el.style.filter = 'none';
+    var bootEl2 = $('boot'); if (bootEl2 && bootEl2.classList) bootEl2.classList.add('hidden');
+  } catch (eD) {}
   try { if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
     var p = document.documentElement.requestFullscreen();
     if (p && p.catch) p.catch(function(){});
@@ -11184,9 +11353,14 @@ function lyrLineWords(line, nextT){
    · 글자 칸마다 마지막으로 쓴 값을 기억해 두고, 아직 안 찬 칸(p<=0)·이미 다 찬 칸(p>=1)처럼
      값이 그대로인 칸은 DOM 스타일을 건드리지 않는다 — PC 브라우저에서 60fps 스타일 재계산이
      한 줄 전체를 다시 칠하며 뚝뚝 끊기던 원인이었다 (11/29) */
-var LYR_WORD = { el: null, nodes: null, cLine: null, cNext: null, plan: null };
+var LYR_WORD = { el: null, nodes: null, cLine: null, cNext: null, plan: null, at: 0 };
 function lyrWordTick(li, line, nextT, pos){
   if (!li || !li.querySelectorAll) return;
+  /* 12/03 — 글자 채우기 스타일을 매 프레임(60fps) 다시 쓰면 iOS 합성 타일이 흔들려
+     가사가 통째로 깜빡였다 → 같은 줄에서는 25fps 로만 쓴다 (눈에 차이 없음) */
+  var nowW = Date.now();
+  if (LYR_WORD.el === li && LYR_WORD.at && (nowW - LYR_WORD.at) < 40) return;
+  LYR_WORD.at = nowW;
   /* 줄마다 계획을 붙여 둔다 — 메인과 백보컬이 같은 프레임에 함께 차올라도
      캐시가 한 칸뿐이면 매 프레임 두 번씩 다시 계산하게 된다 (11/29) */
   var c = li.__lyrW;
@@ -15159,7 +15333,12 @@ function eqTick(){
   var sig = (S.playing ? '1' : '0') + '|' + (a ? a.clientWidth : 0) + '|' + (b ? b.clientWidth : 0) +
             '|' + (ia ? ia.value : '') + '|' + (ib ? ib.value : '') + '|' + (FS.open ? '1' : '0') +
             '|' + (ia && ia.disabled ? 'd' : '') + '|' + ((document.body && document.body.className) || '');
-  if (sig !== EQ.sig) { EQ.sig = sig; eqKick(); }
+  /* 캔버스가 한 번 비워진 채로 남지 않게 — 0.8초에 한 번은 무조건 다시 그린다
+     (12/03 제보: 재생 중 파형이 갑자기 사라짐 · iOS 가 합성 레이어를 다시 만들며 캔버스 픽셀을 버릴 때가 있다) */
+  var nowMs = Date.now();
+  if (sig !== EQ.sig || (nowMs - (EQ.kickAt || 0)) > 800) {
+    EQ.sig = sig; EQ.kickAt = nowMs; eqKick();
+  }
 }
 /* 끌 때 바로 따라오게 · 창 크기가 바뀌면 다시 재서 그린다 */
 try {
@@ -18656,9 +18835,13 @@ function ntPaint(force){
     ntCapPaint();
   }
 
-  /* 껍데기 보임/숨김 — 인트로는 완전 몰입, 참여 화면은 아일랜드만, 전체화면은 둘 다 숨김 */
-  var hideBottom = (scr === 'intro' || scr === 'join' || !!FS.open || ntOverlayOpen());
-  var hideIsland = (scr === 'intro' || !!FS.open);
+  /* 껍데기 보임/숨김 — 인트로는 완전 몰입, 참여 화면은 아일랜드만, 전체화면은 둘 다 숨김
+     + 12/03: 가로로 눕혀 영상을 크게 볼 때는 탭바가 영상을 가리지 않게 숨긴다(세로로 돌리면 자동 복귀)
+     + 12/03: 방 화면에서는 알약이 유튜브 영상·제목과 겹쳐서 아예 띄우지 않는다 */
+  var land = (window.innerWidth - window.innerHeight) > 0;
+  var wideVideo = land && (scr === 'room');
+  var hideBottom = (scr === 'intro' || scr === 'join' || !!FS.open || ntOverlayOpen() || wideVideo);
+  var hideIsland = (scr === 'intro' || !!FS.open || scr === 'room');
   var root = document.documentElement;
   if (NT.hideBottom !== hideBottom) {
     NT.hideBottom = hideBottom;
@@ -18816,6 +18999,11 @@ function ntRoomHero(){
     if (url) root.style.setProperty('--room-art', 'url("' + url + '")');
     else root.style.removeProperty('--room-art');
   } catch (e) {}
+  /* 유튜브 카드를 펼치면 히어로 앨범아트와 영상이 같은 화면에 두 번 보인다 → 히어로는 접는다 (12/03) */
+  try {
+    var yc = $('yt-card'), rm = $('screen-room');
+    if (rm && rm.classList) rm.classList.toggle('yt-open', !!(yc && isYouTube() && !yc.classList.contains('is-collapsed')));
+  } catch (eY) {}
   var code = ntCode(), n = ntPeers();
   if ($('rm-title')) $('rm-title').textContent = mediaHas() ? ntTrackName() : '음원을 선택해 주세요';
   if ($('rm-sub')) $('rm-sub').textContent = mediaHas()
@@ -18858,7 +19046,9 @@ function ntNativePush(){
     NTX.now = nowSig;
     ntxSend({ type: 'now', title: title || 'SYNC', artist: sub || 'SYNC', playing: !!S.playing, pos: Math.round(pos), dur: Math.round(dur), art: coverUrl() });
   }
-  var chrome = (!!NT.screen && NT.screen !== 'intro' && !FS.open && !overlay);
+  /* 가로 방 화면에서는 네이티브 탭바도 숨긴다 — 영상 아래를 가리지 않게 (12/03) */
+  var chrome = (!!NT.screen && NT.screen !== 'intro' && !FS.open && !overlay &&
+                !((window.innerWidth - window.innerHeight) > 0 && NT.screen === 'room'));
   if (NTX.chrome !== chrome) { NTX.chrome = chrome; ntxSend({ type: 'chrome', visible: chrome }); }
   var tab = (NT.screen === 'room') ? 'room' : NT.tab;
   if (NTX.tab !== tab) { NTX.tab = tab; ntxSend({ type: 'tab', tab: tab }); }
@@ -18939,6 +19129,17 @@ function bgWatch(){
       BG.userPaused = false;
       try { if (S.playing) syncCheck(true); } catch (e3) {}
     }
+  });
+  /* 12/03 — 앱 모드에서는 visibilityState 를 '보이는 중'으로 덮어써서(유튜브가 스스로 멈추지 않게)
+     visibilitychange 로는 숨김을 알 수 없다. pagehide/pageshow 로 같은 복구를 건다. */
+  window.addEventListener('pagehide', function(){
+    BG.wasPlaying = !!S.playing;
+    try { ntNativePush(); } catch (eP2) {}
+  });
+  window.addEventListener('pageshow', function(){
+    BG.userPaused = false;
+    try { if (S.playing && window.nativeResumeAudio) window.nativeResumeAudio(); } catch (eS2) {}
+    try { if (S.playing) syncCheck(true); } catch (eS3) {}
   });
   /* 잠금화면·제어센터에서 일시정지하면 복구 루프가 되살리지 않게 */
   try {

@@ -34,6 +34,20 @@
   var Q = new URLSearchParams(location.search || '');
   var CH = Q.get('ch') || '';
   var VIDEO = Q.get('v') || '';
+
+  /* 앱(웹뷰) 안에서 열렸을 때는 문서 숨김을 무시한다 — 유튜브가 스스로 멈추지 않게 (12/03)
+     · 부모(index.html)가 app=1 을 붙여 보낸다. 웹 브라우저의 iframe 은 그대로 둔다 */
+  try {
+    if (Q.get('app') === '1') {
+      var ro = function(obj, key, val){
+        try { Object.defineProperty(obj, key, { configurable: true, get: function(){ return val; } }); } catch (e) {}
+      };
+      ro(document, 'hidden', false);
+      ro(document, 'visibilityState', 'visible');
+      ro(document, 'webkitHidden', false);
+      ro(document, 'webkitVisibilityState', 'visible');
+    }
+  } catch (eVis) {}
   var parentWin = window.parent;
   var isTop = (parentWin === window);
   var player = null;
