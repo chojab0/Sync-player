@@ -2374,7 +2374,7 @@ html[data-theme="light"] .qr-box{box-shadow:0 8px 22px rgba(0,0,0,.14);border:1p
 }
 .set-upd-btn:active{background:rgba(255,255,255,.09);color:var(--txt)}
 /* iOS 18+ 햅틱용 숨은 스위치 — 화면·스크롤에 영향을 주지 않게 1px 로 둔다 */
-.hap-switch{position:fixed;top:0;left:0;width:1px;height:1px;opacity:.001;pointer-events:none;margin:0;padding:0;border:0;overflow:hidden}
+.hap-switch{position:fixed;right:0;bottom:0;width:52px;height:32px;opacity:.01;pointer-events:none;margin:0;padding:0;border:0;overflow:visible;z-index:-1;-webkit-user-select:none;user-select:none}
 
 /* ---------- 처음 한 번 — 먼저 테마를 (12/02 · 사용자 시안) ---------- */
 .sty-sheet{max-width:364px}
@@ -3657,6 +3657,175 @@ body:not(.ui-classic) .times{margin-bottom:5px}
    ========================================================= */
 body.yt-fs-pinning .fs-art,
 body.yt-fs-pinning .fs-art-img{animation:none !important;transform:none !important;filter:none !important}
+/* =========================================================
+   내 플레이리스트 (이 기기 저장) & 오프라인 (PWA) — 12/02
+   ---------------------------------------------------------
+   · 재생목록 카드 안에 붙는 '이 기기 저장' 블록. 기본/클래식 같은 마크업을 쓴다.
+   · 기본 화면은 유리 카드 결에 맞춘 한 단계 낮은 면, 클래식은 예전 재생목록 카드 결 그대로.
+   · 규칙은 .plib / .offline-bar 로 시작하고, 기본 화면 손질은 body:not(.ui-classic) 아래에만 둔다.
+   ========================================================= */
+
+/* ---------- 1. 블록 뼈대 ---------- */
+.plib{margin:0 0 11px;padding:0}
+.plib-head{
+  display:flex;align-items:center;gap:6px;width:100%;min-width:0;padding:0;
+  background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.plib-ico{flex:0 0 auto;width:12px;height:12px;color:var(--mint);opacity:.85}
+.plib-label{font-size:11px;font-weight:600;color:var(--dim2);letter-spacing:.16em;text-transform:uppercase;white-space:nowrap}
+.plib-meta{
+  margin-left:2px;min-width:0;font-size:10px;color:var(--dim2);opacity:.75;letter-spacing:-.01em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.plib-chev{flex:0 0 auto;margin-left:auto;width:12px;height:12px;color:var(--dim2);transition:transform .18s ease}
+.plib.folded .plib-chev{transform:rotate(-90deg)}
+.plib-body{margin-top:9px}
+.plib-body[hidden]{display:none}
+
+/* ---------- 2. 저장된 목록 줄 ---------- */
+.plib-list{
+  list-style:none;margin:0 0 9px;padding:0;display:flex;flex-direction:column;gap:4px;
+  max-height:186px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none;
+}
+.plib-list::-webkit-scrollbar{display:none}
+.plib-list[hidden]{display:none}
+.plib-row{
+  display:flex;align-items:center;gap:6px;padding:7px 7px 7px 10px;border-radius:12px;
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.055);
+  transition:background .15s ease,border-color .15s ease;
+}
+.plib-info{flex:1;min-width:0}
+.plib-title{
+  display:flex;align-items:center;gap:6px;min-width:0;
+  font-size:12px;font-weight:600;letter-spacing:-.015em;color:#f5f5f7;
+}
+.plib-title b{min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plib-sub{
+  display:flex;align-items:center;gap:5px;margin-top:2px;font-size:10px;color:var(--dim2);
+  letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.plib-tag{
+  flex:0 0 auto;font-size:9px;font-weight:700;letter-spacing:.02em;padding:1.5px 5px;border-radius:5px;
+  background:rgba(var(--mint-rgb),.14);border:1px solid rgba(var(--mint-rgb),.26);color:var(--mint);
+}
+.plib-tag.open{background:rgba(var(--mint-rgb),.10)}
+.plib-tag.none{background:rgba(255,159,10,.12);border-color:rgba(255,159,10,.28);color:#ffb340}
+.plib-acts{display:flex;align-items:center;gap:3px;flex:0 0 auto}
+.plib-go{
+  height:24px;padding:0 9px;border-radius:8px;font:inherit;font-size:10.5px;font-weight:600;letter-spacing:-.01em;
+  background:rgba(var(--mint-rgb),.14);border:1px solid rgba(var(--mint-rgb),.28);color:var(--mint);
+}
+.plib-go:active{transform:scale(.96);background:rgba(var(--mint-rgb),.22)}
+.plib-ic{
+  width:24px;height:24px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);color:var(--dim);
+}
+.plib-ic svg{width:12px;height:12px}
+.plib-ic:active{transform:scale(.94);background:rgba(255,255,255,.13);color:#fff}
+.plib-ic.del{color:#ff8b85}
+.plib-row.armed{background:rgba(255,69,58,.10);border-color:rgba(255,69,58,.30)}
+.plib-row.armed .plib-ic.del{background:rgba(255,69,58,.18);border-color:rgba(255,69,58,.35);color:#ff9c96}
+.plib-row.armed .plib-go{background:rgba(255,69,58,.14);border-color:rgba(255,69,58,.30);color:#ff9c96}
+
+/* ---------- 3. 이름 붙여 저장 ---------- */
+.plib-save{display:flex;align-items:center;gap:6px}
+.plib-input{
+  flex:1;min-width:0;height:32px;padding:0 10px;border-radius:10px;font:inherit;font-size:12px;letter-spacing:-.01em;
+  color:var(--txt);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);
+  -webkit-appearance:none;appearance:none;outline:none;
+}
+.plib-input::placeholder{color:var(--dim2);opacity:.8}
+.plib-input:focus{border-color:rgba(var(--mint-rgb),.45);background:rgba(255,255,255,.07)}
+.plib-btn{
+  flex:0 0 auto;height:32px;padding:0 13px;border-radius:10px;font:inherit;font-size:11.5px;font-weight:600;letter-spacing:-.01em;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09);color:var(--txt);
+}
+.plib-btn:active{transform:scale(.97)}
+.plib-btn.solid{background:var(--mint);border-color:transparent;color:#04170f}
+.plib-btn.solid:active{background:var(--mint-dim)}
+.plib-opt{display:flex;align-items:center;gap:7px;margin-top:7px;font-size:11px;color:var(--dim);letter-spacing:-.01em;cursor:pointer}
+.plib-opt[hidden]{display:none}
+.plib-chk{
+  -webkit-appearance:none;appearance:none;position:relative;flex:0 0 auto;width:15px;height:15px;border-radius:5px;
+  border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.05);
+}
+.plib-chk:checked{background:var(--mint);border-color:transparent}
+.plib-chk:checked::after{
+  content:'';position:absolute;left:4.6px;top:1.4px;width:4px;height:8px;
+  border:solid #04170f;border-width:0 1.8px 1.8px 0;transform:rotate(45deg);
+}
+.plib-opt em{font-style:normal;font-size:10px;color:var(--dim2)}
+.plib-foot{display:flex;align-items:center;gap:8px;margin-top:9px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06)}
+.plib-foot[hidden]{display:none}
+.plib-store{font-size:10px;color:var(--dim2);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.plib-link{
+  margin-left:auto;padding:0;background:none;border:0;font:inherit;font-size:10px;color:var(--dim2);
+  text-decoration:underline;text-underline-offset:2px;
+}
+.plib-link.armed{color:#ff8b85}
+.plib-note{margin:8px 0 0;font-size:10.5px;line-height:1.55;color:var(--dim2);letter-spacing:-.01em}
+.plib-note.ok{color:var(--mint)}
+.plib-note.warn{color:#ffb340}
+.plib-empty{margin:0 0 9px;font-size:11px;line-height:1.5;color:var(--dim2);letter-spacing:-.01em}
+.plib-empty[hidden]{display:none}
+
+/* ---------- 4. 기본 화면 — 유리 카드 결에 맞춘 낮은 면 ---------- */
+body:not(.ui-classic) .plib{margin-bottom:12px;padding-bottom:11px;border-bottom:1px solid var(--u3-line)}
+body:not(.ui-classic) .plib-label{font-size:9.5px;letter-spacing:.18em;color:var(--u3-eyebrow)}
+body:not(.ui-classic) .plib-meta{font-size:10px;color:var(--u3-ink3);opacity:1}
+body:not(.ui-classic) .plib-chev{color:var(--u3-ink3)}
+body:not(.ui-classic) .plib-row{background:var(--u3-surf2);border-color:var(--u3-line);border-radius:14px}
+body:not(.ui-classic) .plib-title{color:var(--u3-ink)}
+body:not(.ui-classic) .plib-sub{color:var(--u3-ink3)}
+body:not(.ui-classic) .plib-tag{border-radius:999px;padding:1.5px 6px}
+body:not(.ui-classic) .plib-go{border-radius:999px;height:25px}
+body:not(.ui-classic) .plib-ic{background:var(--u3-surf2);border-color:var(--u3-line);color:var(--u3-ink2);border-radius:9px}
+body:not(.ui-classic) .plib-input{height:34px;border-radius:12px;background:var(--u3-surf2);border-color:var(--u3-line);color:var(--u3-ink)}
+body:not(.ui-classic) .plib-input::placeholder{color:var(--u3-ink3);opacity:1}
+body:not(.ui-classic) .plib-btn{height:34px;border-radius:12px;background:var(--u3-surf2);border-color:var(--u3-line);color:var(--u3-ink)}
+body:not(.ui-classic) .plib-btn.solid{background:var(--mint);border-color:transparent;color:#04170f}
+body:not(.ui-classic) .plib-opt{color:var(--u3-ink2);font-size:10.5px}
+body:not(.ui-classic) .plib-opt em{color:var(--u3-ink3)}
+body:not(.ui-classic) .plib-chk{border-color:var(--u3-line);background:var(--u3-surf2)}
+body:not(.ui-classic) .plib-foot{border-top-color:var(--u3-line)}
+body:not(.ui-classic) .plib-store,body:not(.ui-classic) .plib-link{color:var(--u3-ink3)}
+body:not(.ui-classic) .plib-note{color:var(--u3-ink3)}
+body:not(.ui-classic) .plib-note.ok{color:var(--mint-dim)}
+body:not(.ui-classic) .plib-empty{color:var(--u3-ink3)}
+
+/* ---------- 5. 밝은 테마 · 클래식 보정 (글자·면이 검정 위 기준이라) ---------- */
+html[data-theme="light"] body.ui-classic .plib-title{color:#111}
+html[data-theme="light"] body.ui-classic .plib-row{background:rgba(0,0,0,.035);border-color:rgba(0,0,0,.06)}
+html[data-theme="light"] body.ui-classic .plib-input,
+html[data-theme="light"] body.ui-classic .plib-btn{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.09);color:#111}
+html[data-theme="light"] body.ui-classic .plib-ic{background:rgba(0,0,0,.05);border-color:rgba(0,0,0,.07);color:#4a4a4f}
+html[data-theme="light"] .plib-chk{border-color:rgba(0,0,0,.25);background:rgba(0,0,0,.04)}
+html[data-theme="light"] .plib-btn.solid{color:#04231a}
+html[data-theme="light"] .plib-note.warn{color:#9a5b00}
+html[data-theme="aero"] body.ui-classic .plib-title{color:#04283a}
+html[data-theme="aero"] body.ui-classic .plib-row{background:rgba(255,255,255,.5);border-color:rgba(255,255,255,.6)}
+
+/* ---------- 6. 오프라인 안내 띠 ----------
+   화면 위(상태바·헤더)를 덮지 않도록 아래쪽에 떠 있는 알약으로 둔다.
+   안내일 뿐이라 pointer-events:none — 뒤의 버튼을 절대 가로막지 않는다. */
+.offline-bar{
+  position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  z-index:95;display:flex;align-items:center;justify-content:center;gap:7px;
+  max-width:calc(100% - 28px);padding:8px 14px;border-radius:999px;
+  font-size:11px;font-weight:500;letter-spacing:-.01em;line-height:1.35;color:#ffe0a8;text-align:center;
+  background:rgba(32,23,5,.94);border:1px solid rgba(255,196,64,.24);
+  box-shadow:0 8px 28px rgba(0,0,0,.45);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  pointer-events:none;
+}
+.offline-bar[hidden]{display:none}
+.offline-bar svg{flex:0 0 auto;width:13px;height:13px;color:#ffb340}
+.offline-bar b{font-weight:700;color:#ffcf72}
+html[data-theme="light"] .offline-bar{background:rgba(255,246,228,.97);color:#7a5200;border-color:rgba(180,120,0,.2);box-shadow:0 8px 28px rgba(0,0,0,.12)}
+html[data-theme="light"] .offline-bar b,html[data-theme="light"] .offline-bar svg{color:#a86c00}
+html.tv-lite .offline-bar{-webkit-backdrop-filter:none;backdrop-filter:none}
+@media (max-width:380px){.offline-bar{font-size:10.5px;padding:7px 12px}}
 </style>
 
 </head>
@@ -3950,6 +4119,34 @@ body.yt-fs-pinning .fs-art-img{animation:none !important;transform:none !importa
     </div>
     <!-- 재생 방식 — 반복(끔·전체·한 곡) · 셔플 · 재생한 곡 빼기 (11/30)
          · 호스트가 정하고 게스트 화면에도 같은 상태가 보인다 (게스트는 읽기 전용) -->
+    <!-- 이 기기 플레이리스트 — 로그인 없이 이름 붙여 저장하고 꺼내 쓴다 (12/02)
+         · 목록(이름·곡)은 localStorage, 내 파일(음원)은 IndexedDB 에 넣는다
+         · 저장할 때 '내 파일도 함께'를 켜면 다음에 파일 선택 없이·오프라인에서도 그대로 재생 -->
+    <div class="plib" id="plib">
+      <button class="plib-head" id="plib-toggle" type="button" aria-expanded="true" aria-controls="plib-body">
+        <svg class="plib-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4.5h11a1.5 1.5 0 0 1 1.5 1.5v14.2l-7-3.6-7 3.6V6a1.5 1.5 0 0 1 1.5-1.5z"/></svg>
+        <span class="plib-label">내 플레이리스트</span>
+        <span class="plib-meta" id="plib-meta">이 기기에 저장</span>
+        <svg class="plib-chev" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5 12 15.5 18 9.5"/></svg>
+      </button>
+      <div class="plib-body" id="plib-body">
+        <ul class="plib-list" id="plib-list" hidden></ul>
+        <p class="plib-empty" id="plib-empty">아직 저장한 목록이 없어요. 지금 목록에 이름을 붙여 두면 다음에 그대로 꺼내 써요.</p>
+        <div class="plib-save">
+          <input class="plib-input" id="plib-input" type="text" maxlength="24" placeholder="이름 (예: 밤 드라이브)" autocomplete="off" enterkeyhint="done" aria-label="플레이리스트 이름">
+          <button class="plib-btn solid" id="plib-save" type="button">저장</button>
+        </div>
+        <label class="plib-opt" id="plib-file-opt" hidden>
+          <input class="plib-chk" id="plib-file" type="checkbox" checked>
+          <span class="plib-opt-txt">내 파일도 함께 저장 <em id="plib-file-size">0MB</em></span>
+        </label>
+        <div class="plib-foot" id="plib-foot" hidden>
+          <span class="plib-store" id="plib-store">기기에 저장된 음원 0B</span>
+          <button class="plib-link" id="plib-purge" type="button">음원 비우기</button>
+        </div>
+        <p class="plib-note" id="plib-note">저장한 목록은 이 기기에만 남아요 · 로그인 없이 바로 꺼내 써요.</p>
+      </div>
+    </div>
     <div class="q-modes" id="q-modes" role="group" aria-label="재생 방식">
       <button class="q-mode" id="q-mode-repeat" data-qmode="repeat" data-state="0" type="button" aria-pressed="false" aria-label="반복 재생" title="반복 재생">
         <svg class="q-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.6l3.4 3.4L17 9.4"/><path d="M3.6 11.4V9.6a3.6 3.6 0 0 1 3.6-3.6h13.2"/><path d="M7 21.4 3.6 18 7 14.6"/><path d="M20.4 12.6v1.8a3.6 3.6 0 0 1-3.6 3.6H3.6"/></svg>
@@ -4451,7 +4648,7 @@ body.yt-fs-pinning .fs-art-img{animation:none !important;transform:none !importa
       </div>
       <div class="set-block">
         <label class="set-label" for="set-nick">내 닉네임</label>
-        <input class="set-input" id="set-nick" type="text" maxlength="16" placeholder="예: 준우" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="내 닉네임">
+        <input class="set-input" id="set-nick" type="text" maxlength="16" placeholder="닉네임 입력" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="내 닉네임">
         <p class="set-hint">가사 올릴 때 이 이름이 먼저 채워져요</p>
       </div>
       <div class="set-block">
@@ -4612,6 +4809,10 @@ body.yt-fs-pinning .fs-art-img{animation:none !important;transform:none !importa
       <button class="sty-go" id="sty-go" type="button">시작</button>
     </div>
   </div>
+</div>
+<div class="offline-bar" id="offline-bar" role="status" aria-live="polite" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5a13 13 0 0 1 18 0"/><path d="M6.4 13a8.2 8.2 0 0 1 11.2 0"/><path d="M9.8 16.4a3.4 3.4 0 0 1 4.4 0"/><path d="M12 20h.01"/><path d="M3 3l18 18"/></svg>
+  <span><b>오프라인</b> · 저장한 플레이리스트와 내 파일은 그대로 재생돼요</span>
 </div>
 <div id="boot">SYNC</div>
 
@@ -9517,13 +9718,16 @@ function hapticInit(){
     HAP.lab = lab;
   } catch (e) {}
 }
-function haptic(){
+function haptic(soft){
   if (!SETP.haptic) return;
+  if (!HAP.lab) hapticInit();               /* 부트 직후에도 한 번 더 확인 */
   var now = Date.now();
-  if (now - HAP.last < 80) return;          /* 두 번 울리지 않게 */
+  var gap = soft ? 38 : 80;                 /* 슬라이더 틱은 '다다다' 손맛 · 버튼은 두 번 울리지 않게 */
+  if (now - HAP.last < gap) return;
   HAP.last = now;
-  try { if (navigator && typeof navigator.vibrate === 'function') { navigator.vibrate(12); return; } } catch (e) {}
-  try { if (HAP.lab) HAP.lab.click(); } catch (e) {}
+  try { if (navigator && typeof navigator.vibrate === 'function') { navigator.vibrate(soft ? 8 : 12); return; } } catch (e) {}
+  /* iOS 18+ · 홈 화면 앱 — switch 를 누른 것처럼 만들어 Taptic Engine 을 울린다 */
+  try { if (HAP.lab) HAP.lab.click(); } catch (e2) {}
 }
 
 /* =========================================================
@@ -16300,16 +16504,703 @@ document.addEventListener('DOMContentLoaded', function(){
     try {
       if (!bootEl) {}
       else if (document.body && document.body.classList && document.body.classList.contains('ui-classic')) bootEl.classList.add('hidden');
-      else { bootEl.classList.add('out'); setTimeout(function(){ try { bootEl.classList.add('hidden'); } catch (eB2) {} }, 340); }
-    } catch (eB) { if (bootEl) bootEl.classList.add('hidden'); }
-    var i2 = $('screen-intro');
-    if (i2 && i2.classList) i2.classList.add('i2-run');   /* 인트로 장면 출발 (12/02) */
+      else {
+        bootEl.classList.add('out');
+        var bootDone = false;
+        var bootFinish = function(){
+          if (bootDone) return;
+          bootDone = true;
+          try { bootEl.classList.add('hidden'); } catch (eB2) {}
+          ui3IntroStart();               /* 부트가 사라진 직후 → 원 다섯 개가 0초부터 */
+        };
+        try {
+          bootEl.addEventListener('transitionend', function onBootEnd(ev){
+            if (ev && ev.target !== bootEl) return;
+            if (ev && ev.propertyName && ev.propertyName !== 'opacity') return;
+            bootEl.removeEventListener('transitionend', onBootEnd);
+            bootFinish();
+          });
+        } catch (eB3) {}
+        setTimeout(bootFinish, 640);     /* 전환이 안 오는 환경(홈화면 앱·동작 줄이기) 폴백 */
+      }
+    } catch (eB) { if (bootEl) bootEl.classList.add('hidden'); ui3IntroStart(); }
+    /* 인트로 장면 출발은 ui3IntroStart() 가 부트가 완전히 걷힌 뒤에 맡는다 (위 bootFinish · 12/02) */
     var act = document.querySelector('.screen.active');
     if (act) { act.classList.remove('in'); void act.offsetWidth; act.classList.add('in'); }
     /* TV·리모컨 환경 · 인트로에서도 시작하기 버튼에 바로 포커스 */
     if (tvnNavOn()) { try { tvnAutoFocus(); } catch (e1) {} }
   }, 220);
 });
+
+/* =========================================================
+   내 플레이리스트 (이 기기 저장) & 오프라인 (PWA) — 12/02
+   ---------------------------------------------------------
+   · 로그인 없이 '이 기기'에만 저장한다.
+       - 이름·곡 목록 : localStorage('sync.playlists')
+       - 내 파일(음원) : IndexedDB('sync-device' → 'files')
+   · 저장할 때 '내 파일도 함께'를 켜면 그 음원을 IndexedDB 에 넣어
+     파일 선택 없이, 꺼졌다 켜져도, 오프라인에서도 그대로 다시 튼다.
+   · 유튜브·방 동기화는 인터넷이 있어야 하므로 오프라인이면 안내 문구로 막는다.
+   · 서비스 워커·manifest 등록은 맨 아래 PWA 블록에서 한다.
+   ========================================================= */
+/* =========================================================
+   인트로 출발 — 부트 화면이 완전히 걷힌 다음에 원 다섯 개를 0초부터
+   ---------------------------------------------------------
+   · CSS 는 #screen-intro.i2-run 이 붙기 전까지 .intro2 애니메이션을 paused 로 잡고 있다
+   · iOS 홈화면 앱은 부트가 화면을 오래 덮어서, 일찍 붙이면 원이 다 지나가 버린다 → 부트가 사라진 뒤에 붙인다
+   · 홈화면 앱이 아직 앞으로 나오지 않았으면(문서가 숨김) 보이는 순간 출발시킨다
+   ========================================================= */
+function ui3IntroStart(){
+  var i2 = $('screen-intro');
+  if (!i2 || !i2.classList || i2.classList.contains('i2-run')) return;
+  function go(){
+    if (document.hidden) {
+      document.addEventListener('visibilitychange', function once(){
+        if (!document.hidden) { document.removeEventListener('visibilitychange', once); go(); }
+      });
+      return;
+    }
+    if (window.requestAnimationFrame) window.requestAnimationFrame(function(){ try { i2.classList.add('i2-run'); } catch (e) {} });
+    else { try { i2.classList.add('i2-run'); } catch (e2) {} }
+  }
+  go();
+}
+
+/* =========================================================
+   진동 — 시크바를 움직일 때마다 '다다다'
+   ---------------------------------------------------------
+   · range 값이 약 1.2%(1000분의 12) 바뀌거나 38ms 지날 때마다 짧은 틱
+   · 아이폰은 haptic(true) → switch 틱, 안드로이드는 navigator.vibrate(8)
+   ========================================================= */
+function hapSlideBind(){
+  var bars = [$('seek'), $('fs-seek')];
+  for (var i = 0; i < bars.length; i++) (function(el){
+    if (!el || !el.addEventListener) return;
+    var lastV = -999, lastT = 0;
+    function tick(force){
+      if (!SETP.haptic) return;
+      var v = Number(el.value) || 0, now = Date.now();
+      if (!force && Math.abs(v - lastV) < 12) return;
+      if (now - lastT < 34) return;
+      lastV = v; lastT = now;
+      try { haptic(true); } catch (e) {}
+    }
+    el.addEventListener('pointerdown', function(){ lastV = -999; lastT = 0; tick(true); });
+    el.addEventListener('input', function(){ tick(false); });
+    el.addEventListener('touchmove', function(){ tick(false); }, { passive: true });
+    el.addEventListener('pointerup', function(){ lastV = -999; lastT = 0; });
+  })(bars[i]);
+}
+
+var PL_KEY = 'sync.playlists';
+var PL_MAX = 40;
+var PL_IDB = { name: 'sync-device', store: 'files', db: null };
+var PL_UI = { busy: false, timer: 0, armed: '', armedAt: 0 };
+
+function plNow(){ return Date.now(); }
+function plId(){ return 'p' + plNow().toString(36) + Math.random().toString(36).slice(2, 6); }
+function plEsc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+  });
+}
+function plSize(n){
+  n = Math.max(0, Number(n) || 0);
+  if (n >= 1024 * 1024 * 1024) return (n / (1024 * 1024 * 1024)).toFixed(1) + 'GB';
+  if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(n < 10 * 1024 * 1024 ? 1 : 0) + 'MB';
+  if (n >= 1024) return Math.round(n / 1024) + 'KB';
+  return Math.round(n) + 'B';
+}
+function plWhen(ts){
+  var d = new Date(Number(ts) || plNow());
+  return (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+}
+/* 같은 파일이면 같은 키 — 이름+크기로 만든다 (저장·불러오기가 서로 맞물린다) */
+function plFileKey(name, size){
+  var s = String(name || '') + '|' + (Number(size) || 0), h = 5381, i;
+  for (i = 0; i < s.length; i++) h = (((h * 33) ^ s.charCodeAt(i)) >>> 0);
+  return 'f' + h.toString(36) + (Number(size) || 0).toString(36);
+}
+
+/* ---------- IndexedDB (내 파일 보관) ---------- */
+function plDb(){
+  if (PL_IDB.db) return Promise.resolve(PL_IDB.db);
+  return new Promise(function(resolve, reject){
+    try {
+      if (!window.indexedDB) { reject(new Error('no-idb')); return; }
+      var rq = window.indexedDB.open(PL_IDB.name, 1);
+      rq.onupgradeneeded = function(){
+        var db = rq.result;
+        if (db && !db.objectStoreNames.contains(PL_IDB.store)) db.createObjectStore(PL_IDB.store, { keyPath: 'key' });
+      };
+      rq.onsuccess = function(){ PL_IDB.db = rq.result; resolve(rq.result); };
+      rq.onerror = function(){ reject(rq.error || new Error('idb')); };
+      rq.onblocked = function(){ reject(new Error('idb-blocked')); };
+    } catch (e) { reject(e); }
+  });
+}
+function plIdb(mode, fn){
+  return plDb().then(function(db){
+    return new Promise(function(resolve, reject){
+      var out, tx;
+      try { tx = db.transaction(PL_IDB.store, mode); } catch (e) { reject(e); return; }
+      var st = tx.objectStore(PL_IDB.store);
+      try { var rq = fn(st); if (rq) rq.onsuccess = function(){ out = rq.result; }; } catch (e2) { reject(e2); return; }
+      tx.oncomplete = function(){ resolve(out); };
+      tx.onerror = function(){ reject(tx.error || new Error('idb-tx')); };
+      tx.onabort = function(){ reject(tx.error || new Error('idb-abort')); };
+    });
+  });
+}
+function plPutFile(rec){ return plIdb('readwrite', function(st){ return st.put(rec); }); }
+function plGetFile(key){ return plIdb('readonly', function(st){ return st.get(key); }); }
+function plDelFile(key){ return plIdb('readwrite', function(st){ return st.delete(key); }); }
+function plAllFiles(){ return plIdb('readonly', function(st){ return st.getAll(); }).then(function(a){ return a || []; }); }
+
+/* ---------- 목록 읽기 / 쓰기 (localStorage) ---------- */
+function plNorm(raw){
+  if (!raw || typeof raw !== 'object') return null;
+  var name = String(raw.name == null ? '' : raw.name).trim().slice(0, 24);
+  if (!name) return null;
+  var arr = Array.isArray(raw.tracks) ? raw.tracks : [], tracks = [], yt = 0, fil = 0, i;
+  for (i = 0; i < arr.length; i++) {
+    var t = arr[i];
+    if (!t || typeof t !== 'object') continue;
+    if (t.kind === 'file') {
+      var key = String(t.key || '');
+      if (!key) continue;
+      tracks.push({ kind: 'file', key: key, name: qTxtOf(t.name, 120) || '내 파일', size: Number(t.size) || 0, dur: Number(t.dur) || 0, type: qTxtOf(t.type, 60) });
+      fil++;
+    } else {
+      var id = qIdOf(t.id);
+      if (!id) continue;
+      tracks.push({ kind: 'yt', id: id, title: qTxtOf(t.title), ch: qTxtOf(t.ch, 60), dur: qDurOf(t.dur) });
+      yt++;
+    }
+  }
+  if (!tracks.length) return null;
+  return {
+    id: String(raw.id || plId()), name: name, tracks: tracks, yt: yt, fil: fil,
+    createdAt: Number(raw.createdAt) || plNow(), updatedAt: Number(raw.updatedAt) || plNow()
+  };
+}
+function plRead(){
+  var out = [];
+  try {
+    var a = JSON.parse(window.localStorage.getItem(PL_KEY) || '[]');
+    if (!Array.isArray(a)) return [];
+    for (var i = 0; i < a.length && out.length < PL_MAX; i++) {
+      var p = plNorm(a[i]);
+      if (p) out.push(p);
+    }
+  } catch (e) { return []; }
+  return out;
+}
+function plWrite(list){
+  try {
+    window.localStorage.setItem(PL_KEY, JSON.stringify(list.map(function(p){
+      return { id: p.id, name: p.name, createdAt: p.createdAt, updatedAt: p.updatedAt, tracks: p.tracks };
+    })));
+    return true;
+  } catch (e) { return false; }
+}
+function plFind(id){
+  var list = plRead();
+  for (var i = 0; i < list.length; i++) if (list[i].id === id) return { list: list, p: list[i] };
+  return { list: list, p: null };
+}
+function plMeta(p){
+  var yt = 0, fil = 0, arr = (p && p.tracks) || [], i;
+  for (i = 0; i < arr.length; i++) { if (arr[i] && arr[i].kind === 'file') fil++; else yt++; }
+  var bits = [];
+  if (yt) bits.push('유튜브 ' + yt + '곡');
+  if (fil) bits.push('내 파일 ' + fil + '개');
+  return bits.join(' · ') || '빈 목록';
+}
+
+/* ---------- 지금 재생목록을 한 장으로 ---------- */
+function plSnapshot(){
+  var tracks = [], i, t;
+  for (i = 0; i < S.list.length; i++) {
+    t = S.list[i];
+    tracks.push({ kind: 'yt', id: t.id, title: t.title || '', ch: t.ch || '', dur: t.dur || 0 });
+  }
+  var file = null;
+  if (S.hasFile && S.fileName) {
+    file = {
+      key: plFileKey(S.fileName, S.fileSize), name: S.fileName, size: Number(S.fileSize) || 0,
+      type: S.fileType || '', dur: Math.round(S.duration || 0)
+    };
+    tracks.push({ kind: 'file', key: file.key, name: file.name, size: file.size, dur: file.dur, type: file.type });
+  }
+  return { tracks: tracks, file: file };
+}
+/* 지금 파일의 원본 바이트 — prepareFile 이 읽어 둔 fileBuf 를 우선 쓴다 */
+function plCurrentBlob(){
+  try {
+    if (S.fileBuf && S.fileBuf.byteLength) return Promise.resolve(new Blob([S.fileBuf], { type: S.fileType || 'audio/mpeg' }));
+  } catch (e) {}
+  try {
+    if (S.fileUrl) return fetch(S.fileUrl).then(function(r){ return r.blob(); });
+  } catch (e2) {}
+  return Promise.resolve(null);
+}
+function plKeepFile(file){
+  return plGetFile(file.key).then(function(have){
+    if (have && have.blob) return true;                       // 같은 파일이 이미 저장돼 있다
+    return plCurrentBlob().then(function(blob){
+      if (!blob) throw new Error('no-blob');
+      return plPutFile({
+        key: file.key, name: file.name, size: file.size, type: file.type || blob.type || '',
+        dur: file.dur || 0, blob: blob, addedAt: plNow()
+      }).then(function(){
+        try {
+          if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){});
+        } catch (e) {}
+        return true;
+      });
+    });
+  });
+}
+
+/* ---------- 화면 ---------- */
+function plNote(msg, kind){
+  var n = $('plib-note');
+  if (!n) return;
+  n.textContent = msg || '';
+  n.className = 'plib-note' + (kind ? ' ' + kind : '');
+  if (PL_UI.timer) { clearTimeout(PL_UI.timer); PL_UI.timer = 0; }
+  if (msg) PL_UI.timer = setTimeout(function(){
+    n.textContent = '저장한 목록은 이 기기에만 남아요 · 로그인 없이 바로 꺼내 써요.';
+    n.className = 'plib-note';
+  }, 6000);
+}
+function plSyncFileOpt(){
+  var box = $('plib-file-opt');
+  if (!box) return;
+  var has = !!(S.hasFile && S.fileName);
+  box.hidden = !has;
+  if (has && $('plib-file-size')) $('plib-file-size').textContent = plSize(S.fileSize);
+}
+function plRender(){
+  var list = plRead();
+  var ul = $('plib-list'), empty = $('plib-empty'), meta = $('plib-meta'), foot = $('plib-foot');
+  if (meta) meta.textContent = list.length ? ('이 기기에 ' + list.length + '개') : '이 기기에 저장';
+  if (empty) empty.hidden = list.length > 0;
+  if (ul) {
+    ul.hidden = list.length === 0;
+    var html = '';
+    for (var i = 0; i < list.length; i++) {
+      var p = list[i];
+      html += '<li class="plib-row" data-pl="' + plEsc(p.id) + '">' +
+        '<div class="plib-info">' +
+          '<strong class="plib-title"><b>' + plEsc(p.name) + '</b>' + (p.fil ? '<span class="plib-tag open">오프라인</span>' : '') + '</strong>' +
+          '<span class="plib-sub">' + plEsc(plMeta(p)) + ' · ' + plEsc(plWhen(p.updatedAt)) + '</span>' +
+        '</div>' +
+        '<div class="plib-acts">' +
+          '<button class="plib-go" type="button" data-pl-act="load" title="이 목록 불러오기">불러오기</button>' +
+          '<button class="plib-ic" type="button" data-pl-act="over" title="지금 목록으로 덮어쓰기" aria-label="덮어쓰기">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h10.5L19 8v11.5H5z"/><path d="M8.5 4.5v5h6v-5"/><path d="M8.5 19.5v-5.5h7v5.5"/></svg>' +
+          '</button>' +
+          '<button class="plib-ic del" type="button" data-pl-act="del" title="이 목록 지우기" aria-label="삭제">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5h15"/><path d="M9 6.5V4.8h6v1.7"/><path d="M6.6 6.5 7.5 20h9l.9-13.5"/><path d="M10.3 10v6.2M13.7 10v6.2"/></svg>' +
+          '</button>' +
+        '</div>' +
+      '</li>';
+    }
+    ul.innerHTML = html;
+  }
+  plFilesPaint(foot);
+}
+/* 저장된 음원 용량 — 목록에 '음원 없음' 표시도 함께 */
+function plFilesPaint(foot){
+  if (!foot) foot = $('plib-foot');
+  if (!window.indexedDB) { if (foot) foot.hidden = true; return; }
+  plAllFiles().then(function(files){
+    var have = {}, bytes = 0, i;
+    for (i = 0; i < files.length; i++) {
+      if (!files[i] || !files[i].key) continue;
+      have[files[i].key] = true;
+      bytes += Number(files[i].size) || (files[i].blob && files[i].blob.size) || 0;
+    }
+    var ul = $('plib-list');
+    if (ul && ul.children) {
+      for (var r = 0; r < ul.children.length; r++) {
+        var row = ul.children[r];
+        var id = row.getAttribute('data-pl');
+        var got = plFind(id).p;
+        if (!got || !got.fil) continue;
+        var miss = false;
+        for (var t = 0; t < got.tracks.length; t++) if (got.tracks[t].kind === 'file' && !have[got.tracks[t].key]) miss = true;
+        var tag = row.querySelector ? row.querySelector('.plib-tag') : null;
+        if (tag && miss) { tag.className = 'plib-tag none'; tag.textContent = '음원 없음'; }
+      }
+    }
+    if ($('plib-store')) $('plib-store').textContent = '기기에 저장된 음원 ' + plSize(bytes) + ' · ' + files.length + '개';
+    if (foot) foot.hidden = files.length === 0;
+  }).catch(function(){ if (foot) foot.hidden = true; });
+}
+
+/* ---------- 저장 / 불러오기 / 덮어쓰기 / 삭제 ---------- */
+function plSave(){
+  if (PL_UI.busy) return false;
+  var inp = $('plib-input');
+  var name = String(inp && inp.value || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+  var snap = plSnapshot();
+  if (!snap.tracks.length) { plNote('지금 재생목록이 비어 있어요 · 곡을 담거나 내 파일을 먼저 골라 주세요', 'warn'); return false; }
+  if (!name) { plNote('이름을 먼저 적어 주세요', 'warn'); if (inp) { try { inp.focus(); } catch (e) {} } return false; }
+  var list = plRead();
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].name === name) { plNote('‘' + name + '’ 은 이미 있어요 · 다른 이름을 쓰거나 그 줄의 덮어쓰기를 눌러 주세요', 'warn'); return false; }
+  }
+  var withFile = !!(snap.file && $('plib-file') && $('plib-file').checked);
+  if (!withFile && snap.file) {
+    snap.tracks = snap.tracks.filter(function(t){ return t.kind !== 'file'; });
+    snap.file = null;
+  }
+  PL_UI.busy = true;
+  plNote('저장하는 중…');
+  var chain = Promise.resolve();
+  if (withFile) chain = chain.then(function(){ return plKeepFile(snap.file); });
+  chain.then(function(){
+    var rec = { id: plId(), name: name, tracks: snap.tracks, yt: 0, fil: 0, createdAt: plNow(), updatedAt: plNow() };
+    list.unshift(rec);
+    if (list.length > PL_MAX) list.length = PL_MAX;
+    if (!plWrite(list)) throw new Error('write');
+    if (inp) inp.value = '';
+    plRender();
+    plNote('‘' + name + '’ 저장했어요 · ' + plMeta(rec) + (withFile ? ' · 음원도 기기에 함께 저장' : '') + '.', 'ok');
+    try { unlockAudio(); } catch (e) {}
+    return true;
+  }).catch(function(){
+    plNote('저장하지 못했어요 · 기기 저장 공간을 확인해 주세요', 'warn');
+    return false;
+  }).then(function(){ PL_UI.busy = false; });
+  return true;
+}
+function plOverwrite(id){
+  var f = plFind(id);
+  if (!f.p) { plRender(); return false; }
+  var snap = plSnapshot();
+  if (!snap.tracks.length) { plNote('지금 재생목록이 비어 있어요 · 덮어쓸 곡이 없어요', 'warn'); return false; }
+  var withFile = !!(snap.file && $('plib-file') && $('plib-file').checked);
+  if (!withFile && snap.file) {
+    snap.tracks = snap.tracks.filter(function(t){ return t.kind !== 'file'; });
+    snap.file = null;
+  }
+  PL_UI.busy = true;
+  var before = [];
+  f.p.tracks.forEach(function(t){ if (t.kind === 'file') before.push(t.key); });
+  var chain = Promise.resolve();
+  if (withFile) chain = chain.then(function(){ return plKeepFile(snap.file); });
+  chain.then(function(){
+    f.p.tracks = snap.tracks;
+    f.p.updatedAt = plNow();
+    if (!plWrite(f.list)) throw new Error('write');
+    /* 더 이상 어느 목록도 쓰지 않는 옛 음원은 기기에서 지운다 */
+    var keep = {};
+    f.list.forEach(function(p2){ p2.tracks.forEach(function(t){ if (t.kind === 'file') keep[t.key] = true; }); });
+    before.forEach(function(k){ if (!keep[k]) { try { plDelFile(k).catch(function(){}); } catch (eD) {} } });
+    plRender();
+    plNote('‘' + f.p.name + '’ 을 지금 목록으로 덮어썼어요 · ' + plMeta(f.p) + '.', 'ok');
+    return true;
+  }).catch(function(){
+    plNote('덮어쓰지 못했어요 · 기기 저장 공간을 확인해 주세요', 'warn');
+    return false;
+  }).then(function(){ PL_UI.busy = false; });
+  return true;
+}
+function plDelete(id){
+  var f = plFind(id);
+  if (!f.p) { plRender(); return false; }
+  var name = f.p.name;
+  var list = f.list.filter(function(p){ return p.id !== id; });
+  plWrite(list);
+  /* 다른 목록이 쓰지 않는 음원만 함께 지운다 */
+  var keep = {};
+  list.forEach(function(p){
+    p.tracks.forEach(function(t){ if (t.kind === 'file') keep[t.key] = true; });
+  });
+  f.p.tracks.forEach(function(t){
+    if (t.kind === 'file' && !keep[t.key]) { try { plDelFile(t.key).catch(function(){}); } catch (e) {} }
+  });
+  plRender();
+  plNote('‘' + name + '’ 을 지웠어요.', 'ok');
+  return true;
+}
+/* 목록을 지금 재생목록으로 — 유튜브 곡은 목록에, 내 파일은 그 자리에서 재생할 수 있게 */
+function plLoad(id){
+  var f = plFind(id);
+  if (!f.p) { plRender(); plNote('목록을 찾지 못했어요', 'warn'); return false; }
+  var p = f.p, ytTracks = [], fileTrack = null, i;
+  for (i = 0; i < p.tracks.length; i++) {
+    if (p.tracks[i].kind === 'file') { if (!fileTrack) fileTrack = p.tracks[i]; }
+    else ytTracks.push(p.tracks[i]);
+  }
+  var guest = S.role === 'guest';
+  if (!guest) {
+    S.list = ytTracks.map(function(t){ return { id: t.id, title: t.title || '', ch: t.ch || '', dur: t.dur || 0 }; });
+    S.listCur = -1;
+    try { queuePersist(); } catch (e) {}
+    try { renderQueue(); } catch (e2) {}
+    try { queueSend(); } catch (e3) {}
+    try { updateTransport(); } catch (e4) {}
+  }
+  var head = guest ? '' : ('‘' + p.name + '’ 불러왔어요 · ' + plMeta(p));
+  var tail = (ytTracks.length && (plIsOffline() || guest)) ? (plIsOffline() ? ' · 오프라인이라 유튜브 곡은 연결되면 재생돼요' : ' · 게스트는 방 목록을 바꿀 수 없어요')
+    : (ytTracks.length ? ' · 곡을 누르면 재생돼요' : '');
+  if (!fileTrack) {
+    plNote((head || '‘' + p.name + '’') + tail + (guest && !ytTracks.length ? ' · 플레이리스트를 불러오려면 방을 나가 주세요' : ''), 'ok');
+    return true;
+  }
+  return plLoadFile(fileTrack, function(ok){
+    if (ok) plNote((head || '‘' + p.name + '’') + ' · 음원도 함께 불러왔어요' + tail, 'ok');
+  });
+}
+function plLoadFile(t, done){
+  plGetFile(t.key).then(function(rec){
+    if (!rec || !rec.blob) {
+      plNote('이 음원은 이 기기에 저장돼 있지 않아요 · 저장할 때 ‘내 파일도 함께’를 켜면 오프라인에서도 그대로 재생돼요', 'warn');
+      if (done) done(false);
+      return false;
+    }
+    var url = null;
+    try { url = URL.createObjectURL(rec.blob); } catch (e) { url = null; }
+    if (!url) { plNote('음원을 열지 못했어요', 'warn'); if (done) done(false); return false; }
+    if (S.srcMode !== 'file') { try { setSourceMode('file', { quiet: true }); } catch (e2) {} }
+    return loadBlob(rec.blob, t.name || rec.name || '내 파일', t.size || rec.size || 0, url).then(function(){
+      S.fileBuf = null;
+      var ab = rec.blob.arrayBuffer();
+      if (ab && ab.then) ab.then(function(buf){ try { S.fileBuf = new Uint8Array(buf); } catch (e) {} }).catch(function(){});
+      try { updateTrackUI(); } catch (e3) {}
+      plSyncFileOpt();
+      if (done) done(true);
+      return true;
+    });
+  }).catch(function(){
+    plNote('음원을 불러오지 못했어요 · 잠시 후 다시 시도해 주세요', 'warn');
+    if (done) done(false);
+    return false;
+  });
+}
+/* 저장된 음원 전부 비우기 (목록은 남고, 그 목록의 음원만 '음원 없음'이 된다) */
+function plPurgeFiles(){
+  return plAllFiles().then(function(files){
+    if (!files.length) { plNote('비울 음원이 없어요'); return false; }
+    var total = 0;
+    var jobs = files.map(function(f){
+      total += Number(f.size) || 0;
+      return plDelFile(f.key).catch(function(){});
+    });
+    return Promise.all(jobs).then(function(){
+      plRender();
+      plNote('기기에 저장된 음원 ' + plSize(total) + '을 비웠어요 · 목록은 그대로 남아 있어요', 'ok');
+      return true;
+    });
+  }).catch(function(){
+    plNote('음원을 비우지 못했어요', 'warn');
+    return false;
+  });
+}
+
+/* =========================================================
+   오프라인 — 유튜브·방 동기화만 막고, 저장한 것은 그대로
+   ========================================================= */
+function plIsOffline(){ try { return navigator.onLine === false; } catch (e) { return false; } }
+function plOfflineToast(what){
+  toast('오프라인이라 ' + what + ' 안 돼요 · 저장한 플레이리스트와 내 파일은 그대로 재생돼요', 3200);
+}
+var PL_OFF_T = 0;
+function plOfflineUI(){
+  var off = plIsOffline();
+  var bar = $('offline-bar');
+  if (bar) {
+    bar.hidden = !off;
+    /* 상태 띠는 10초만 — 헤더의 '오프라인' 표시가 계속 남아 있으니 화면을 오래 가리지 않는다 */
+    if (PL_OFF_T) { clearTimeout(PL_OFF_T); PL_OFF_T = 0; }
+    if (off) PL_OFF_T = setTimeout(function(){ if (bar) bar.hidden = true; }, 10000);
+  }
+  try {
+    if (document.documentElement && document.documentElement.classList) document.documentElement.classList.toggle('is-offline', off);
+    if (document.body && document.body.classList) document.body.classList.toggle('offline-mode', off);
+  } catch (e) {}
+  var sub = document.querySelector ? document.querySelector('#btn-host .mode-text small') : null;
+  if (sub) sub.textContent = off ? '오프라인 · 혼자 듣기 (저장한 목록 재생)' : (PL_HOME_SUB || '이 기기가 기준 · 호스트 · 최대 5대');
+  var gsub = document.querySelector ? document.querySelector('#btn-guest .mode-text small') : null;
+  if (gsub) gsub.textContent = off ? '오프라인 · 연결되면 참여할 수 있어요' : (PL_GUEST_SUB || '코드 4자리 입력 · 게스트');
+}
+var PL_HOME_SUB = '', PL_GUEST_SUB = '';
+
+/* =========================================================
+   PWA — manifest · 아이콘 · 서비스 워커
+   ========================================================= */
+function pwaHead(){
+  try {
+    var head = document.head;
+    if (!head) return;
+    function add(rel, href, attrs){
+      if (document.querySelector('link[rel="' + rel + '"]')) return;
+      var l = document.createElement('link');
+      l.rel = rel; l.href = href;
+      if (attrs) for (var k in attrs) l.setAttribute(k, attrs[k]);
+      head.appendChild(l);
+    }
+    add('manifest', './manifest.json');
+    add('apple-touch-icon', './icon-180.png', { sizes: '180x180' });
+    add('icon', './icon-192.png', { type: 'image/png', sizes: '192x192' });
+    /* 설치형 앱의 상태바 색 — 어두운 배경(#050506)에 맞춘다 */
+    var mt = document.querySelector('meta[name="theme-color"]');
+    if (mt) mt.setAttribute('content', '#050506');
+  } catch (e) {}
+}
+function pwaRegister(){
+  try {
+    if (!('serviceWorker' in navigator)) return;
+    if (!/^https?:$/.test(window.location.protocol)) return;
+    navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).then(function(reg){
+      try { reg.update(); } catch (e) {}
+    }).catch(function(e){ console.warn('service worker 등록 실패', e && e.message); });
+  } catch (e2) {}
+}
+
+/* =========================================================
+   시작
+   ========================================================= */
+function plInit(){
+  var toggle = $('plib-toggle'), box = $('plib-body');
+  if (toggle && box && toggle.addEventListener) {
+    toggle.addEventListener('click', function(){
+      var fold = !box.hidden;
+      box.hidden = fold;
+      if ($('plib')) $('plib').classList.toggle('folded', fold);
+      toggle.setAttribute('aria-expanded', fold ? 'false' : 'true');
+    });
+  }
+  if ($('plib-save')) $('plib-save').addEventListener('click', function(){ plSave(); });
+  if ($('plib-input')) {
+    $('plib-input').addEventListener('keydown', function(e){
+      if (e.key === 'Enter') { e.preventDefault(); plSave(); }
+    });
+  }
+  /* 목록 줄 — 불러오기 / 덮어쓰기 / 삭제 (덮어쓰기·삭제는 한 번 더 눌러 확인) */
+  if ($('plib-list')) {
+    $('plib-list').addEventListener('click', function(e){
+      var b = e.target && e.target.closest ? e.target.closest('[data-pl-act]') : null;
+      if (!b) return;
+      var row = b.closest ? b.closest('.plib-row') : null;
+      var id = row ? row.getAttribute('data-pl') : '';
+      if (!id) return;
+      var act = b.getAttribute('data-pl-act');
+      if (act === 'load') { try { unlockAudio(); } catch (e1) {} plLoad(id); return; }
+      var armed = (PL_UI.armed === id + act && plNow() - PL_UI.armedAt < 4200);
+      if (!armed) {
+        PL_UI.armed = id + act; PL_UI.armedAt = plNow();
+        if (row.classList) row.classList.add('armed');
+        b.setAttribute('title', act === 'over' ? '한 번 더 누르면 덮어써요' : '한 번 더 누르면 지워요');
+        if (row.querySelector && act === 'over') {
+          var go = row.querySelector('.plib-go');
+          if (go) { go.textContent = '덮어쓸까요?'; }
+        }
+        setTimeout(function(){
+          if (PL_UI.armed === id + act && plNow() - PL_UI.armedAt >= 4100) {
+            PL_UI.armed = ''; if (row.classList) row.classList.remove('armed'); plRender();
+          }
+        }, 4400);
+        return;
+      }
+      /* 두 번째 누름 — 실행 */
+      PL_UI.armed = ''; PL_UI.armedAt = 0;
+      if (act === 'over') plOverwrite(id);
+      else if (act === 'del') plDelete(id);
+    });
+  }
+  /* 음원 비우기도 한 번 더 */
+  if ($('plib-purge')) {
+    $('plib-purge').addEventListener('click', function(){
+      var armed = (PL_UI.armed === 'purge' && plNow() - PL_UI.armedAt < 4200);
+      if (!armed) {
+        PL_UI.armed = 'purge'; PL_UI.armedAt = plNow();
+        this.classList.add('armed'); this.textContent = '한 번 더 누르면 비워요';
+        var self = this;
+        setTimeout(function(){
+          if (PL_UI.armed === 'purge' && plNow() - PL_UI.armedAt >= 4100) { PL_UI.armed = ''; self.classList.remove('armed'); self.textContent = '음원 비우기'; }
+        }, 4400);
+        return;
+      }
+      PL_UI.armed = ''; PL_UI.armedAt = 0;
+      this.classList.remove('armed'); this.textContent = '음원 비우기';
+      plPurgeFiles();
+    });
+  }
+  /* 홈 문구 원래 값 기억 — 오프라인 안내로 바꿨다가 되돌린다 */
+  var hs = document.querySelector ? document.querySelector('#btn-host .mode-text small') : null;
+  var gs = document.querySelector ? document.querySelector('#btn-guest .mode-text small') : null;
+  if (hs) PL_HOME_SUB = hs.textContent;
+  if (gs) PL_GUEST_SUB = gs.textContent;
+
+  plRender();
+  plSyncFileOpt();
+  pwaHead();
+  pwaRegister();
+  plOfflineUI();
+  /* 시크바 진동 + 주요 버튼 touchend 진동 (iOS 는 click 보다 touchend 가 확실할 때가 있다) */
+  hapSlideBind();
+  if (document.addEventListener) {
+    var hapSel = '#btn-start, #btn-prev, #btn-play, #btn-next, #btn-back5, #btn-fwd5, ' +
+                 '#fs-play, #fs-prev, #fs-next, #fs-back5, #fs-fwd5, #btn-skip, .hq-btn, .plib-go';
+    document.addEventListener('touchend', function(e){
+      var t = e.target && e.target.closest ? e.target.closest(hapSel) : null;
+      if (t) { try { haptic(); } catch (e2) {} }
+    }, { passive: true, capture: true });
+  }
+  window.addEventListener('offline', function(){ plOfflineUI(); setTimeout(function(){ toast('오프라인 · 저장한 플레이리스트와 내 파일은 그대로 재생돼요', 3000); }, 60); });
+  window.addEventListener('online', function(){ plOfflineUI(); setTimeout(function(){ toast('다시 연결됐어요 · 유튜브·방 동시 재생을 쓸 수 있어요', 2600); }, 60); });
+  /* 곡 파일이 바뀌면 '함께 저장' 줄의 용량을 따라 갱신 */
+  var baseTrackUI = updateTrackUI;
+  updateTrackUI = function(){ var r = baseTrackUI.apply(null, arguments); try { plSyncFileOpt(); } catch (e) {} return r; };
+}
+
+/* ---- 오프라인이면 인터넷이 필요한 동작만 안내 문구로 막는다 ---- */
+(function(){
+  var baseYtSubmit = ytSubmit;
+  ytSubmit = function(input){
+    if (plIsOffline()) { plOfflineToast('유튜브 검색·재생은'); return false; }
+    return baseYtSubmit(input);
+  };
+  var basePlayItem = playQueueItem;
+  playQueueItem = function(i){
+    if (plIsOffline()) { plOfflineToast('유튜브 곡 재생은'); return false; }
+    return basePlayItem(i);
+  };
+  if (typeof requestSong === 'function') {
+    var baseReq = requestSong;
+    requestSong = function(it){
+      if (plIsOffline()) { plOfflineToast('호스트에게 곡을 보내는 것은'); return false; }
+      return baseReq(it);
+    };
+  }
+  var baseEnter = enterRoom;
+  enterRoom = function(role, room, opts){
+    if (plIsOffline()) {
+      if (role === 'guest') { plOfflineToast('방에 참여하는 것은'); return false; }
+      /* 호스트는 혼자 듣기로 연다 — 방 화면·재생목록·내 파일은 그대로 쓸 수 있다 */
+      var ok = baseEnter(role, room, opts);
+      setTimeout(function(){
+        setEvent('오프라인 · 혼자 듣기로 열었어요 · 저장한 플레이리스트와 내 파일을 재생할 수 있어요');
+        toast('오프라인 · 혼자 듣기로 열었어요', 2800);
+      }, 80);
+      return ok;
+    }
+    return baseEnter(role, room, opts);
+  };
+})();
+
+/* 다른 화면·자동 검사에서도 같은 목록을 쓸 수 있게 작은 창구만 열어 둔다 */
+try {
+  window.SYNC_PL = { list: plRead, save: plSave, load: plLoad, remove: plDelete, files: plAllFiles, keyOf: plFileKey };
+} catch (e) {}
+
+document.addEventListener('DOMContentLoaded', function(){ plInit(); });
 
 })();
 </script>
