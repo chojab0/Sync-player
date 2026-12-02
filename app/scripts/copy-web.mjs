@@ -13,6 +13,7 @@ const out = resolve(appDir, 'www');
 
 const FILES = [
   'index.html',
+  'yt-embed.html',   // 앱 안에서 쓰는 https 유튜브 브리지(배포본과 같은 파일)
   'manifest.json',
   'sw.js',
   'icon-180.png',

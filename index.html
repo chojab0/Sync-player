@@ -82,7 +82,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   /* height:100% 는 사파리의 짧은 뷰포트를 그대로 받아 아래에 빈칸을 남겼다 (11/30)
      → top/bottom 0 으로 고정 뷰포트를 따라가고, 가장 큰 뷰포트(lvh) 이상은 늘 채운다 */
   height:auto;min-height:100vh;min-height:100dvh;min-height:100lvh;
-  padding:calc(env(safe-area-inset-top,0px) + 14px) 22px calc(env(safe-area-inset-bottom,0px) + 24px);
+  padding:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 14px) 22px calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 24px);
   overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;
 }
 .screen.active{display:flex}
@@ -209,7 +209,7 @@ body:not(.ui-classic) .intro-bottom{animation:introRise .6s cubic-bezier(.22,1,.
 .reclaim-text small{font-size:11.5px;color:#8fd9b8;letter-spacing:-.01em}
 
 /* ---------- topbar ---------- */
-.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;min-width:0;flex-wrap:wrap}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;min-width:0;flex-wrap:wrap;flex:0 0 auto}
 .icon-btn{
   width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;
   background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09);color:var(--txt);
@@ -272,7 +272,7 @@ body:not(.ui-classic) .intro-bottom{animation:introRise .6s cubic-bezier(.22,1,.
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
 
 /* ---------- join ---------- */
-#screen-join{padding-top:calc(env(safe-area-inset-top,0px) + 14px)}
+#screen-join{padding-top:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 14px)}
 .join-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding-bottom:8px}
 .hint{margin:0;color:var(--dim);font-size:13.5px}
 .code-slots{display:flex;gap:11px}
@@ -579,10 +579,10 @@ html.tv-lite .yt-shield{background:transparent}
 }
 .fs-bg::after{content:'';position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.82))}
 .fs-inner{position:relative;z-index:1;display:flex;flex-direction:column;flex:1;min-height:0;
-  padding:calc(env(safe-area-inset-top,0px) + 8px)
-          calc(env(safe-area-inset-right,0px) + 20px)
-          calc(env(safe-area-inset-bottom,0px) + 16px)
-          calc(env(safe-area-inset-left,0px) + 20px)}
+  padding:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 8px)
+          calc(var(--safe-right, env(safe-area-inset-right, 0px)) + 20px)
+          calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 16px)
+          calc(var(--safe-left, env(safe-area-inset-left, 0px)) + 20px)}
 .fs-bar{display:flex;align-items:center;gap:10px;padding:4px 0 8px}
 .fs-head{flex:1;text-align:center;font-size:11.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--dim2)}
 .fs-mode{flex:0 0 auto;font-size:10.5px;color:var(--dim2);letter-spacing:-.01em}
@@ -1162,7 +1162,7 @@ html.tv-lite .lyr-inter i{animation:none;opacity:.6}
 /* 시트는 전체화면 플레이어(z-index:90)보다 위에 떠야 전체화면의 설정·공유가 보인다 */
 .sheet-wrap{
   position:fixed;top:0;right:0;bottom:0;left:0;width:100%;z-index:95;display:flex;align-items:flex-end;justify-content:center;
-  padding:0 10px calc(env(safe-area-inset-bottom,0px) + 10px);
+  padding:0 10px calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 10px);
 }
 .sheet-wrap.hidden{display:none}
 .sheet-backdrop{position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:fadeIn .22s ease both}
@@ -1204,7 +1204,7 @@ html.tv-lite .lyr-inter i{animation:none;opacity:.6}
    · 파동은 transform·opacity 만 움직여 GPU 로 가볍게 (기기 여러 대에서 틀어도 부담 없게) */
 .upd-sheet{max-width:400px}
 /* 시트는 기본이 아래 붙기지만, 업데이트 내역은 시안처럼 화면 가운데에 앉힌다 */
-.upd-wrap{align-items:center;padding:14px 10px calc(env(safe-area-inset-bottom,0px) + 14px)}
+.upd-wrap{align-items:center;padding:14px 10px calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 14px)}
 .upd-card{
   display:flex;flex-direction:column;gap:10px;padding:14px 14px 14px;
   background:rgba(30,30,32,.9);border:1px solid rgba(255,255,255,.1);border-radius:26px;
@@ -1375,7 +1375,7 @@ body.tap-edit .tap-mid,body.tap-edit .tap-bot{display:none}
    · 키보드가 올라와 아래쪽이 가려져도 버튼이 화면 안에 남는다 (12/01 모바일 제보) */
 body.tap-edit .tap-sheet.editing{align-self:flex-start;max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px);overflow-y:auto}
 body.tap-edit .tap-src-acts{
-  position:sticky;bottom:0;margin-top:8px;padding:8px 16px calc(env(safe-area-inset-bottom,0px) + 8px);
+  position:sticky;bottom:0;margin-top:8px;padding:8px 16px calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 8px);
   background:rgba(44,44,46,.96);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
 }
 body.tap-edit .tap-paste{height:min(30vh,200px)}
@@ -1634,7 +1634,7 @@ html.tv-lite .sheet-backdrop{backdrop-filter:none;-webkit-backdrop-filter:none;b
 .overlay-emoji{font-size:38px;line-height:1;margin-bottom:-4px;animation:tapBeacon 2.4s ease-in-out infinite}
 @keyframes tapBeacon{0%,100%{transform:scale(1);opacity:.86}50%{transform:scale(1.09);opacity:1}}
 #toast-wrap{
-  position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 82px);
+  position:fixed;left:0;right:0;bottom:calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 82px);
   display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;z-index:80;padding:0 22px;
 }
 .toast{
@@ -1662,7 +1662,7 @@ body:not(.ui-classic) #boot.out{opacity:0}
    오른쪽: 실시간 가사 / 연결된 기기 / 싱크 미세조정
    ========================================================= */
 @media (min-width:820px){
-  #screen-room{padding:calc(env(safe-area-inset-top,0px) + 26px) 32px 30px}
+  #screen-room{padding:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 26px) 32px 30px}
   .room-shell{max-width:1040px;margin:0 auto;gap:18px}
   .room-cols{
     display:grid;grid-template-columns:minmax(0,1.28fr) minmax(340px,.92fr);
@@ -1748,10 +1748,10 @@ body:not(.ui-classic) #boot.out{opacity:0}
    오른쪽: 가사(기본) · 연결 · 재생목록 전환 탭 + 내용 전체
    ========================================================= */
 @media (min-width:760px){
-  .fs-inner{padding:calc(env(safe-area-inset-top,0px) + 14px)
-            calc(env(safe-area-inset-right,0px) + 40px)
-            calc(env(safe-area-inset-bottom,0px) + 26px)
-            calc(env(safe-area-inset-left,0px) + 40px)}
+  .fs-inner{padding:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 14px)
+            calc(var(--safe-right, env(safe-area-inset-right, 0px)) + 40px)
+            calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 26px)
+            calc(var(--safe-left, env(safe-area-inset-left, 0px)) + 40px)}
   .fs-cols{flex-direction:row;gap:40px;align-items:stretch}
   .fs-left{flex:0 0 40%;max-width:400px;justify-content:center;gap:20px;min-height:0}
   .fs-art-wrap{flex-direction:column;align-items:flex-start;gap:16px;min-height:0}
@@ -1780,10 +1780,10 @@ body:not(.ui-classic) #boot.out{opacity:0}
    2단은 유지하되 모든 요소를 높이 안에 콤팩트하게 넣는다.
    ========================================================= */
 @media (min-width:760px) and (max-height:540px){
-  .fs-inner{padding:calc(env(safe-area-inset-top,0px) + 4px)
-            calc(env(safe-area-inset-right,0px) + 16px)
-            calc(env(safe-area-inset-bottom,0px) + 6px)
-            calc(env(safe-area-inset-left,0px) + 16px)}
+  .fs-inner{padding:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 4px)
+            calc(var(--safe-right, env(safe-area-inset-right, 0px)) + 16px)
+            calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 6px)
+            calc(var(--safe-left, env(safe-area-inset-left, 0px)) + 16px)}
   .fs-bar{flex:0 0 auto;padding:2px 0 6px;gap:8px}
   .fs-bar .icon-btn{width:32px;height:32px;font-size:16px}
   .fs-head{font-size:10px;letter-spacing:.12em}
@@ -1867,7 +1867,7 @@ body:not(.ui-classic) #boot.out{opacity:0}
      겹치는 위쪽 tap-restart 는 모바일에서 숨긴다
    · 모달은 화면 높이 안에서 스크롤되고, 아래 카드가 잘리지 않게 safe-area 만큼 숨을 둔다 */
 @media (max-width:600px){
-  .sheet-wrap{padding:6px 8px calc(env(safe-area-inset-bottom,0px) + 6px)}
+  .sheet-wrap{padding:6px 8px calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 6px)}
   .tap-sheet,.adm-sheet{max-width:100%;max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px);gap:7px}
   .tap-head{padding:12px 12px 0}
   .tap-sub{margin:5px 12px 0}
@@ -1879,7 +1879,7 @@ body:not(.ui-classic) #boot.out{opacity:0}
   .tap-tracks{padding:7px 12px 0}
   .tap-rates{padding-left:12px;padding-right:12px}
   .tap-mid{padding:10px 12px 12px}
-  .tap-bot{padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px))}
+  .tap-bot{padding:12px 12px calc(12px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)))}
   .tap-pad{padding:14px 12px 16px;margin-top:8px}
   .tap-pad-line{font-size:clamp(19px,6.2vw,26px)}
   .tap-big{height:clamp(50px,8.5vh,64px);font-size:14px}
@@ -3024,7 +3024,7 @@ body:not(.ui-classic) #screen-intro .intro-body{display:none}
 body:not(.ui-classic) #screen-intro .intro-bottom{
   position:absolute;left:0;right:0;bottom:0;z-index:3;
   width:100%;max-width:none;margin:0;
-  padding:0 26px calc(env(safe-area-inset-bottom,0px) + 22px);
+  padding:0 26px calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 22px);
   gap:12px;
   animation:i2BottomIn .56s cubic-bezier(.22,1,.36,1) .24s both;
 }
@@ -3039,7 +3039,7 @@ body:not(.ui-classic) #screen-intro .intro-foot{font-size:11px;color:rgba(255,25
 .intro-skip{display:none}
 body:not(.ui-classic) .intro-skip{
   display:inline-flex;align-items:center;gap:6px;
-  position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:18px;z-index:4;
+  position:absolute;top:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 10px);right:18px;z-index:4;
   height:34px;padding:0 14px;border-radius:999px;
   background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);
   font-size:11.5px;font-weight:600;letter-spacing:-.01em;color:rgba(255,255,255,.5);
@@ -3220,7 +3220,7 @@ html[data-theme="aero"] body:not(.ui-classic){
 body:not(.ui-classic) #screen-home{
   justify-content:flex-start;align-items:stretch;
   padding-left:22px;padding-right:22px;
-  padding-top:calc(env(safe-area-inset-top,0px) + 24px);
+  padding-top:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 24px);
   gap:0;
 }
 body:not(.ui-classic) #screen-home .brand{text-align:left;padding:0;flex:0 0 auto;margin-top:auto}
@@ -3337,7 +3337,7 @@ body:not(.ui-classic) .topbar{
   /* 노치 아래에 붙는다 — 아이폰에서 스크롤해도 알약이 상태바 밑으로 숨지 않게 */
   position:sticky;top:0;z-index:24;
   flex-wrap:nowrap;min-height:40px;
-  margin:0 -22px;padding:calc(env(safe-area-inset-top,0px) + 10px) 22px 14px;
+  margin:0 -22px;padding:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 10px) 22px 14px;
   background:linear-gradient(180deg,rgba(5,6,7,.97) 0%,rgba(5,6,7,.92) 62%,rgba(5,6,7,0) 100%);
 }
 html[data-theme="light"] body:not(.ui-classic) .topbar{
@@ -3574,11 +3574,11 @@ body:not(.ui-classic) .key{border-radius:18px}
   body:not(.ui-classic) .i2-mark{font-size:40px}
   body:not(.ui-classic) .i2-amb{top:22%}
   body:not(.ui-classic) #screen-intro .intro-bottom{
-    max-width:400px;margin:0 auto;padding:0 22px calc(env(safe-area-inset-bottom,0px) + 12px);
+    max-width:400px;margin:0 auto;padding:0 22px calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 12px);
   }
   body:not(.ui-classic) #screen-intro .intro-bottom .primary-btn{height:46px}
   body:not(.ui-classic) #screen-intro .intro-foot{font-size:10px}
-  body:not(.ui-classic) #screen-home{padding-top:calc(env(safe-area-inset-top,0px) + 16px)}
+  body:not(.ui-classic) #screen-home{padding-top:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 16px)}
   body:not(.ui-classic) #screen-home .logo{font-size:34px}
   body:not(.ui-classic) #screen-home .brand{margin-top:0}
   body:not(.ui-classic) .hero-eyebrow{margin-bottom:8px}
@@ -3614,7 +3614,7 @@ body:not(.ui-classic) .key{border-radius:18px}
   body:not(.ui-classic) .i2-f{font-size:44px}
   body:not(.ui-classic) .i2-mark{font-size:72px}
   body:not(.ui-classic) .i2-feats,body:not(.ui-classic) .i2-brand{padding:0 48px}
-  body:not(.ui-classic) #screen-intro .intro-bottom{padding:0 48px calc(env(safe-area-inset-bottom,0px) + 32px);max-width:520px;margin:0 auto}
+  body:not(.ui-classic) #screen-intro .intro-bottom{padding:0 48px calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 32px);max-width:520px;margin:0 auto}
   body:not(.ui-classic) .lyr-body{height:268px}
 }
 @media (min-width:1180px){
@@ -3823,7 +3823,7 @@ html[data-theme="aero"] body.ui-classic .plib-row{background:rgba(255,255,255,.5
    화면 위(상태바·헤더)를 덮지 않도록 아래쪽에 떠 있는 알약으로 둔다.
    안내일 뿐이라 pointer-events:none — 뒤의 버튼을 절대 가로막지 않는다. */
 .offline-bar{
-  position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  position:fixed;left:50%;bottom:calc(12px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));transform:translateX(-50%);
   z-index:95;display:flex;align-items:center;justify-content:center;gap:7px;
   max-width:calc(100% - 28px);padding:8px 14px;border-radius:999px;
   font-size:11px;font-weight:500;letter-spacing:-.01em;line-height:1.35;color:#ffe0a8;text-align:center;
@@ -7133,6 +7133,186 @@ var YT = {
 };
 
 /* =========================================================
+   앱(Capacitor) 안의 유튜브 — https 브리지 (12/02)
+   ---------------------------------------------------------
+   앱 웹뷰의 출처는 capacitor://localhost(iOS) · https://localhost(Android) 라서
+   유튜브 IFrame API 에 표준 https Referer 가 전달되지 않는다 → "오류 153
+   (동영상 플레이어 구성 오류)".
+   그래서 앱에서는 유튜브를 직접 만들지 않고, Vercel 에 올린 yt-embed.html
+   (https 출처)을 iframe 으로 끼워 그 안에서 플레이어를 만들고 postMessage 로만
+   조종한다. 브라우저(https)에서는 지금까지처럼 직접 YT.Player 를 쓴다.
+   ========================================================= */
+var YT_BRIDGE_URLS = [
+  'https://sync-player-olive.vercel.app/yt-embed.html',
+  'https://chojab0.github.io/Sync-player/yt-embed.html'
+];
+function ytBridgeUrls(){
+  try { if (typeof window.__YT_BRIDGE_URL === 'string' && window.__YT_BRIDGE_URL) return [window.__YT_BRIDGE_URL]; } catch (e) {}
+  return YT_BRIDGE_URLS.slice();
+}
+function ytUseBridge(){
+  try {
+    if (window.__YT_FORCE_BRIDGE === true) return true;
+    if (window.__YT_NO_BRIDGE === true) return false;
+  } catch (e0) {}
+  try { if (/(?:^|[?&])ytbridge=1(?:&|$)/.test(String(location.search || ''))) return true; } catch (e1) {}
+  try {
+    if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) return true;
+  } catch (e2) {}
+  var p = String(location.protocol || '');
+  return p !== 'http:' && p !== 'https:';
+}
+function ytBridgeTimeout(){
+  try { if (+window.__YT_BRIDGE_TIMEOUT > 0) return +window.__YT_BRIDGE_TIMEOUT; } catch (e) {}
+  return 15000;
+}
+
+/* YT.Player 와 같은 이름·같은 사용법을 가진 대역 — 앱의 나머지 코드는 이게 브리지인지 모른다.
+   getCurrentTime/getPlayerState 는 오간 메시지로 캐시해 두고 즉시 돌려준다(매 프레임 부담 없음). */
+function YtBridgePlayer(target, cfg){
+  cfg = cfg || {};
+  var self = this;
+  this.el = (typeof target === 'string') ? document.getElementById(target) : target;
+  this.cfg = cfg;
+  this.events = cfg.events || {};
+  this.ch = 'yb' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  this.urls = ytBridgeUrls();
+  this.urlIndex = 0;
+  this.videoId = String(cfg.videoId || '');
+  this.frame = null;
+  this.ready = false;
+  this.dead = false;
+  this.isBridge = true;
+  this.queue = [];
+  this.state = -1;
+  this.time = 0;
+  this.duration = 0;
+  this.tickAt = 0;
+  this.videoData = null;
+  this.timer = 0;
+  this._onMsg = function(e){ self._handle(e); };
+  window.addEventListener('message', this._onMsg, false);
+  this._build();
+  this._arm();
+}
+YtBridgePlayer.prototype._url = function(){
+  var base = this.urls[this.urlIndex] || this.urls[0] || '';
+  var join = base.indexOf('?') === -1 ? '?' : '&';
+  return base + join + 'ch=' + encodeURIComponent(this.ch) + (this.videoId ? '&v=' + encodeURIComponent(this.videoId) : '');
+};
+YtBridgePlayer.prototype._build = function(){
+  var el = this.el;
+  if (!el) return;
+  while (el.firstChild) el.removeChild(el.firstChild);
+  var f = document.createElement('iframe');
+  f.src = this._url();
+  f.title = 'YouTube';
+  f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen');
+  f.setAttribute('allowfullscreen', '');
+  f.setAttribute('frameborder', '0');
+  f.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;border:0;background:#000';
+  this.frame = f;
+  try { el.appendChild(f); } catch (e) {}
+};
+/* 브리지가 안 뜨면(망·차단) 다음 사본으로 한 번 더, 그래도 안 되면 오류로 알린다 */
+YtBridgePlayer.prototype._arm = function(){
+  var self = this;
+  if (this.timer) { try { clearTimeout(this.timer); } catch (e) {} this.timer = 0; }
+  this.timer = setTimeout(function(){
+    self.timer = 0;
+    if (self.ready || self.dead) return;
+    if (self.urlIndex + 1 < self.urls.length) {
+      self.urlIndex += 1;
+      self._build();
+      self._arm();
+      return;
+    }
+    self.dead = true;
+    self._emit('onError', { data: 0, target: self, bridge: 'timeout' });
+  }, ytBridgeTimeout());
+};
+YtBridgePlayer.prototype._emit = function(name, ev){
+  var fn = this.events && this.events[name];
+  if (typeof fn !== 'function') return;
+  try { fn(ev); } catch (e) {}
+};
+YtBridgePlayer.prototype._send = function(msg){
+  if (!this.frame || !this.frame.contentWindow) return;
+  try { this.frame.contentWindow.postMessage(msg, '*'); } catch (e) {}
+};
+YtBridgePlayer.prototype._cmd = function(cmd, args){
+  var msg = { __syncYt: 1, ch: this.ch, cmd: cmd, args: args || [] };
+  if (!this.ready) { this.queue.push(msg); return; }   // 준비 전 명령은 모아 두었다가 한 번에
+  this._send(msg);
+};
+YtBridgePlayer.prototype._handle = function(e){
+  var d = e && e.data;
+  if (!d || d.__syncYt !== 1 || d.ch !== this.ch) return;
+  if (this.frame && e.source && e.source !== this.frame.contentWindow) return;
+  var ev = d.ev, data = d.data || {};
+  if (ev === 'ready') {
+    this.ready = true;
+    if (this.timer) { try { clearTimeout(this.timer); } catch (e0) {} this.timer = 0; }
+    if (data && data.title) this.videoData = { video_id: data.videoId || '', title: data.title || '', author: data.author || '' };
+    var q = this.queue; this.queue = [];
+    for (var i = 0; i < q.length; i++) this._send(q[i]);
+    this._emit('onReady', { target: this });
+  } else if (ev === 'state') {
+    if (typeof data.st === 'number') this.state = data.st;
+    this._emit('onStateChange', { data: this.state, target: this });
+  } else if (ev === 'error') {
+    var code = (typeof data.code === 'number') ? data.code : 0;
+    this._emit('onError', { data: code, target: this });
+  } else if (ev === 'tick') {
+    this.time = +data.t || 0;
+    this.duration = +data.d || 0;
+    if (typeof data.st === 'number') this.state = data.st;
+    this.tickAt = Date.now();
+  } else if (ev === 'meta') {
+    if (data && (data.title || data.videoId)) this.videoData = { video_id: data.videoId || '', title: data.title || '', author: data.author || '' };
+  }
+};
+YtBridgePlayer.prototype.playVideo = function(){ this._cmd('play'); };
+YtBridgePlayer.prototype.pauseVideo = function(){ this._cmd('pause'); };
+YtBridgePlayer.prototype.seekTo = function(pos, allow){
+  var t = Math.max(0, +pos || 0);
+  this.time = t; this.tickAt = Date.now();
+  this._cmd('seek', [t, allow !== false]);
+};
+YtBridgePlayer.prototype.loadVideoById = function(id, start){
+  this.videoId = String(id || ''); this.time = 0; this.duration = 0; this.state = -1;
+  this._cmd('load', [this.videoId, start || 0]);
+};
+YtBridgePlayer.prototype.cueVideoById = function(id){
+  this.videoId = String(id || ''); this.time = 0; this.duration = 0; this.state = -1;
+  this._cmd('cue', [this.videoId]);
+};
+YtBridgePlayer.prototype.setVolume = function(v){ this._cmd('volume', [v]); };
+YtBridgePlayer.prototype.mute = function(){ this._cmd('mute'); };
+YtBridgePlayer.prototype.unMute = function(){ this._cmd('unmute'); };
+YtBridgePlayer.prototype.setPlaybackRate = function(r){ this._cmd('rate', [r]); };
+YtBridgePlayer.prototype.setPlaybackQuality = function(q){ this._cmd('quality', [q]); };
+YtBridgePlayer.prototype.getPlayerState = function(){ return this.state; };
+YtBridgePlayer.prototype.getCurrentTime = function(){
+  var t = this.time || 0;
+  if (this.state === 1 && this.tickAt) {           // 재생 중이면 마지막 보고 뒤 흐른 만큼 이어 준다
+    var extra = (Date.now() - this.tickAt) / 1000;
+    if (extra > 0) t += Math.min(extra, 0.6);
+  }
+  if (this.duration > 0 && t > this.duration) t = this.duration;
+  return t;
+};
+YtBridgePlayer.prototype.getDuration = function(){ return this.duration || 0; };
+YtBridgePlayer.prototype.getVideoData = function(){ return this.videoData || {}; };
+YtBridgePlayer.prototype.destroy = function(){
+  this.dead = true;
+  if (this.timer) { try { clearTimeout(this.timer); } catch (e) {} this.timer = 0; }
+  try { window.removeEventListener('message', this._onMsg, false); } catch (e2) {}
+  try { if (this.frame && this.frame.parentNode) this.frame.parentNode.removeChild(this.frame); } catch (e3) {}
+  this.frame = null;
+};
+
+/* =========================================================
    유튜브 저화질 · TV 에서 렉이 심하다는 제보(11/29)
    ---------------------------------------------------------
    유튜브 iframe 안의 디코딩·합성은 우리가 못 줄이니, 화질을 낮게 잡아
@@ -7401,8 +7581,10 @@ function loadYouTubeApi(){
 function ytMount(videoId, opts){
   if (!videoId) return Promise.resolve(false);
   opts = opts || {};
-  return loadYouTubeApi().then(function(YTn){
-    if (!YTn || !YTn.Player) throw new Error('api');
+  var bridge = ytUseBridge();                     // 앱(Capacitor)이면 https 브리지 — 오류 153 회피
+  var api = bridge ? Promise.resolve(null) : loadYouTubeApi();
+  return api.then(function(YTn){
+    if (!bridge && (!YTn || !YTn.Player)) throw new Error('api');
     if (!YT.player) {
       var el = $('yt-player');
       if (!el) throw new Error('mount');
@@ -7413,11 +7595,19 @@ function ytMount(videoId, opts){
       };
       /* 저사양 TV: 처음부터 낮은 화질(240p)로 달라고 힌트를 넣는다 */
       if (ytLowQuality()) { vars.vq = YT_LOW_Q; vars.suggestedQuality = YT_LOW_Q; }
-      YT.player = new YTn.Player('yt-player', {
-        videoId: videoId,
-        playerVars: vars,
-        events: { onReady: onYtReady, onStateChange: onYtState, onError: onYtError, onApiChange: onYtApi }
-      });
+      if (bridge) {
+        YT.player = new YtBridgePlayer('yt-player', {
+          videoId: videoId,
+          playerVars: vars,
+          events: { onReady: onYtReady, onStateChange: onYtState, onError: onYtError, onApiChange: onYtApi }
+        });
+      } else {
+        YT.player = new YTn.Player('yt-player', {
+          videoId: videoId,
+          playerVars: vars,
+          events: { onReady: onYtReady, onStateChange: onYtState, onError: onYtError, onApiChange: onYtApi }
+        });
+      }
       YT.ready = false;
     }
     /* 이미 있는 플레이어는 자동재생 없이 영상만 갈아끼운다
@@ -7550,9 +7740,15 @@ function onYtEnded(src){
   queueAdvance();
 }
 
-function onYtError(){
+function onYtError(e){
   YT.ready = false;
-  showYtCover('이 영상을 재생할 수 없어요 · 링크와 공개 설정을 확인해 주세요');
+  var code = (e && typeof e.data === 'number') ? e.data : -1;
+  showYtCover('이 영상을 재생할 수 없어요 · 링크와 공개 설정을 확인해 주세요' + (code > 0 ? ' (오류 ' + code + ')' : ''));
+  /* 브리지 자체가 안 뜬 경우(망·차단)는 다음 곡 때 새로 만들도록 놓아 준다 */
+  if (YT.player && YT.player.isBridge && (code === 0 || (e && e.bridge === 'timeout'))) {
+    try { YT.player.destroy(); } catch (e2) {}
+    YT.player = null;
+  }
   if (!S.ytErrorShown) {
     S.ytErrorShown = true;
     toast('유튜브 영상을 재생할 수 없어요 (링크 확인)', 2600);
@@ -17113,6 +17309,46 @@ function pwaRegister(){
 }
 
 /* =========================================================
+   앱 안의 안전 영역 (12/02)
+   ---------------------------------------------------------
+   iOS WKWebView(Capacitor)에서 env(safe-area-inset-*) 이 0 으로 오는 경우가 있다
+   → 방 화면 헤더가 상태바·다이나믹 아일랜드 밑으로 올라간다(앱 스크린샷 제보).
+   네이티브(AppDelegate.swift 의 SyncBridgeViewController)가 실제 safeAreaInsets 를
+   --safe-top/right/bottom/left 로 넣어 주고, CSS 는 var(--safe-…, env(…)) 로 읽는다.
+   끝내 아무 값도 안 오면(예전 앱 껍데기) 아이폰에서만 노치 아래로 들어가지 않게 최소 여유를 둔다.
+   ========================================================= */
+function safeAreaInit(){
+  try {
+    var C = window.Capacitor;
+    if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
+    var root = document.documentElement;
+    if (root.classList) root.classList.add('is-native');
+    var ios = true;
+    try { ios = (C.getPlatform ? C.getPlatform() : 'ios') === 'ios'; } catch (e1) { ios = true; }
+    var probe = document.createElement('div');
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:env(safe-area-inset-top, 0px);opacity:0;pointer-events:none';
+    if (document.body) document.body.appendChild(probe);
+    var cleanup = function(){ try { if (probe.parentNode) probe.parentNode.removeChild(probe); } catch (e) {} };
+    var cssTop = function(){ return parseFloat(getComputedStyle(root).getPropertyValue('--safe-top')) || 0; };
+    var check = function(){
+      var envTop = probe.offsetHeight || 0;
+      if (envTop > 0 || cssTop() > 0) { cleanup(); return true; }
+      return false;
+    };
+    if (check()) return;
+    setTimeout(function(){
+      if (check()) return;
+      if (ios) {                       // 다이나믹 아일랜드(약 37px) 아래 + 여유 · 홈 인디케이터(34px)
+        root.style.setProperty('--safe-top', '47px');
+        root.style.setProperty('--safe-bottom', '28px');
+      }
+      cleanup();
+    }, 2500);
+  } catch (e3) {}
+}
+
+/* =========================================================
    시작
    ========================================================= */
 function plInit(){
@@ -17191,6 +17427,7 @@ function plInit(){
   plSyncFileOpt();
   pwaHead();
   pwaRegister();
+  safeAreaInit();
   plOfflineUI();
   /* 시크바 진동 + 주요 버튼 touchend 진동 (iOS 는 click 보다 touchend 가 확실할 때가 있다) */
   hapSlideBind();

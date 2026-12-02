@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050506">
+<title>SYNC · YouTube</title>
+<!--
+  유튜브 HTTPS 브리지 (2026-12-02)
+  ---------------------------------------------------------------
+  앱(Capacitor) 웹뷰의 출처는 capacitor://localhost(iOS)·https://localhost(Android)
+  라서 유튜브 IFrame API 에 표준 https Referer 가 가지 않는다 → "오류 153".
+  이 페이지는 https://sync-player-olive.vercel.app/yt-embed.html 에서 열려
+  그 안에서 진짜 YT.Player 를 만들고, 부모(app)와 postMessage 로만 대화한다.
+
+    부모 → 여기 : { __syncYt:1, ch, cmd, args }
+    여기 → 부모 : { __syncYt:1, ch, ev, data }
+
+    ev: ready {videoId,title,author} · state {st} · error {code}
+        tick {t,d,st} (250ms) · meta {videoId,title,author}
+-->
+<style>
+  html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden}
+  #player{position:absolute;top:0;left:0;width:100%;height:100%}
+  #player iframe{position:absolute;top:0;left:0;width:100%!important;height:100%!important;border:0}
+</style>
+</head>
+<body>
+<div id="player"></div>
+<script>
+(function(){
+  'use strict';
+
+  var Q = new URLSearchParams(location.search || '');
+  var CH = Q.get('ch') || '';
+  var VIDEO = Q.get('v') || '';
+  var parentWin = window.parent;
+  var isTop = (parentWin === window);
+  var player = null;
+  var ready = false;
+  var queue = [];
+  var tick = 0;
+  var metaSent = '';
+
+  function send(ev, data){
+    if (isTop) return;                       // 단독으로 열었을 때는 조용히
+    try {
+      parentWin.postMessage({ __syncYt: 1, ch: CH, ev: ev, data: data || null }, '*');
+    } catch (e) {}
+  }
+
+  function meta(){
+    var d = null;
+    try { d = player && player.getVideoData ? player.getVideoData() : null; } catch (e) { d = null; }
+    if (!d) return null;
+    return {
+      videoId: d.video_id || d.videoId || '',
+      title: d.title || '',
+      author: d.author || ''
+    };
+  }
+
+  function sendMeta(force){
+    var m = meta();
+    if (!m) return;
+    var key = m.videoId + '|' + m.title;
+    if (!force && key === metaSent) return;
+    metaSent = key;
+    send('meta', m);
+  }
+
+  function sendTick(){
+    if (!ready || !player) return;
+    var t = 0, d = 0, st = -1;
+    try { t = player.getCurrentTime ? (+player.getCurrentTime() || 0) : 0; } catch (e1) { t = 0; }
+    try { d = player.getDuration ? (+player.getDuration() || 0) : 0; } catch (e2) { d = 0; }
+    try { st = player.getPlayerState ? player.getPlayerState() : -1; } catch (e3) { st = -1; }
+    send('tick', { t: t, d: d, st: st });
+    sendMeta(false);
+  }
+
+  function run(msg){
+    if (!player) return;
+    var a = msg.args || [];
+    try {
+      switch (msg.cmd) {
+        case 'play': if (player.playVideo) player.playVideo(); break;
+        case 'pause': if (player.pauseVideo) player.pauseVideo(); break;
+        case 'seek': if (player.seekTo) player.seekTo(+a[0] || 0, a[1] !== false); break;
+        case 'load': if (player.loadVideoById) player.loadVideoById(String(a[0] || '')); break;
+        case 'cue': if (player.cueVideoById) player.cueVideoById(String(a[0] || '')); break;
+        case 'volume': if (player.setVolume) player.setVolume(Math.max(0, Math.min(100, Math.round(+a[0] || 0)))); break;
+        case 'mute': if (player.mute) player.mute(); break;
+        case 'unmute': if (player.unMute) player.unMute(); break;
+        case 'rate': if (player.setPlaybackRate) player.setPlaybackRate(+a[0] || 1); break;
+        case 'quality': if (player.setPlaybackQuality) player.setPlaybackQuality(String(a[0] || '')); break;
+        case 'videoData': sendMeta(true); break;
+        case 'stop': if (player.stopVideo) player.stopVideo(); break;
+      }
+    } catch (e) {}
+  }
+
+  window.addEventListener('message', function(e){
+    var d = e && e.data;
+    if (!d || d.__syncYt !== 1) return;
+    if (CH && d.ch && d.ch !== CH) return;
+    if (!d.cmd) return;
+    if (!ready) { queue.push(d); return; }
+    run(d);
+  }, false);
+
+  function onReady(){
+    ready = true;
+    send('ready', meta() || null);
+    sendMeta(true);
+    sendTick();
+    while (queue.length) run(queue.shift());
+    if (!tick) tick = setInterval(sendTick, 250);
+  }
+
+  function fail(code){
+    send('error', { code: code });
+  }
+
+  function start(){
+    if (!window.YT || !window.YT.Player) {
+      /* 스크립트가 12초 안에 안 오면 알린다 (오프라인·차단) */
+      setTimeout(function(){ if (!ready && (!window.YT || !window.YT.Player)) fail(0); }, 12000);
+      return;
+    }
+    var opts = {
+      width: '100%',
+      height: '100%',
+      playerVars: {
+        playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, cc_load_policy: 0,
+        controls: 0, disablekb: 1, fs: 0, enablejsapi: 1, origin: location.origin
+      },
+      events: {
+        onReady: onReady,
+        onStateChange: function(e){
+          send('state', { st: (e && typeof e.data === 'number') ? e.data : -1 });
+          if (e && e.data === 1) { sendMeta(false); sendTick(); }
+        },
+        onError: function(e){
+          var code = (e && typeof e.data === 'number') ? e.data : 0;
+          fail(code);
+        }
+      }
+    };
+    if (VIDEO) opts.videoId = VIDEO;
+    try {
+      player = new window.YT.Player('player', opts);
+    } catch (err) {
+      fail(0);
+    }
+  }
+
+  window.readyForBridge = true;
+
+  /* IFrame API 로더 — onYouTubeIframeAPIReady 뒤에 start() */
+  window.onYouTubeIframeAPIReady = start;
+  var s = document.createElement('script');
+  s.src = 'https://www.youtube.com/iframe_api';
+  s.async = true;
+  s.onerror = function(){ fail(0); };
+  document.head.appendChild(s);
+
+  /* 로더가 이미 끝난 상태(캐시)면 바로 */
+  setTimeout(function(){ if (window.YT && window.YT.Player && !player) start(); }, 1500);
+})();
+</script>
+</body>
+</html>

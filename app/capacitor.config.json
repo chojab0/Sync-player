@@ -12,6 +12,13 @@
     "contentInset": "never",
     "scrollEnabled": false
   },
+  "server": {
+    "androidScheme": "https",
+    "allowNavigation": [
+      "sync-player-olive.vercel.app",
+      "chojab0.github.io"
+    ]
+  },
   "plugins": {
     "SplashScreen": {
       "launchShowDuration": 700,
