@@ -180,10 +180,12 @@ jobs:
           웹 버전은 그대로 https://sync-player-olive.vercel.app/ 에서도 쓸 수 있습니다.
           EOF
 
-          if gh release view app-latest >/dev/null 2>&1; then
-            gh release edit app-latest --title "SYNC 앱 최신 빌드" --notes "$NOTES" --latest
+          # 이 잡은 체크아웃이 없어 gh 가 저장소를 못 찾는다 — -R 로 저장소를 못 박는다
+          REPO="$GITHUB_REPOSITORY"
+          if gh release view app-latest -R "$REPO" >/dev/null 2>&1; then
+            gh release edit app-latest -R "$REPO" --title "SYNC 앱 최신 빌드" --notes "$NOTES" --latest
           else
-            gh release create app-latest --title "SYNC 앱 최신 빌드" --notes "$NOTES" --target "$GITHUB_SHA" --latest
+            gh release create app-latest -R "$REPO" --title "SYNC 앱 최신 빌드" --notes "$NOTES" --target "$GITHUB_SHA" --latest
           fi
-          gh release upload app-latest "$APK" "$IPA" --clobber
-          gh release view app-latest --json url,assets --jq '.url, (.assets[] | "  \(.name)  \(.size) bytes")'
+          gh release upload app-latest -R "$REPO" "$APK" "$IPA" --clobber
+          gh release view app-latest -R "$REPO" --json url,assets --jq '.url, (.assets[] | "  \(.name)  \(.size) bytes")'
