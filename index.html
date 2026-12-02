@@ -3517,8 +3517,9 @@ body:not(.ui-classic) .key{border-radius:18px}
    8. 화면 크기별 — 좁은 폰 / 가로 / 넓은 화면
    ========================================================= */
 @media (max-width:759px){
-  body:not(.ui-classic) .topbar{margin:0 -14px;padding-left:14px;padding-right:14px}
+  /* 방 화면은 양옆 여백이 14px 이라 헤더도 그만큼만 내민다 · 참여 화면은 22px 그대로 */
   body:not(.ui-classic) #screen-room{padding-left:14px;padding-right:14px}
+  body:not(.ui-classic) #screen-room .topbar{margin:0 -14px;padding-left:14px;padding-right:14px}
 }
 @media (max-width:400px){
   body:not(.ui-classic) .i2-f{font-size:28px}
