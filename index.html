@@ -15220,7 +15220,7 @@ function tick(){
     syncCheck();                      // 기준: 파일 0.18s / 유튜브 0.45s
     updateSyncUI();
   }
-  lyrTick(false);                     // 지금 소절 강조 + 자동 스크롤
+  if (!TAP.open) lyrTick(false);      // 지금 소절 강조 + 자동 스크롤 (싱크 시트가 떠 있는 동안은 쉼 · 12/03)
 
   if (!isYouTube() && S.role === 'host' && S.playing && S.hasFile && audio.duration && !audio.ended) {
     if (audio.currentTime > audio.duration - 0.05) { /* ended 핸들러가 처리 */ }
