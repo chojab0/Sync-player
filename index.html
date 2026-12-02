@@ -4054,6 +4054,7 @@ html.is-native[data-theme="light"] .np-line{background:rgba(0,0,0,.1)}
 
 /* --- 화면 여백 — 하단 껍데기·상단 알약 자리를 비켜 준다 --- */
 html.is-native .screen{padding-bottom:calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 108px)}
+html.is-native.has-mini .screen{padding-bottom:calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 176px)}
 html.is-native #screen-home,
 html.is-native #screen-library,
 html.is-native #screen-settings{padding-top:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 62px)}
@@ -4113,7 +4114,8 @@ html.is-native .nlib-now h3{margin:0 0 10px;display:flex;align-items:center;just
 html.is-native .nlib-now h3 b{font-size:10px;font-weight:700;letter-spacing:.02em;color:var(--nt-ink2);text-transform:none}
 html.is-native .nlib-now p{margin:0;font-size:13px;font-weight:600;letter-spacing:-.02em;color:var(--nt-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.is-native .nlib-now small{display:block;margin-top:4px;font-size:11px;color:var(--nt-ink2);line-height:1.5}
-html.is-native .nlib-now .nlib-go{margin-top:12px;width:100%;height:46px;border-radius:16px;font-size:13px;font-weight:700;color:#04170f;background:var(--nt-mint);border:1px solid transparent}
+html.is-native .nlib-now .nlib-go{margin-top:12px;width:100%;height:46px;border-radius:16px;font-size:13px;font-weight:700;color:rgba(var(--nt-mint-rgb),.96);background:rgba(var(--nt-mint-rgb),.12);border:1px solid rgba(var(--nt-mint-rgb),.3);transition:background .16s ease,transform .16s ease}
+html.is-native .nlib-now .nlib-go:active{background:rgba(var(--nt-mint-rgb),.2);transform:scale(.985)}
 html.is-native .nlib-now .nlib-go[hidden]{display:none}
 html.is-native[data-theme="light"] .nlib-now .nlib-go,
 html.is-native[data-theme="aero"] .nlib-now .nlib-go{color:#04231a}
