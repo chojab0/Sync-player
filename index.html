@@ -4060,6 +4060,8 @@ html.is-native #screen-home,
 html.is-native #screen-library,
 html.is-native #screen-settings{padding-top:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 62px)}
 html.is-native .topbar{padding-top:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 58px)}
+/* 시트·모달이 떠 있는 동안엔 네이티브 탭바를 숨기지만, 그래도 마지막 버튼이 홈 인디케이터에 닿지 않게 여유 */
+html.is-native .sheet-wrap{padding-bottom:calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 22px)}
 html.is-native #toast-wrap{bottom:calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 98px)}
 html.is-native.has-mini #toast-wrap{bottom:calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 164px)}
 html.is-native .offline-bar{bottom:calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 98px)}
@@ -4208,6 +4210,8 @@ html.is-native .nh-top{
 }
 html.is-native .nh-top:active{transform:scale(.96)}
 html.is-native .nh-top svg{width:14px;height:14px}
+/* 코드 참여는 아래 카드(.mode-btn.guest) 하나로 — 우상단 알약과 겹쳐 두 개로 보이던 것 (12/02) */
+html.is-native .nh-top{display:none}
 html.is-native .nh-eyebrow{
   display:block;margin:6px 0 0;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--nt-ink3);
 }
@@ -4266,7 +4270,9 @@ html.is-native .nh-plist-go{flex:0 0 auto;font-size:11.5px;font-weight:700;color
 
 /* ---------- 방 : 풀 블리드 플레이어 ---------- */
 html.is-native #screen-room{
-  position:relative;overflow-x:hidden;
+  /* position 은 .screen 의 fixed 를 그대로 둔다 — 여기서 relative 로 덮으면 body(overflow:hidden) 안에서
+     화면이 위아래로 그냥 길어져 버려 앱에서 스크롤이 죽는다 (12/02 '스크롤이 안 돼' 제보) */
+  overflow-x:hidden;
   padding:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 52px) 0 calc(var(--nt-h) + 96px);
   background:#050506;
 }
@@ -10333,6 +10339,7 @@ function themePaint(){
   try {
     if (THEME.cur !== 'cover') document.documentElement.classList.remove('has-cover-tint');
   } catch (e) {}
+  try { ntThemePush(); } catch (eT) {}
 }
 /* 제목에서 뽑는 감성 팔레트 — 커버 색 추출이 막힐 때(CORS) 쓰는 폴백 */
 function themeCoverPalette(){
@@ -18296,7 +18303,7 @@ function ntPaint(force){
   }
 
   /* 껍데기 보임/숨김 — 인트로는 완전 몰입, 참여 화면은 아일랜드만, 전체화면은 둘 다 숨김 */
-  var hideBottom = (scr === 'intro' || scr === 'join' || !!FS.open);
+  var hideBottom = (scr === 'intro' || scr === 'join' || !!FS.open || ntOverlayOpen());
   var hideIsland = (scr === 'intro' || !!FS.open);
   var root = document.documentElement;
   if (NT.hideBottom !== hideBottom) {
@@ -18346,7 +18353,7 @@ function ntPaint(force){
    · 네이티브(iOS) 브리지 — UITabBar · 미니 플레이어 · 진동 · 지금 재생
    · 유튜브가 백그라운드에서 멈추면 되살리기
    ========================================================= */
-var NTX = { nat: false, hap: false, inset: 0, sig: '', now: '', chrome: null, tab: '' };
+var NTX = { nat: false, hap: false, inset: 0, sig: '', now: '', chrome: null, tab: '', theme: '' };
 
 /* 네이티브로 보내기 — iOS 는 window.webkit.messageHandlers.nativeUI */
 function ntxSend(obj){
@@ -18356,6 +18363,45 @@ function ntxSend(obj){
   } catch (e) {}
   return false;
 }
+/* 시트·모달·오버레이가 떠 있는지 — 떠 있는 동안엔 네이티브 탭바·미니 플레이어를 숨긴다 (12/02)
+   ('이 방을 나가시겠어요?' 의 취소 버튼이 탭바에 가려지던 제보) */
+function ntOverlayOpen(){
+  try {
+    var list = document.querySelectorAll('.sheet-wrap, .overlay');
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (!el || !el.classList || el.classList.contains('hidden')) continue;
+      /* position:fixed 인 시트는 offsetParent 가 null 이라, 실제로 그려지는지로 본다 */
+      var cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      var r = el.getBoundingClientRect();
+      if (r.width > 1 && r.height > 1) return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+/* 테마 강조색·밝기를 네이티브 껍데기(탭바 tint·미니 플레이어 게이지·다크/라이트)에 알린다 (12/02) */
+function ntThemePush(){
+  if (!NTX.nat) return;
+  try {
+    var cs = getComputedStyle(document.documentElement);
+    var m = /(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(String(cs.getPropertyValue('--mint-rgb') || ''));
+    var accent = '#34f5a5';
+    if (m) {
+      accent = '#' + [m[1], m[2], m[3]].map(function(v){
+        var h = (+v).toString(16); return h.length < 2 ? '0' + h : h;
+      }).join('');
+    }
+    var t = (typeof THEME !== 'undefined' && THEME.cur) ? THEME.cur : 'dark';
+    var isLight = (t === 'light' || t === 'aero');
+    var sig = accent + (isLight ? '|L' : '|D');
+    if (NTX.theme === sig) return;
+    NTX.theme = sig;
+    ntxSend({ type: 'theme', accent: accent, isLight: isLight });
+  } catch (e) {}
+}
+
 function ntxArt(imgSel, icoSel, url, fallback){
   var img = $(imgSel), ico = $(icoSel);
   if (!img) return;
@@ -18442,7 +18488,8 @@ function ntHomeList(){
 /* ---------- 네이티브 브리지 (탭바 · 미니 플레이어 · 지금 재생) ---------- */
 function ntNativePush(){
   if (!NTX.nat) return;
-  var show = !!(S.room && mediaHas() && NT.screen !== 'room' && NT.screen !== 'intro' && NT.screen !== 'join' && !FS.open);
+  var overlay = ntOverlayOpen();
+  var show = !!(S.room && mediaHas() && NT.screen !== 'room' && NT.screen !== 'intro' && NT.screen !== 'join' && !FS.open && !overlay);
   var dur = mediaDuration(), pos = mediaPos();
   var pct = (isFinite(dur) && dur > 0) ? Math.round(clamp(pos / dur, 0, 1) * 1000) / 10 : 0;
   var title = mediaHas() ? ntTrackName() : '';
@@ -18457,7 +18504,7 @@ function ntNativePush(){
     NTX.now = nowSig;
     ntxSend({ type: 'now', title: title || 'SYNC', artist: sub || 'SYNC', playing: !!S.playing, pos: Math.round(pos), dur: Math.round(dur), art: coverUrl() });
   }
-  var chrome = (NT.screen !== 'intro' && !FS.open);
+  var chrome = (!!NT.screen && NT.screen !== 'intro' && !FS.open && !overlay);
   if (NTX.chrome !== chrome) { NTX.chrome = chrome; ntxSend({ type: 'chrome', visible: chrome }); }
   var tab = (NT.screen === 'room') ? 'room' : NT.tab;
   if (NTX.tab !== tab) { NTX.tab = tab; ntxSend({ type: 'tab', tab: tab }); }
@@ -18472,6 +18519,7 @@ function ntxBindNative(){
   NTX.inset = inset || 96;
   try { document.documentElement.style.setProperty('--nt-inset', NTX.inset + 'px'); } catch (e2) {}
   ntxSend({ type: 'ready', platform: 'ios' });
+  try { ntThemePush(); } catch (eT) {}
   NTX.tab = ''; NTX.chrome = null; NTX.sig = ''; NTX.now = '';
   ntNativePush();
 }
@@ -18494,6 +18542,16 @@ window.nativeResync = function(){ try { var b = $('btn-resync'); if (b) b.click(
 window.nativeOpenRoom = function(){ try { if (S.room) { showScreen('room'); ntPaint(true); } } catch (e) {} };
 window.nativeExpand = function(){ try { unlockAudio(); } catch (e) {} try { fsOpen(); } catch (e2) {} };
 window.nativeTabBarInset = function(px){ NTX.inset = +px || 0; try { document.documentElement.style.setProperty('--nt-inset', (NTX.inset || 96) + 'px'); } catch (e) {} };
+/* 껍데기가 '다시 틀어 봐' 할 때 (백그라운드 진입·통화 끝) — 재생 중이었으면 이어 간다 (12/02) */
+window.nativeResumeAudio = function(){
+  try {
+    if (!S.playing) return;
+    BG.userPaused = false;
+    if (isYouTube() && YT.player && YT.ready && YT.player.playVideo) { YT.cmdAt = Date.now(); YT.player.playVideo(); }
+    else if (audio && audio.paused && audio.play) audio.play().catch(function(){});
+    ntNativePush();
+  } catch (e) {}
+};
 
 /* ---------- 백그라운드에서 유튜브·오디오가 멈추면 되살리기 ---------- */
 var BG = { userPaused: false, timer: 0, wasPlaying: false };
@@ -18502,6 +18560,8 @@ function bgWatch(){
     var hidden = (document.visibilityState === 'hidden');
     if (hidden) {
       BG.wasPlaying = !!S.playing;
+      /* 잠금화면·다이나믹 아일랜드에 '지금 재생'을 밀어 두고 웹뷰가 잠들어도 남게 한다 */
+      try { ntNativePush(); } catch (eP) {}
       if (!BG.wasPlaying || !NTX.nat) return;
       if (BG.timer) { try { clearInterval(BG.timer); } catch (e) {} }
       var n = 0;

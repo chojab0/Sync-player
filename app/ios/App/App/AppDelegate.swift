@@ -130,6 +130,10 @@ final class SyncAudio {
     private var ready = false
     private var artCache: [String: MPMediaItemArtwork] = [:]
     private var artLoading: Set<String> = []
+    /// 마지막으로 받은 'now' — 백그라운드로 갈 때 잠금화면·다이나믹 아일랜드에 한 번 더 밀어 준다 (12/02)
+    private var last: (title: String, artist: String, playing: Bool, pos: Double, dur: Double, art: String?)?
+
+    var isPlaying: Bool { return last?.playing ?? false }
 
     func start() {
         guard !ready else { return }
@@ -168,6 +172,31 @@ final class SyncAudio {
             SyncWeb.shared.eval("window.nativePrev && window.nativePrev()")
             return .success
         }
+        /* 통화·시리 등으로 세션이 끊겼다 돌아오면 소리를 되살린다 */
+        NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
+            guard let self = self,
+                  let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  let type = AVAudioSession.InterruptionType(rawValue: raw),
+                  type == .ended else { return }
+            self.reactivate()
+            self.reassert()
+            if self.isPlaying { SyncWeb.shared.eval("window.nativeResumeAudio && window.nativeResumeAudio()") }
+        }
+    }
+
+    /// 잠금화면·다이나믹 아일랜드의 '지금 재생'을 마지막 상태로 다시 그린다
+    func reassert() {
+        guard let l = last else { return }
+        var info: [String: Any] = [:]
+        info[MPMediaItemPropertyTitle] = l.title
+        info[MPMediaItemPropertyArtist] = l.artist
+        info[MPNowPlayingInfoPropertyPlaybackRate] = l.playing ? 1.0 : 0.0
+        info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = max(0, l.pos)
+        info[MPNowPlayingInfoPropertyMediaType] = NSNumber(value: MPNowPlayingInfoMediaType.audio.rawValue)
+        if l.dur > 0 { info[MPMediaItemPropertyPlaybackDuration] = l.dur }
+        if let key = l.art, let cached = artCache[key] { info[MPMediaItemPropertyArtwork] = cached }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        MPNowPlayingInfoCenter.default().playbackState = l.playing ? .playing : .paused
     }
 
     func reactivate() {
@@ -176,11 +205,13 @@ final class SyncAudio {
     }
 
     func nowPlaying(title: String, artist: String, playing: Bool, pos: Double, dur: Double, art: String?) {
+        last = (title, artist, playing, pos, dur, art)
         var info: [String: Any] = [:]
         info[MPMediaItemPropertyTitle] = title
         info[MPMediaItemPropertyArtist] = artist
         info[MPNowPlayingInfoPropertyPlaybackRate] = playing ? 1.0 : 0.0
         info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = max(0, pos)
+        info[MPNowPlayingInfoPropertyMediaType] = NSNumber(value: MPNowPlayingInfoMediaType.audio.rawValue)
         if dur > 0 { info[MPMediaItemPropertyPlaybackDuration] = dur }
         if let key = art, let url = URL(string: key) {
             if let cached = artCache[key] {
@@ -204,6 +235,19 @@ final class SyncAudio {
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
         MPNowPlayingInfoCenter.default().playbackState = playing ? .playing : .paused
+    }
+}
+
+/// '#' 로 시작하는 강조색 문자열 → UIColor (잘못된 값이면 nil)
+extension UIColor {
+    convenience init?(syncHex hex: String) {
+        var s = hex.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        if s.hasPrefix("#") { s.removeFirst() }
+        guard s.count == 6, let v = UInt32(s, radix: 16) else { return nil }
+        self.init(red: CGFloat((v >> 16) & 0xFF) / 255.0,
+                  green: CGFloat((v >> 8) & 0xFF) / 255.0,
+                  blue: CGFloat(v & 0xFF) / 255.0,
+                  alpha: 1)
     }
 }
 
@@ -346,6 +390,15 @@ final class SyncMiniPlayer: UIVisualEffectView {
     func setPlaying(_ on: Bool) {
         play.setImage(UIImage(systemName: on ? "pause.fill" : "play.fill"), for: .normal)
     }
+    /// 테마 강조색 — 진행 게이지 색을 웹의 포인트 색과 맞춘다 (12/02)
+    func setAccent(_ color: UIColor) {
+        if let cg = fill.backgroundColor?.cgColor, cg == color.cgColor { return }
+        fill.backgroundColor = color
+    }
+    func setAccentHex(_ hex: String?) {
+        guard let hex = hex, let c = UIColor(syncHex: hex) else { return }
+        setAccent(c)
+    }
     func setProgress(_ pct: CGFloat) {
         let total = max(0, bounds.width - 20)
         fillWidth?.constant = total * max(0, min(1, pct))
@@ -377,7 +430,7 @@ final class SyncChrome: NSObject, UITabBarControllerDelegate, WKScriptMessageHan
     private var ticks = 0
     private var installed = false
     private var programmatic = false
-    private var chromeVisible = true
+    private var chromeVisible = false          // 웹이 chrome(visible:true) 를 보낼 때까지 숨김 — 부트 중 깜빡임 방지 (12/02)
     private var miniShown = false
 
     private let tabs: [(String, String, String)] = [
@@ -460,6 +513,8 @@ final class SyncChrome: NSObject, UITabBarControllerDelegate, WKScriptMessageHan
         bridge.addChild(tabC)
         bridge.view.addSubview(tabC.view)
         tabC.didMove(toParent: bridge)
+        tabC.view.isHidden = true              // 웹이 준비를 알리기 전에는 탭바를 띄우지 않는다 (첫 진입 깜빡임 · 12/02)
+        tabC.view.isUserInteractionEnabled = false
         tabC.selectedIndex = 0
         self.tabC = tabC
     }
@@ -556,8 +611,22 @@ final class SyncChrome: NSObject, UITabBarControllerDelegate, WKScriptMessageHan
             setChromeVisible(body["visible"] as? Bool ?? true)
         case "tab":
             select(tab: body["tab"] as? String ?? "home")
+        case "theme":
+            applyTheme(accent: body["accent"] as? String, isLight: body["isLight"] as? Bool ?? false)
         default:
             break
+        }
+    }
+
+    /// 웹 테마 → 네이티브 색·밝기 (탭바 tint · 미니 플레이어 게이지 · 다크/라이트) (12/02)
+    private func applyTheme(accent: String?, isLight: Bool) {
+        let style: UIUserInterfaceStyle = isLight ? .light : .dark
+        let color = accent.flatMap { UIColor(syncHex: $0) }
+        if let c = color { tabC?.tabBar.tintColor = c }
+        tabC?.overrideUserInterfaceStyle = style
+        if let m = mini {
+            m.overrideUserInterfaceStyle = style
+            if let c = color { m.setAccent(c) }
         }
     }
 
@@ -612,6 +681,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func applicationDidEnterBackground(_ application: UIApplication) {
         // Use this method to release shared resources, save user data, invalidate timers, and store enough application state information to restore your application to its current state in case it is terminated later.
         // If your application supports background execution, this method is called instead of applicationWillTerminate: when the user quits.
+        /* 화면을 나가도 소리와 '지금 재생'이 살아 있게 — 세션을 다시 열고 잠금화면·다이나믹 아일랜드 정보를 밀어 준다 (12/02) */
+        SyncAudio.shared.reactivate()
+        SyncAudio.shared.reassert()
+        SyncWeb.shared.eval("window.nativeResumeAudio && window.nativeResumeAudio()")
     }
 
     func applicationWillEnterForeground(_ application: UIApplication) {
