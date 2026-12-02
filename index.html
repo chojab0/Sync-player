@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="SYNC">
-<title>SYNC — 최대 4대 동시 재생</title>
+<title>SYNC — 최대 5대 동시 재생</title>
 <!-- 가변 폰트 · Pretendard Variable (오프라인이면 시스템 폰트로 자연스럽게 폴백) -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -861,7 +861,7 @@ input[type=range]:disabled::-webkit-slider-thumb{background:#8e8e93;box-shadow:n
 }
 .peer-line{text-align:center;font-size:10.5px;color:var(--dim2);opacity:.8;margin-bottom:0;padding-bottom:4px}
 
-/* ---------- peers · 최대 4대 ---------- */
+/* ---------- peers · 최대 5대 ---------- */
 .peers-card{display:none;padding:15px 16px 13px}
 .peers-card.show{display:block}
 .peers-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
@@ -2953,76 +2953,6 @@ html:not([data-theme="light"]):not([data-theme="aero"]) body:not(.ui-classic) .f
   body:not(.ui-classic) .player-card{padding:34px 34px 26px}
 }
 
-/* =========================================================
-   새 인트로 (기본 UI 전용) — 유리 카드가 스펙트럼과 함께 떠오른다
-   · 클래식은 메타볼 물방울 인트로를 그대로 쓴다 (.intro-eq 는 숨김)
-   ========================================================= */
-.intro-eq{display:none}
-body:not(.ui-classic) .intro-eq{display:block;position:absolute;left:50%;top:50%;width:224px;height:158px;margin:-79px 0 0 -112px;pointer-events:none}
-body:not(.ui-classic) .meta-canvas,
-body:not(.ui-classic) .wave-layer{display:none}
-.ie-glow{
-  position:absolute;left:50%;top:50%;width:320px;height:320px;margin:-160px 0 0 -160px;border-radius:50%;
-  background:radial-gradient(circle,rgba(var(--mint-rgb),.20) 0%,rgba(var(--mint-rgb),.055) 44%,rgba(0,0,0,0) 70%);
-  filter:blur(10px);opacity:0;
-  animation:ieGlowIn 1.15s cubic-bezier(.22,1,.36,1) both;
-}
-.ie-card{
-  position:absolute;left:0;top:0;right:0;bottom:0;
-  display:flex;flex-direction:column;justify-content:flex-end;gap:12px;
-  padding:18px 18px 16px;border-radius:28px;
-  border:1px solid rgba(255,255,255,.12);
-  box-shadow:0 32px 70px -34px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.16);
-  -webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);
-  background-image:linear-gradient(180deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,.03) 46%,rgba(255,255,255,.012) 100%);
-  opacity:0;transform:translateY(16px) scale(.95);
-  animation:ieCardIn .92s cubic-bezier(.22,1,.36,1) .04s both;
-}
-.ie-dots{position:absolute;left:18px;top:16px;display:flex;gap:4px}
-.ie-dots i{width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.22)}
-.ie-mark{
-  position:absolute;right:17px;top:13px;font-size:8.5px;font-weight:700;letter-spacing:.24em;
-  color:rgba(255,255,255,.5);text-indent:.24em;
-}
-.ie-bars{display:flex;align-items:flex-end;gap:4px;height:70px}
-.ie-bars i{
-  flex:1 1 0;min-width:0;border-radius:99px;
-  background-image:linear-gradient(180deg,rgba(var(--mint-rgb),.95) 0%,rgba(var(--mint-rgb),.34) 100%);
-  transform-origin:50% 100%;transform:scaleY(1);
-  opacity:0;animation:ieBarIn .5s ease both,ieBreathe 2.6s ease-in-out infinite alternate;
-}
-.ie-bars i:nth-child(1){height:22%;animation-delay:.30s,.85s}
-.ie-bars i:nth-child(2){height:46%;animation-delay:.34s,.90s}
-.ie-bars i:nth-child(3){height:74%;animation-delay:.38s,.80s}
-.ie-bars i:nth-child(4){height:52%;animation-delay:.42s,1.00s}
-.ie-bars i:nth-child(5){height:88%;animation-delay:.46s,.95s}
-.ie-bars i:nth-child(6){height:60%;animation-delay:.50s,1.05s}
-.ie-bars i:nth-child(7){height:100%;animation-delay:.54s,.90s}
-.ie-bars i:nth-child(8){height:56%;animation-delay:.50s,1.00s}
-.ie-bars i:nth-child(9){height:80%;animation-delay:.46s,.85s}
-.ie-bars i:nth-child(10){height:44%;animation-delay:.42s,.95s}
-.ie-bars i:nth-child(11){height:66%;animation-delay:.38s,1.05s}
-.ie-bars i:nth-child(12){height:36%;animation-delay:.34s,.88s}
-.ie-bars i:nth-child(13){height:20%;animation-delay:.30s,.98s}
-.ie-line{position:relative;height:5px;border-radius:99px;background:rgba(255,255,255,.10);overflow:hidden}
-.ie-line b{
-  position:absolute;left:0;top:0;bottom:0;width:38%;border-radius:99px;
-  background-image:linear-gradient(90deg,rgba(var(--mint-rgb),.55),rgba(var(--mint-rgb),.95));
-  transform-origin:0 50%;transform:scaleX(0);
-  animation:ieLineIn 1.05s cubic-bezier(.22,1,.36,1) .34s both;
-}
-@keyframes ieCardIn{0%{opacity:0;transform:translateY(16px) scale(.95)}55%{opacity:1}100%{opacity:1;transform:none}}
-@keyframes ieGlowIn{0%{opacity:0;transform:scale(.82)}100%{opacity:1;transform:none}}
-@keyframes ieBarIn{0%{opacity:0}100%{opacity:1}}
-@keyframes ieBreathe{0%{transform:scaleY(.78)}100%{transform:scaleY(1)}}
-@keyframes ieLineIn{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}
-@media (prefers-reduced-motion:reduce){
-  .ie-card{animation:none;opacity:1;transform:none}
-  .ie-glow{animation:none;opacity:1}
-  .ie-bars i{animation:none;opacity:1}
-  .ie-line b{animation:none;transform:none}
-}
-
 /* ---------- 6. '먼저 테마를' 미리보기 — 기본 카드에 이퀄라이저·유리 감성 ---------- */
 .eqbar{display:flex;align-items:flex-end;justify-content:space-between;height:17px;margin:2px 0 4px}
 .eqbar b{flex:0 0 3.5px;width:3.5px;border-radius:1.5px;background:rgba(255,255,255,.17)}
@@ -3045,10 +2975,653 @@ body:not(.ui-classic) .sty-opt[data-sty="default"] .sp-cover{
   background-image:linear-gradient(140deg,rgba(96,108,138,.95),rgba(28,30,38,.9) 72%);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
 }
+/* =========================================================
+   SYNC 기본 화면 3.0 — 새 인트로 & 레이아웃 대개편 (12/02)
+   ---------------------------------------------------------
+   · 이 블록의 모든 규칙은 body:not(.ui-classic) 아래에만 산다.
+     화면 스타일 '클래식'을 고르면 한 줄도 걸리지 않아 예전 UI·물방울 인트로가 그대로 남는다.
+   · 인트로는 인트로 전용 블록(.i2*)으로만 만들고, 예전 인트로 마크업(.intro-body)은
+     기본 화면에서만 숨긴다 → 클래식은 손대지 않는다.
+   · 어두운 테마 = 무대처럼 어두운 면 + 민트 앰비언트 / 밝은 테마 = 흰 종이 위 잉크
+   ========================================================= */
+
+/* ---------- 0. 배경 — 위에서 은은하게 번지는 앰비언트 ----------
+   body 의 배경은 건드리지 않는다 (인트로 동안 html.on-intro 가 검정으로 덮는 규칙과 싸우지 않게).
+   화면 뒤에 고정 레이어(.u3-bg) 하나를 깔고, 인트로에서는 그 레이어를 숨긴다. */
+.u3-bg{display:none}
+body:not(.ui-classic) .u3-bg{
+  display:block;position:fixed;top:0;right:0;bottom:0;left:0;z-index:0;pointer-events:none;
+  background-repeat:no-repeat;
+  background-color:#050506;
+  background-image:
+    radial-gradient(120% 62% at 50% -14%, rgba(var(--mint-rgb),.13) 0%, rgba(var(--mint-rgb),.045) 34%, rgba(0,0,0,0) 66%),
+    radial-gradient(90% 50% at 100% -6%, rgba(var(--focus-rgb),.10) 0%, rgba(var(--focus-rgb),0) 58%),
+    linear-gradient(180deg,#08090a 0%,#060607 44%,#000 100%);
+}
+html.on-intro .u3-bg{display:none}
+html[data-theme="light"] body:not(.ui-classic) .u3-bg{
+  background-image:
+    radial-gradient(120% 60% at 50% -12%, rgba(0,113,227,.10) 0%, rgba(255,255,255,0) 62%),
+    linear-gradient(180deg,#ffffff 0%,#f4f4f7 52%,#e9e9ef 100%);
+}
+html[data-theme="aero"] body:not(.ui-classic) .u3-bg{
+  background-image:
+    radial-gradient(110% 55% at 50% -10%, rgba(255,255,255,.85) 0%, rgba(255,255,255,0) 60%),
+    linear-gradient(180deg,#c6f0ff 0%,#7bd4f7 34%,#2fb2dd 66%,#0f7b9f 100%);
+}
+
+/* =========================================================
+   1. 새 인트로 — 하나의 원이 다섯 개로 퍼지고, 장점이 쌓인다
+   ========================================================= */
+.intro2{display:none}
+body:not(.ui-classic) .intro2{
+  display:block;position:absolute;top:0;right:0;bottom:0;left:0;
+  overflow:hidden;pointer-events:none;z-index:0;
+}
+/* 기본 화면에서는 예전 인트로(물방울·카피)를 쓰지 않는다 — 클래식은 그대로 */
+body:not(.ui-classic) #screen-intro .intro-body{display:none}
+/* 인트로 동안의 아래 버튼 영역 */
+body:not(.ui-classic) #screen-intro .intro-bottom{
+  position:absolute;left:0;right:0;bottom:0;z-index:3;
+  width:100%;max-width:none;margin:0;
+  padding:0 26px calc(env(safe-area-inset-bottom,0px) + 22px);
+  gap:12px;
+  animation:i2BottomIn .56s cubic-bezier(.22,1,.36,1) .24s both;
+}
+body:not(.ui-classic) #screen-intro .intro-bottom .primary-btn{
+  max-width:none;height:56px;font-size:16px;letter-spacing:-.01em;
+  box-shadow:0 22px 46px -22px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.06);
+}
+body:not(.ui-classic) #screen-intro .intro-foot{font-size:11px;color:rgba(255,255,255,.34);text-align:center}
+@keyframes i2BottomIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* 건너뛰기 — 오른쪽 위, 인트로를 기다리지 않고 바로 들어간다 */
+.intro-skip{display:none}
+body:not(.ui-classic) .intro-skip{
+  display:inline-flex;align-items:center;gap:6px;
+  position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:18px;z-index:4;
+  height:34px;padding:0 14px;border-radius:999px;
+  background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);
+  font-size:11.5px;font-weight:600;letter-spacing:-.01em;color:rgba(255,255,255,.5);
+  animation:i2BottomIn .5s ease .5s both;
+}
+body:not(.ui-classic) .intro-skip:active{background:rgba(255,255,255,.11);color:#fff}
+body:not(.ui-classic) .intro-skip svg{width:12px;height:12px;opacity:.7}
+
+/* 장면은 #screen-intro.i2-run 이 붙은 뒤에 출발한다 (부트 화면이 걷힌 직후 · JS 가 붙인다)
+   · JS 가 어떤 이유로 못 붙여도 아래 시작하기·건너뛰기는 그대로 떠서 앱에 들어갈 수 있다 */
+body:not(.ui-classic) .intro2 .i2-amb,
+body:not(.ui-classic) .intro2 .i2-d,
+body:not(.ui-classic) .intro2 .i2-feats,
+body:not(.ui-classic) .intro2 .i2-f span,
+body:not(.ui-classic) .intro2 .i2-brand,
+body:not(.ui-classic) .intro2 .i2-rule{animation-play-state:paused}
+body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-amb,
+body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-d,
+body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-feats,
+body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-f span,
+body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-brand,
+body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-rule{animation-play-state:running}
+
+/* --- 1-1. 바탕 글로우 --- */
+.i2-amb{
+  position:absolute;left:50%;top:31%;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;
+  background:radial-gradient(circle,rgba(var(--mint-rgb),.20) 0%,rgba(var(--mint-rgb),.07) 38%,rgba(0,0,0,0) 68%);
+  opacity:0;filter:blur(6px);
+  animation:i2Amb 3.9s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes i2Amb{
+  0%{opacity:0;transform:scale(.72)}
+  28%{opacity:.9;transform:scale(1)}
+  62%{opacity:.72;transform:scale(1.06)}
+  100%{opacity:.26;transform:scale(1.16)}
+}
+
+/* --- 1-2. 원 다섯 개 — 가운데에서 톡, 양옆으로 쫀득하게 --- */
+.i2-dots{position:absolute;left:0;right:0;top:30%;height:0}
+.i2-d{
+  position:absolute;left:50%;top:50%;width:48px;height:48px;border-radius:50%;
+  background:radial-gradient(circle at 34% 26%, #ffffff 0%, #e9ebee 44%, #c6c9cf 100%);
+  box-shadow:0 0 52px rgba(255,255,255,.22),0 14px 34px -14px rgba(0,0,0,.95);
+  opacity:0;transform:translate(-50%,-50%) scale(.2);
+  animation:i2Fan .9s cubic-bezier(.16,1.22,.3,1) both, i2Go .5s cubic-bezier(.4,0,.2,1) 1.3s forwards;
+}
+.i2-d1{--x:0px;animation-delay:.24s,1.34s}
+.i2-d2{--x:-64px;animation-delay:.4s,1.34s}
+.i2-d3{--x:64px;animation-delay:.4s,1.34s}
+.i2-d4{--x:-128px;animation-delay:.56s,1.34s}
+.i2-d5{--x:128px;animation-delay:.56s,1.34s}
+@keyframes i2Fan{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.18)}
+  22%{opacity:1}
+  62%{opacity:1;transform:translate(calc(-50% + var(--x) * 1.10),-50%) scale(1.07)}
+  82%{opacity:1;transform:translate(calc(-50% + var(--x) * .975),-50%) scale(.985)}
+  100%{opacity:1;transform:translate(calc(-50% + var(--x)),-50%) scale(1)}
+}
+@keyframes i2Go{
+  0%{opacity:1;transform:translate(calc(-50% + var(--x)),-50%) scale(1)}
+  60%{opacity:.42}
+  100%{opacity:0;transform:translate(calc(-50% + var(--x) * 1.12),-50%) scale(1.15)}
+}
+
+/* --- 1-3. 장점 세 쌍 — 왼쪽 정렬 큰 글씨 --- */
+.i2-feats{
+  position:absolute;left:0;right:0;top:36.5%;padding:0 26px;
+  display:flex;flex-direction:column;gap:22px;
+  animation:i2FeatsOut .3s cubic-bezier(.4,0,.6,1) 2.84s forwards;
+}
+.i2-f{
+  display:flex;flex-direction:column;gap:0;margin:0;overflow:hidden;
+  font-size:30px;line-height:1.18;font-weight:700;letter-spacing:-.055em;
+}
+.i2-f span{display:block;transform:translateY(112%);opacity:0}
+.i2-f span:first-child{color:#f4f5f7}
+.i2-f span:last-child{color:rgba(238,241,245,.44)}
+.i2-f1 span{animation:i2Rise .74s cubic-bezier(.16,1,.3,1) 1.72s both}
+.i2-f1 span:last-child{animation-delay:1.78s}
+.i2-f2 span{animation:i2Rise .74s cubic-bezier(.16,1,.3,1) 2.08s both}
+.i2-f2 span:last-child{animation-delay:2.14s}
+.i2-f3 span{animation:i2Rise .74s cubic-bezier(.16,1,.3,1) 2.44s both}
+.i2-f3 span:last-child{animation-delay:2.5s}
+.i2-f3 span:first-child{color:rgba(var(--mint-rgb),.9)}
+@keyframes i2Rise{from{transform:translateY(112%);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes i2FeatsOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-14px)}}
+
+/* --- 1-4. SYNC 로 정착 --- */
+.i2-brand{
+  position:absolute;left:0;right:0;top:calc(39% - 6px);padding:0 26px;
+  display:flex;flex-direction:column;align-items:flex-start;gap:10px;
+  opacity:0;animation:i2BrandIn .8s cubic-bezier(.22,1,.36,1) 3.0s both;
+}
+.i2-mark{
+  font-size:56px;font-weight:800;line-height:1;letter-spacing:-.05em;
+  background:linear-gradient(180deg,#ffffff 0%,#f4f5f7 56%,#c6c9d0 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.i2-tag{margin:0;font-size:12.5px;font-weight:500;letter-spacing:-.01em;color:rgba(255,255,255,.42)}
+.i2-rule{
+  display:block;width:0;height:1px;margin-top:2px;
+  background:linear-gradient(90deg,rgba(var(--mint-rgb),.85),rgba(var(--mint-rgb),0));
+  animation:i2Rule .8s cubic-bezier(.22,1,.36,1) 3.24s both;
+}
+@keyframes i2BrandIn{0%{opacity:0;transform:translateY(12px) scale(.985)}100%{opacity:1;transform:none}}
+@keyframes i2Rule{from{width:0;opacity:.9}to{width:132px;opacity:1}}
+
+/* =========================================================
+   2. 공통 색 — 기본 화면 전용 잉크·면 색 (테마마다 한 번만 바꾼다)
+   ========================================================= */
+body:not(.ui-classic){
+  --u3-ink:#f4f5f7;                       /* 기본 글자 */
+  --u3-ink2:rgba(255,255,255,.46);        /* 보조 글자 */
+  --u3-ink3:rgba(255,255,255,.28);        /* 흐린 글자 · 바닥글 */
+  --u3-eyebrow:rgba(255,255,255,.42);     /* 작은 이름표 */
+  --u3-surf:rgba(255,255,255,.032);       /* 조용한 면 */
+  --u3-surf2:rgba(255,255,255,.055);      /* 버튼 · 알약 */
+  --u3-line:rgba(255,255,255,.06);
+  --u3-card:linear-gradient(180deg,rgba(255,255,255,.068),rgba(255,255,255,.026));
+  --u3-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 22px 48px -34px rgba(0,0,0,.95);
+}
+html[data-theme="light"] body:not(.ui-classic){
+  --u3-ink:#1d1d1f;
+  --u3-ink2:rgba(0,0,0,.52);
+  --u3-ink3:rgba(0,0,0,.4);
+  --u3-eyebrow:rgba(0,0,0,.52);
+  --u3-surf:rgba(255,255,255,.72);
+  --u3-surf2:rgba(0,0,0,.045);
+  --u3-line:rgba(0,0,0,.06);
+  --u3-card:linear-gradient(180deg,#ffffff,#f6f6f9);
+  --u3-shadow:inset 0 1px 0 #fff,0 18px 40px -30px rgba(0,0,0,.35);
+}
+html[data-theme="aero"] body:not(.ui-classic){
+  --u3-ink:#062f3b;
+  --u3-ink2:rgba(4,40,52,.7);
+  --u3-ink3:rgba(4,40,52,.52);
+  --u3-eyebrow:rgba(4,40,52,.64);
+  --u3-surf:rgba(255,255,255,.5);
+  --u3-surf2:rgba(255,255,255,.6);
+  --u3-line:rgba(255,255,255,.6);
+  --u3-card:linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,.6));
+  --u3-shadow:inset 0 1px 0 #fff,0 18px 40px -34px rgba(3,66,90,.4);
+}
+
+/* =========================================================
+   3. 홈 — 히어로 인사 + 큰 모드 카드 + 아래 퀵 바
+   ========================================================= */
+body:not(.ui-classic) #screen-home{
+  justify-content:flex-start;align-items:stretch;
+  padding-left:22px;padding-right:22px;
+  padding-top:calc(env(safe-area-inset-top,0px) + 24px);
+  gap:0;
+}
+body:not(.ui-classic) #screen-home .brand{text-align:left;padding:0;flex:0 0 auto;margin-top:auto}
+.hero-eyebrow{display:none}
+body:not(.ui-classic) .hero-eyebrow{
+  display:flex;align-items:center;gap:8px;margin:0 0 14px;
+  font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--u3-eyebrow);
+}
+body:not(.ui-classic) .hero-eyebrow i{
+  width:5px;height:5px;border-radius:50%;background:rgba(var(--mint-rgb),.95);
+  box-shadow:0 0 10px rgba(var(--mint-rgb),.9);flex:0 0 auto;
+}
+body:not(.ui-classic) .hero-eyebrow b{
+  margin-left:auto;font-size:9.5px;font-weight:700;letter-spacing:.08em;
+  padding:4px 8px;border-radius:999px;color:rgba(var(--mint-rgb),.92);
+  background:rgba(var(--mint-rgb),.10);border:1px solid rgba(var(--mint-rgb),.24);
+}
+html[data-theme="light"] body:not(.ui-classic) .hero-eyebrow b{color:#0a7a56;background:rgba(10,159,110,.10);border-color:rgba(10,159,110,.24)}
+html[data-theme="aero"] body:not(.ui-classic) .hero-eyebrow b{color:#046a52;background:rgba(5,150,105,.12);border-color:rgba(5,150,105,.3)}
+body:not(.ui-classic) #screen-home .logo{
+  font-size:46px;font-weight:800;letter-spacing:-.05em;line-height:.94;
+  background:linear-gradient(180deg,#ffffff 0%,#eceef2 54%,#b3b7be 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+html[data-theme="light"] body:not(.ui-classic) #screen-home .logo{
+  background:linear-gradient(180deg,#1a1a1c 0%,#3a3a3e 60%,#6b6b72 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+html[data-theme="aero"] body:not(.ui-classic) #screen-home .logo{
+  background:linear-gradient(180deg,#04303d 0%,#0a5065 60%,#2b7f95 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+body:not(.ui-classic) #screen-home .tagline{
+  margin:12px 0 0;font-size:13.5px;font-weight:500;letter-spacing:-.012em;
+  color:var(--u3-ink2);line-height:1.5;
+}
+body:not(.ui-classic) .home-cards{margin-top:38px;gap:10px;max-width:none}
+/* 밝은 테마 카드는 흰 종이 — var() 를 못 읽는 환경에서도 같은 색이 나오게 값을 함께 적는다 */
+html[data-theme="light"] body:not(.ui-classic) .mode-btn{
+  background-color:#ffffff;
+  background-image:linear-gradient(180deg,#ffffff 0%,#f6f6f9 100%);
+  border-color:rgba(0,0,0,.06);
+}
+html[data-theme="aero"] body:not(.ui-classic) .mode-btn{
+  background-color:rgba(255,255,255,.62);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.9) 0%,rgba(255,255,255,.55) 100%);
+  border-color:rgba(255,255,255,.85);
+}
+body:not(.ui-classic) .mode-btn{
+  position:relative;overflow:hidden;
+  padding:18px 18px 18px 16px;gap:15px;border-radius:26px;
+  background:var(--u3-card);
+  border:1px solid var(--u3-line);
+  box-shadow:var(--u3-shadow);
+}
+body:not(.ui-classic) .mode-btn .ico{
+  flex:0 0 52px;height:52px;border-radius:17px;border:0;
+  background:linear-gradient(150deg,#5ff2b8 0%,#16b981 100%);
+  color:#04140d;
+  box-shadow:0 12px 26px -12px rgba(var(--mint-rgb),.75),inset 0 1px 0 rgba(255,255,255,.55);
+}
+body:not(.ui-classic) .mode-btn.guest .ico{
+  background:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.05));
+  color:#f2f4f6;border:1px solid rgba(255,255,255,.12);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
+}
+html[data-theme="light"] body:not(.ui-classic) .mode-btn.guest .ico{
+  background:linear-gradient(150deg,#f3f4f7,#e6e7ec);color:#3a3a3c;border-color:rgba(0,0,0,.07);
+  box-shadow:inset 0 1px 0 #fff;
+}
+html[data-theme="aero"] body:not(.ui-classic) .mode-btn.guest .ico{
+  background:linear-gradient(150deg,rgba(255,255,255,.95),rgba(255,255,255,.6));color:#0b4a5e;border-color:rgba(255,255,255,.9);
+}
+body:not(.ui-classic) .mode-btn .ico svg{width:24px;height:24px}
+body:not(.ui-classic) .mode-text strong{font-size:17.5px;font-weight:700;letter-spacing:-.028em;color:var(--u3-ink)}
+body:not(.ui-classic) .mode-text small{font-size:12px;color:var(--u3-ink2);letter-spacing:-.008em;margin-top:1px}
+body:not(.ui-classic) .mode-btn::after{
+  width:8px;height:8px;margin-right:2px;border-color:var(--u3-ink3);
+}
+body:not(.ui-classic) .home-foot{
+  margin:18px 0 0;max-width:none;text-align:left;
+  font-size:11px;line-height:1.6;color:var(--u3-ink3);
+  margin-bottom:auto;
+}
+/* 아래 퀵 바 — 설정 · 업데이트 로그
+   · 클래식은 감싸는 상자만 풀어(display:contents) 예전 자리의 업데이트 링크 그대로,
+     새로 생긴 '설정' 버튼은 숨겨 예전 화면과 똑같이 둔다 */
+.home-quick{display:contents}
+body.ui-classic .hq-btn{display:none}
+body:not(.ui-classic) .home-quick{
+  display:flex;gap:8px;margin-top:auto;padding-top:22px;width:100%;
+}
+body:not(.ui-classic) .home-quick .hq-btn,
+body:not(.ui-classic) .home-quick .upd-link{
+  flex:1 1 0;min-width:0;height:44px;margin:0;padding:0 12px;border-radius:15px;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  background:var(--u3-surf2);border:1px solid var(--u3-line);
+  font-size:11.5px;font-weight:600;letter-spacing:-.01em;color:var(--u3-ink2);
+  box-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+body:not(.ui-classic) .home-quick .hq-btn:active,
+body:not(.ui-classic) .home-quick .upd-link:active{background:rgba(var(--mint-rgb),.14);color:var(--u3-ink)}
+body:not(.ui-classic) .home-quick .hq-btn svg{width:13px;height:13px;opacity:.72}
+body:not(.ui-classic) .home-quick .upd-link svg{width:13px;height:13px}
+
+/* =========================================================
+   4. 방 — 떠 있는 헤더 · Now Playing 히어로
+   ========================================================= */
+/* 방·참여 화면의 위 여백은 헤더가 안고 간다 — 스크롤해도 위로 지나가는 띠가 생기지 않게 */
+body:not(.ui-classic) #screen-room,
+body:not(.ui-classic) #screen-join{padding-top:0}
+body:not(.ui-classic) .topbar{
+  /* 노치 아래에 붙는다 — 아이폰에서 스크롤해도 알약이 상태바 밑으로 숨지 않게 */
+  position:sticky;top:0;z-index:24;
+  flex-wrap:nowrap;min-height:40px;
+  margin:0 -22px;padding:calc(env(safe-area-inset-top,0px) + 10px) 22px 14px;
+  background:linear-gradient(180deg,rgba(5,6,7,.97) 0%,rgba(5,6,7,.92) 62%,rgba(5,6,7,0) 100%);
+}
+html[data-theme="light"] body:not(.ui-classic) .topbar{
+  background:linear-gradient(180deg,rgba(248,248,251,.98) 0%,rgba(248,248,251,.94) 62%,rgba(248,248,251,0) 100%);
+}
+html[data-theme="aero"] body:not(.ui-classic) .topbar{
+  background:linear-gradient(180deg,rgba(150,225,248,.98) 0%,rgba(143,221,246,.9) 62%,rgba(140,220,245,0) 100%);
+}
+body:not(.ui-classic) .topbar .icon-btn{
+  width:38px;height:38px;border-radius:999px;
+  background:var(--u3-surf2);border:1px solid var(--u3-line);color:var(--u3-ink);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+}
+body:not(.ui-classic) .room-code{
+  padding:6px 13px 6px 11px;border-radius:999px;
+  background:rgba(var(--mint-rgb),.10);
+  border:1px solid rgba(var(--mint-rgb),.24);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+}
+body:not(.ui-classic) .room-code span{font-size:9px;font-weight:700;letter-spacing:.1em;color:rgba(var(--mint-rgb),.8)}
+body:not(.ui-classic) .room-code b{font-size:17px;font-weight:700;letter-spacing:.16em;color:#f4fffb}
+html[data-theme="light"] body:not(.ui-classic) .room-code b,
+html[data-theme="aero"] body:not(.ui-classic) .room-code b{color:#06322a}
+body:not(.ui-classic) .top-share{
+  height:34px;padding:0 14px;border-radius:999px;font-size:11.5px;
+  background:var(--u3-surf2);border:1px solid var(--u3-line);color:var(--u3-ink2);
+}
+body:not(.ui-classic) .status-pill{
+  height:34px;padding:0 12px;border-radius:999px;font-size:11px;
+  background:var(--u3-surf2);border:1px solid var(--u3-line);
+}
+body:not(.ui-classic) .room-meta{padding:2px 2px 0;gap:8px}
+body:not(.ui-classic) .role-badge{
+  font-size:10px;letter-spacing:.06em;padding:5px 9px;border-radius:999px;
+  background:var(--u3-surf2);border:1px solid var(--u3-line);color:var(--u3-ink2);
+}
+body:not(.ui-classic) .lat{font-size:10.5px;color:var(--u3-ink3)}
+body:not(.ui-classic) .room-cols{margin-top:4px}
+
+/* 소스 바 — 히어로 위의 조용한 한 줄 (기본 화면에서는 이름표 대신 둘로 나뉜 알약 하나) */
+body:not(.ui-classic) .track-card{
+  padding:9px;border-radius:20px;
+  background:var(--u3-surf);border-color:var(--u3-line);
+  box-shadow:none;
+}
+body:not(.ui-classic) .src-title{display:none}
+body:not(.ui-classic) .src-head{margin:0}
+body:not(.ui-classic) .seg:not([hidden]){
+  width:100%;display:flex;gap:4px;padding:4px;border-radius:999px;
+  background:var(--u3-surf2);border-color:var(--u3-line);
+}
+body:not(.ui-classic) .seg-btn{flex:1 1 0;height:34px;font-size:12px;border-radius:999px}
+body:not(.ui-classic) .yt-form{margin-top:8px}
+body:not(.ui-classic) .fallback{font-size:10.5px;border-radius:14px}
+
+/* Now Playing 히어로 */
+body:not(.ui-classic) .player-card{
+  position:relative;overflow:hidden;
+  padding:20px 18px 18px;border-radius:30px;
+  border-color:rgba(255,255,255,.085);
+  background-color:transparent;
+  background-image:
+    radial-gradient(120% 82% at 50% -26%, rgba(var(--mint-rgb),.17) 0%, rgba(var(--mint-rgb),.05) 40%, rgba(0,0,0,0) 68%),
+    linear-gradient(180deg,rgba(26,28,30,.92) 0%,rgba(15,16,17,.94) 52%,rgba(9,10,11,.96) 100%);
+  box-shadow:0 34px 70px -44px rgba(0,0,0,1),inset 0 1px 0 rgba(255,255,255,.085);
+}
+html[data-theme="light"] body:not(.ui-classic) .player-card{
+  background-image:
+    radial-gradient(120% 82% at 50% -26%, rgba(0,113,227,.10) 0%, rgba(255,255,255,0) 62%),
+    linear-gradient(180deg,#ffffff 0%,#f7f7fa 100%);
+  border-color:rgba(0,0,0,.06);
+  box-shadow:0 22px 50px -34px rgba(0,0,0,.4),inset 0 1px 0 #fff;
+}
+html[data-theme="aero"] body:not(.ui-classic) .player-card{
+  background-image:
+    radial-gradient(120% 82% at 50% -26%, rgba(255,255,255,.9) 0%, rgba(255,255,255,0) 62%),
+    linear-gradient(180deg,rgba(255,255,255,.9) 0%,rgba(255,255,255,.62) 100%);
+  border-color:rgba(255,255,255,.92);
+  box-shadow:0 18px 44px -34px rgba(3,66,90,.45),inset 0 1px 0 #fff;
+}
+.hero-eyebrow,.hero-track{display:none}
+body:not(.ui-classic) .hero-eyebrow{
+  display:flex;align-items:center;gap:7px;margin:0 0 10px;
+  font-size:9.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--u3-eyebrow);
+}
+body:not(.ui-classic) .player-card .hero-eyebrow::before{
+  content:'';width:5px;height:5px;border-radius:50%;background:rgba(var(--mint-rgb),.95);
+  box-shadow:0 0 9px rgba(var(--mint-rgb),.85);
+}
+body:not(.ui-classic) .hero-track{display:block}
+body:not(.ui-classic) .hero-track:empty{display:none}
+body:not(.ui-classic) .hero-track .track-head{gap:14px;margin:0 0 16px}
+body:not(.ui-classic) .hero-track .note-ico{
+  flex:0 0 62px;height:62px;border-radius:20px;font-size:25px;
+  background:linear-gradient(150deg,rgba(var(--mint-rgb),.26) 0%,rgba(var(--mint-rgb),.06) 100%);
+  border:1px solid rgba(var(--mint-rgb),.2);color:#dcfdf0;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
+}
+html[data-theme="light"] body:not(.ui-classic) .hero-track .note-ico,
+html[data-theme="aero"] body:not(.ui-classic) .hero-track .note-ico{
+  color:#0a6b4d;border-color:rgba(10,159,110,.26);background:linear-gradient(150deg,rgba(10,159,110,.16),rgba(10,159,110,.04));
+}
+body:not(.ui-classic) .hero-track .track-info strong{font-size:19px;font-weight:750;letter-spacing:-.03em;line-height:1.2;color:var(--u3-ink)}
+body:not(.ui-classic) .hero-track .track-info small{margin-top:4px;font-size:11.5px;color:var(--u3-ink2)}
+body:not(.ui-classic) .hero-track .ghost-btn{
+  height:32px;padding:0 13px;border-radius:999px;font-size:11px;
+  background:var(--u3-surf2);border-color:var(--u3-line);color:var(--u3-ink2);
+}
+body:not(.ui-classic) .times{font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--u3-ink2)}
+body:not(.ui-classic) .transport{margin-top:16px;gap:12px}
+body:not(.ui-classic) .transport .tbtn{
+  flex:0 0 48px;height:42px;border-radius:999px;
+  background:var(--u3-surf2);border:1px solid var(--u3-line);color:var(--u3-ink);
+}
+body:not(.ui-classic) .transport .play-btn{
+  flex:0 0 76px;height:76px;
+  box-shadow:0 0 0 1px rgba(255,255,255,.10),0 22px 48px -20px rgba(var(--mint-rgb),.5),0 18px 40px -24px rgba(0,0,0,.9);
+}
+html[data-theme="light"] body:not(.ui-classic) .transport .play-btn{
+  box-shadow:0 0 0 1px rgba(0,0,0,.05),0 20px 40px -20px rgba(0,0,0,.5);
+}
+html[data-theme="aero"] body:not(.ui-classic) .transport .play-btn{
+  box-shadow:0 0 0 1px rgba(6,58,74,.1),0 20px 40px -22px rgba(3,66,90,.6);
+}
+body:not(.ui-classic) .under{margin-top:16px;gap:8px}
+body:not(.ui-classic) .under span{color:var(--u3-ink3)}
+body:not(.ui-classic) .under .ghost-btn{
+  height:32px;font-size:11px;padding:0 13px;border-radius:999px;
+  background:var(--u3-surf2);border-color:var(--u3-line);color:var(--u3-ink2);
+}
+
+/* 유튜브 카드 — 히어로와 같은 결 */
+body:not(.ui-classic) .yt-card{padding:14px;border-radius:26px}
+body:not(.ui-classic) .yt-stage{border-radius:16px}
+body:not(.ui-classic) .yt-head-title{font-size:9.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--u3-eyebrow)}
+
+/* =========================================================
+   5. 가사 — 여백과 타이포로 몰입감
+   ========================================================= */
+body:not(.ui-classic) .lyrics-card{
+  padding:16px 16px 14px;border-radius:26px;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.05) 0%,rgba(255,255,255,.014) 100%);
+  border-color:var(--u3-line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+}
+html[data-theme="light"] body:not(.ui-classic) .lyrics-card{
+  background-image:linear-gradient(180deg,#ffffff 0%,#f8f8fb 100%);border-color:rgba(0,0,0,.06);
+  box-shadow:0 18px 40px -34px rgba(0,0,0,.3);
+}
+html[data-theme="aero"] body:not(.ui-classic) .lyrics-card{
+  background-image:linear-gradient(180deg,rgba(255,255,255,.86) 0%,rgba(255,255,255,.58) 100%);
+  border-color:rgba(255,255,255,.9);
+}
+body:not(.ui-classic) .lyr-title{font-size:9.5px;letter-spacing:.2em;color:var(--u3-eyebrow)}
+body:not(.ui-classic) .lyr-state{font-size:10px;color:var(--u3-ink3)}
+body:not(.ui-classic) .lyr-body{
+  height:206px;border-radius:20px;border-color:var(--u3-line);
+  background:linear-gradient(180deg,rgba(255,255,255,.045) 0%,rgba(255,255,255,.012) 100%);
+}
+html[data-theme="light"] body:not(.ui-classic) .lyr-body{background:linear-gradient(180deg,rgba(0,0,0,.028),rgba(0,0,0,.008))}
+html[data-theme="aero"] body:not(.ui-classic) .lyr-body{background:linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,.34))}
+body:not(.ui-classic) .lyr-lines{padding:84px 20px}
+body:not(.ui-classic) .lyr-line{--lyr-sz-room:15px;line-height:1.5;padding:6px 0}
+body:not(.ui-classic) .lyr-empty{font-size:12px;line-height:1.7}
+body:not(.ui-classic) .lyr-head .ghost-btn{background:var(--u3-surf2);border-color:var(--u3-line);color:var(--u3-ink2)}
+
+/* =========================================================
+   6. 보조 패널 — 히어로보다 한 단계 낮은 조용한 면
+   ========================================================= */
+body:not(.ui-classic) .queue-card,
+body:not(.ui-classic) .peers-card,
+body:not(.ui-classic) .sync-card{
+  padding:15px 16px;border-radius:22px;
+  background:var(--u3-surf);
+  border-color:var(--u3-line);
+  box-shadow:none;
+}
+body:not(.ui-classic) .q-title,
+body:not(.ui-classic) .peers-head strong{font-size:9.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--u3-eyebrow)}
+body:not(.ui-classic) .q-count{font-size:10px;color:var(--u3-ink3)}
+body:not(.ui-classic) .q-empty{font-size:11px;line-height:1.7;color:var(--u3-ink3)}
+body:not(.ui-classic) .q-mode{background:var(--u3-surf2);border-color:var(--u3-line);color:var(--u3-ink2)}
+body:not(.ui-classic) .peer-name{font-size:11.5px;color:var(--u3-ink)}
+body:not(.ui-classic) .peer-line{font-size:10px;color:var(--u3-ink3)}
+body:not(.ui-classic) .event-line{font-size:10px;color:var(--u3-ink3)}
+body:not(.ui-classic) .sync-card{grid-template-columns:1.35fr 1fr 1fr auto;row-gap:9px}
+body:not(.ui-classic) .sync-card label{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--u3-eyebrow)}
+body:not(.ui-classic) .sync-card strong{color:var(--u3-ink)}
+body:not(.ui-classic) .sync-card .ghost-btn,
+body:not(.ui-classic) .sync-card .tune-btn{background:var(--u3-surf2);border-color:var(--u3-line);color:var(--u3-ink2)}
+
+/* =========================================================
+   7. 방 참여 — 같은 결의 숫자 슬롯
+   ========================================================= */
+body:not(.ui-classic) .slot{
+  border-radius:20px;background:var(--u3-surf);border-color:var(--u3-line);color:var(--u3-ink);font-weight:650;
+}
+body:not(.ui-classic) .slot.filled{
+  border-color:rgba(var(--mint-rgb),.6);background:rgba(var(--mint-rgb),.09);
+  box-shadow:0 0 0 3px rgba(var(--mint-rgb),.08);
+}
+body:not(.ui-classic) .hint{font-size:12px;letter-spacing:.02em;color:var(--u3-ink2)}
+body:not(.ui-classic) .key{border-radius:18px}
+
+/* =========================================================
+   8. 화면 크기별 — 좁은 폰 / 가로 / 넓은 화면
+   ========================================================= */
+@media (max-width:759px){
+  body:not(.ui-classic) .topbar{margin:0 -14px;padding-left:14px;padding-right:14px}
+  body:not(.ui-classic) #screen-room{padding-left:14px;padding-right:14px}
+}
+@media (max-width:400px){
+  body:not(.ui-classic) .i2-f{font-size:28px}
+  body:not(.ui-classic) .i2-mark{font-size:46px}
+  body:not(.ui-classic) .home-quick .hq-btn,
+  body:not(.ui-classic) .home-quick .upd-link{height:42px;font-size:11px;padding:0 8px}
+}
+@media (max-width:370px){
+  body:not(.ui-classic) .i2-f{font-size:25px}
+  body:not(.ui-classic) .i2-d{width:48px;height:48px}
+  body:not(.ui-classic) .i2-d2{--x:-56px}body:not(.ui-classic) .i2-d3{--x:56px}
+  body:not(.ui-classic) .i2-d4{--x:-112px}body:not(.ui-classic) .i2-d5{--x:112px}
+  body:not(.ui-classic) #screen-home .logo{font-size:40px}
+  body:not(.ui-classic) .home-cards{margin-top:26px}
+}
+/* 모바일 가로 — 높이가 낮아 인트로 글씨와 카드 여백을 줄인다 */
+@media (orientation:landscape) and (max-height:560px){
+  body:not(.ui-classic) .i2-dots{top:20%}
+  body:not(.ui-classic) .i2-feats{top:24%;gap:12px}
+  body:not(.ui-classic) .i2-f{font-size:24px}
+  body:not(.ui-classic) .i2-brand{top:26%}
+  body:not(.ui-classic) .i2-mark{font-size:40px}
+  body:not(.ui-classic) .i2-amb{top:22%}
+  body:not(.ui-classic) #screen-intro .intro-bottom{
+    max-width:400px;margin:0 auto;padding:0 22px calc(env(safe-area-inset-bottom,0px) + 12px);
+  }
+  body:not(.ui-classic) #screen-intro .intro-bottom .primary-btn{height:46px}
+  body:not(.ui-classic) #screen-intro .intro-foot{font-size:10px}
+  body:not(.ui-classic) #screen-home{padding-top:calc(env(safe-area-inset-top,0px) + 16px)}
+  body:not(.ui-classic) #screen-home .logo{font-size:34px}
+  body:not(.ui-classic) #screen-home .brand{margin-top:0}
+  body:not(.ui-classic) .hero-eyebrow{margin-bottom:8px}
+  body:not(.ui-classic) .home-cards{margin-top:16px;flex-direction:row;gap:10px}
+  body:not(.ui-classic) .home-cards .mode-btn{
+    flex:1 1 0;flex-direction:row;align-items:center;min-height:0;padding:12px;gap:10px;
+  }
+  body:not(.ui-classic) .home-cards .mode-btn::after{position:static;margin-left:auto;margin-right:2px}
+  body:not(.ui-classic) .mode-btn .ico{flex:0 0 40px;width:40px;height:40px;border-radius:13px}
+  body:not(.ui-classic) .home-foot{display:none}
+  body:not(.ui-classic) .mode-text strong{font-size:15px}
+  body:not(.ui-classic) .mode-text small{font-size:11px}
+  body:not(.ui-classic) .home-foot{margin-top:10px;font-size:10px}
+  body:not(.ui-classic) .home-quick{padding-top:10px}
+  body:not(.ui-classic) .lyr-body{height:150px}
+  body:not(.ui-classic) .hero-track .note-ico{flex:0 0 52px;height:52px;border-radius:17px}
+  body:not(.ui-classic) .hero-track .track-info strong{font-size:16px}
+}
+/* 넓은 화면 — 홈 히어로를 크게, 방은 2칼럼 유지 */
+@media (min-width:820px){
+  body:not(.ui-classic) #screen-room{padding-left:32px;padding-right:32px}
+  body:not(.ui-classic) .topbar{margin:0 -32px;padding-left:32px;padding-right:32px}
+  body:not(.ui-classic) #screen-home{padding-left:32px;padding-right:32px;padding-top:56px}
+  body:not(.ui-classic) #screen-home .logo{font-size:60px}
+  body:not(.ui-classic) #screen-home .tagline{font-size:15px}
+  body:not(.ui-classic) .home-cards{margin-top:44px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  body:not(.ui-classic) .mode-btn{min-height:126px;padding:22px 20px;flex-direction:column;align-items:flex-start;gap:14px}
+  body:not(.ui-classic) .mode-btn::after{position:absolute;right:20px;top:22px;margin:0}
+  body:not(.ui-classic) .mode-text strong{font-size:19px}
+  body:not(.ui-classic) .mode-text small{font-size:12.5px}
+  body:not(.ui-classic) .home-foot{margin-top:20px;font-size:12px}
+  body:not(.ui-classic) .home-quick{max-width:360px;margin-left:auto;margin-right:auto}
+  body:not(.ui-classic) .i2-f{font-size:44px}
+  body:not(.ui-classic) .i2-mark{font-size:72px}
+  body:not(.ui-classic) .i2-feats,body:not(.ui-classic) .i2-brand{padding:0 48px}
+  body:not(.ui-classic) #screen-intro .intro-bottom{padding:0 48px calc(env(safe-area-inset-bottom,0px) + 32px);max-width:520px;margin:0 auto}
+  body:not(.ui-classic) .lyr-body{height:268px}
+}
+@media (min-width:1180px){
+  body:not(.ui-classic) #screen-home .logo{font-size:70px}
+  body:not(.ui-classic) #screen-home{max-width:1040px;margin:0 auto}
+  body:not(.ui-classic) .lyr-body{height:312px}
+}
+
+/* =========================================================
+   9. 움직임 줄이기 — 애니메이션 없이 마지막 장면만
+   ========================================================= */
+@media (prefers-reduced-motion:reduce){
+  body:not(.ui-classic) .i2-amb,
+  body:not(.ui-classic) .i2-d,
+  body:not(.ui-classic) .i2-d::after,
+  body:not(.ui-classic) .i2-feats,
+  body:not(.ui-classic) .i2-f span,
+  body:not(.ui-classic) .i2-brand,
+  body:not(.ui-classic) .i2-rule,
+  body:not(.ui-classic) #screen-intro .intro-bottom,
+  body:not(.ui-classic) .intro-skip{animation:none !important}
+  body:not(.ui-classic) .i2-amb{opacity:.3;transform:none}
+  body:not(.ui-classic) .i2-d,
+  body:not(.ui-classic) .i2-d::after{opacity:0}
+  body:not(.ui-classic) .i2-feats{opacity:0}
+  body:not(.ui-classic) .i2-brand{opacity:1;transform:none}
+  body:not(.ui-classic) .i2-f span{transform:none;opacity:1}
+  body:not(.ui-classic) .i2-rule{width:132px}
+  body:not(.ui-classic) #screen-intro .intro-bottom,
+  body:not(.ui-classic) .intro-skip{opacity:1;transform:none}
+}
 </style>
 
 </head>
 <body>
+
+<!-- 기본 화면 앰비언트 배경 (기본 화면에서만 · 인트로에서는 숨김) -->
+<div class="u3-bg" aria-hidden="true"></div>
 
 <!-- 테마 배경 글로우 (표지 색 · 네온) -->
 <div class="theme-glow" id="theme-glow" aria-hidden="true"></div>
@@ -3057,21 +3630,30 @@ body:not(.ui-classic) .sty-opt[data-sty="default"] .sp-cover{
 
 <!-- ───────── intro ───────── -->
 <section id="screen-intro" class="screen active">
+  <!-- 새 인트로 장면 (기본 화면 전용) — 원 다섯 = 최대 5대 -->
+  <div class="intro2" aria-hidden="true">
+    <span class="i2-amb"></span>
+    <div class="i2-dots">
+      <i class="i2-d i2-d1"></i><i class="i2-d i2-d2"></i><i class="i2-d i2-d3"></i><i class="i2-d i2-d4"></i><i class="i2-d i2-d5"></i>
+    </div>
+    <div class="i2-feats">
+      <p class="i2-f i2-f1"><span>어느 곡이든</span><span>가사 지원</span></p>
+      <p class="i2-f i2-f2"><span>글자별</span><span>실시간 싱크</span></p>
+      <p class="i2-f i2-f3"><span>최대 5대</span><span>완벽 동시 재생</span></p>
+    </div>
+    <div class="i2-brand">
+      <span class="i2-mark">SYNC</span>
+      <span class="i2-tag">다섯 개의 기기, 같은 순간</span>
+      <i class="i2-rule"></i>
+    </div>
+  </div>
   <div class="intro-body">
     <div class="intro-visual" id="intro-visual" data-phase="1" aria-hidden="true">
       <span class="intro-glow"></span>
       <!-- 물방울(메타볼) · 캔버스에 2D 메타볼 필드를 직접 계산해 1 → 2 → 4로 끊어지며 분열 -->
       <canvas class="meta-canvas" id="intro-canvas" width="300" height="300" aria-hidden="true"></canvas>
-      <!-- 기본 UI 인트로 — 유리 카드가 스펙트럼과 함께 떠오른다 (12/02) · 클래식은 아래 물방울 그대로 -->
-      <div class="intro-eq" aria-hidden="true">
-        <span class="ie-glow"></span>
-        <span class="ie-card">
-          <span class="ie-dots"><i></i><i></i><i></i></span>
-          <span class="ie-mark">SYNC</span>
-          <span class="ie-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-          <span class="ie-line"><b></b></span>
-        </span>
-      </div>
+      <!-- 기본 화면 인트로 — 가운데 원 하나가 다섯 개로 퍼지고 장점이 쌓인 뒤 SYNC 로 정착 (12/02)
+           · 클래식은 이 블록을 CSS 로 숨기고 아래 물방울 인트로를 그대로 쓴다 -->
       <div class="wave-layer" id="wave-layer">
         <span class="wave-slot ws1"><i class="wave"></i><i class="wave"></i><i class="wave"></i></span>
         <span class="wave-slot ws2"><i class="wave"></i><i class="wave"></i><i class="wave"></i></span>
@@ -3083,20 +3665,24 @@ body:not(.ui-classic) .sty-opt[data-sty="default"] .sp-cover{
       <h1 class="intro-title">SYNC</h1>
       <div class="copy-stack" id="copy-stack">
         <p class="intro-lead l1">여러 대의 기기, 하나의 사운드.</p>
-        <p class="intro-lead l2">최대 4대의 기기, 하나의 사운드.</p>
+        <p class="intro-lead l2">최대 5대의 기기, 하나의 사운드.</p>
       </div>
-      <p class="intro-sub" id="intro-sub">같은 곡을 같은 순간에 재생해요.<br>기준 기기에서 고르면 최대 3대가 자동으로 따라옵니다.</p>
+      <p class="intro-sub" id="intro-sub">같은 곡을 같은 순간에 재생해요.<br>기준 기기에서 고르면 최대 4대가 자동으로 따라옵니다.</p>
     </div>
   </div>
+  <button class="intro-skip" id="btn-skip" type="button" aria-label="인트로 건너뛰기">건너뛰기
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.5 15.5 12 9 18.5"/></svg>
+  </button>
   <div class="intro-bottom">
     <button class="primary-btn" id="btn-start">시작하기</button>
-    <p class="intro-foot">코드 4자리로 연결 · 최대 4대 동시 재생 · LTE·5G에서도 동작해요</p>
+    <p class="intro-foot">코드 4자리로 연결 · 최대 5대 동시 재생 · LTE·5G에서도 동작해요</p>
   </div>
 </section>
 
 <!-- ───────── home ───────── -->
 <section id="screen-home" class="screen">
   <div class="brand">
+    <p class="hero-eyebrow"><i></i><span>동시 재생 플레이어</span><b>최대 5대</b></p>
     <div class="logo">SYNC</div>
     <p class="tagline">여러 대의 기기를 하나의 스피커처럼</p>
   </div>
@@ -3113,7 +3699,7 @@ body:not(.ui-classic) .sty-opt[data-sty="default"] .sp-cover{
           <rect x="16.8" y="12.9" width="4.3" height="6.6" rx="2.15"/>
         </svg>
       </span>
-      <span class="mode-text"><strong>방 만들기</strong><small>이 기기가 기준 · 호스트 · 최대 4대</small></span>
+      <span class="mode-text"><strong>방 만들기</strong><small>이 기기가 기준 · 호스트 · 최대 5대</small></span>
     </button>
     <button class="mode-btn guest" id="btn-guest">
       <span class="ico">
@@ -3125,11 +3711,17 @@ body:not(.ui-classic) .sty-opt[data-sty="default"] .sp-cover{
       <span class="mode-text"><strong>방 참여하기</strong><small>코드 4자리 입력 · 게스트</small></span>
     </button>
   </div>
-  <p class="home-foot">같은 음원 파일을 여러 기기에서 같은 순간에 재생해요.<br>한 방에 최대 4대까지 · LTE·5G로도 연결됩니다.</p>
-  <button class="upd-link" id="btn-upd" type="button">
-    <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11"/><path d="M7.8 10.4 12 14.6l4.2-4.2"/><path d="M4.5 18.5h15"/></svg>
-    v2.5 업데이트 내역
-  </button>
+  <p class="home-foot">같은 음원 파일을 여러 기기에서 같은 순간에 재생해요.<br>한 방에 최대 5대까지 · LTE·5G로도 연결됩니다.</p>
+  <div class="home-quick">
+    <button class="hq-btn" id="btn-home-set" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.1.4.4.75.8 1H21a2 2 0 1 1 0 4h-.09c-.4 0-.75.35-.85.75z"/></svg>
+      설정
+    </button>
+    <button class="upd-link" id="btn-upd" type="button">
+      <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11"/><path d="M7.8 10.4 12 14.6l4.2-4.2"/><path d="M4.5 18.5h15"/></svg>
+      v2.5 업데이트 내역
+    </button>
+  </div>
 </section>
 
 <!-- ───────── join ───────── -->
@@ -3264,6 +3856,8 @@ body:not(.ui-classic) .sty-opt[data-sty="default"] .sp-cover{
   </div>
 
   <div class="card player-card">
+    <span class="hero-eyebrow">지금 재생</span>
+    <div class="hero-track" id="hero-track"></div>
     <div class="times"><span id="t-now">0:00</span><span id="t-total">0:00</span></div>
     <div class="seek-wrap" id="seek-wrap">
       <canvas class="seek-eq" id="seek-eq" width="360" height="26" aria-hidden="true"></canvas>
@@ -3387,7 +3981,7 @@ body:not(.ui-classic) .sty-opt[data-sty="default"] .sp-cover{
   </div>
 
   <div class="card peers-card" id="peers-card">
-    <div class="peers-head"><strong>연결된 기기 <b id="peer-count">1/4</b>대</strong><span id="peer-cap">최대 4대</span></div>
+    <div class="peers-head"><strong>연결된 기기 <b id="peer-count">1/5</b>대</strong><span id="peer-cap">최대 5대</span></div>
     <ul class="peer-list" id="peer-list"></ul>
   </div>
 
@@ -3540,7 +4134,7 @@ body:not(.ui-classic) .sty-opt[data-sty="default"] .sp-cover{
 <div class="overlay hidden" id="full-overlay">
   <div class="overlay-card">
     <div class="overlay-emoji">🎧</div>
-    <p><strong>방이 가득 찼어요 (최대 4대)</strong>이미 4대가 함께 듣고 있어요.<br>한 대가 나가면 다시 참여할 수 있어요.</p>
+    <p><strong>방이 가득 찼어요 (최대 5대)</strong>이미 5대가 함께 듣고 있어요.<br>한 대가 나가면 다시 참여할 수 있어요.</p>
     <button class="primary-btn" id="full-retry">다시 시도</button>
     <button class="ghost-btn" id="full-rejoin">방 번호 다시 입력</button>
   </div>
@@ -3927,7 +4521,7 @@ body:not(.ui-classic) .sty-opt[data-sty="default"] .sp-cover{
           <div class="upd-hist">
             <strong>v1.0</strong>
             <ul>
-              <li>4자리 방 코드로 최대 4대 연결 · 한 순간에 같이 재생</li>
+              <li>4자리 방 코드로 최대 5대 연결 · 한 순간에 같이 재생</li>
               <li>내 음원 파일을 조각내어 기기끼리 자동 전송</li>
               <li>LTE·5G 에서도 이어지는 3중 안전망</li>
             </ul>
@@ -4013,7 +4607,7 @@ var CFG = {
   chunkDelayMax: 260,
   resumeWaitMs: 60000,     // 전송 중 끊겨도 이만큼은 재연결을 기다리며 이어 보낸다
   jobStallMs: 16000,       // 두 경로 모두 이만큼 진행이 없으면 전송을 접고 화면에 알린다
-  maxGuests: 3,            // 호스트 1 + 게스트 3 = 최대 4대
+  maxGuests: 4,            // 호스트 1 + 게스트 4 = 최대 5대
   stallMs: 2500,           // 이만큼 조용하면 게스트가 빠진 조각을 다시 요청
   nackBatch: 8,
   nackMax: 5,
@@ -4033,6 +4627,9 @@ var CFG = {
     retryBlockMs: 60000    // 한 번 실패한 기기는 1분간 직접 연결을 건너뛰고 서버 경로로
   }
 };
+
+/* 방 하나에 함께 들을 수 있는 기기 수 (호스트 1 + 게스트 CFG.maxGuests) */
+var MAXD = CFG.maxGuests + 1;
 
 var SILENT = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
 
@@ -4682,8 +5279,8 @@ function onMessage(raw){
       if (!S.guests[m.from] && Object.keys(S.guests).length >= CFG.maxGuests) {
         S.turned[m.from] = Date.now();
         send('room-full', { max: CFG.maxGuests + 1 }, { to: m.from });
-        setEvent('방이 가득 찼어요 · 최대 4대');
-        toast('방이 가득 찼어요 (최대 4대)', 2800);
+        setEvent('방이 가득 찼어요 · 최대 ' + MAXD + '대');
+        toast('방이 가득 찼어요 (최대 ' + MAXD + '대)', 2800);
         updatePeers();
         return;
       }
@@ -4833,7 +5430,7 @@ function onHello(m){
     S.guests[m.from].last = Date.now();
     sendWelcome(m.from);
     updatePeers();
-    setEvent('게스트가 접속했어요 · ' + (Object.keys(S.guests).length + 1) + '/4대 연결');
+    setEvent('게스트가 접속했어요 · ' + (Object.keys(S.guests).length + 1) + '/' + MAXD + '대 연결');
     return;
   }
   if (S.role === 'guest' && m.role === 'host') {
@@ -4926,7 +5523,7 @@ function onBye(m){
     for (i = 0; i < S.reqs.length; i++) if (S.reqs[i].from !== m.from) keep.push(S.reqs[i]);
     if (keep.length !== S.reqs.length) { S.reqs = keep; renderRequests(); }
     updatePeers();
-    setEvent('게스트가 나갔어요 · ' + (Object.keys(S.guests).length + 1) + '/4대 연결');
+    setEvent('게스트가 나갔어요 · ' + (Object.keys(S.guests).length + 1) + '/' + MAXD + '대 연결');
   }
   if (S.role === 'guest' && (!S.hostId || m.from === S.hostId)) {
     if (m.reason === 'host-left') { onHostLeft(); return; }
@@ -4965,7 +5562,7 @@ function onHostLeft(){
   mediaSessionUpdate();
 }
 
-/* 13초 넘게 조용한 게스트는 내보낸다 (최대 4대 자리를 비켜 주도록) */
+/* 13초 넘게 조용한 게스트는 내보낸다 (최대 5대 자리를 비켜 주도록) */
 function pruneGuests(){
   var now = Date.now(), changed = false;
   for (var k in S.guests) {
@@ -4975,14 +5572,14 @@ function pruneGuests(){
   return changed;
 }
 
-/* 4대가 꽉 찬 방 · 새 게스트에게 안내 */
+/* 5대가 꽉 찬 방 · 새 게스트에게 안내 */
 function onRoomFull(){
   S.roomFull = true;
   stopHostProbe();
   hideRoomNotice();
   var el = $('full-overlay');
   if (el) el.classList.remove('hidden');
-  setEvent('방이 가득 찼어요 (최대 4대)');
+  setEvent('방이 가득 찼어요 (최대 ' + MAXD + '대)');
   updateHostPill();
   updatePeers();
 }
@@ -8330,7 +8927,7 @@ function renderFsLink(){
   var n = Object.keys(S.guests).length;
   var rows = '';
   rows += '<div class="row"><span>연결</span><strong>' +
-    (S.role === 'host' ? ('내 기기 + 게스트 ' + n + '대 · 최대 4대') :
+    (S.role === 'host' ? ('내 기기 + 게스트 ' + n + '대 · 최대 ' + MAXD + '대') :
       (S.roomClosed ? '방 닫힘' : (S.hostOnline ? '호스트 연결됨' : '호스트 대기'))) + '</strong></div>';
   rows += '<div class="row"><span>싱크</span><strong>' +
     (S.role === 'host' ? '기준 기기' : (S.synced ? '동기화 완료' : '동기화 중')) + '</strong></div>';
@@ -8796,6 +9393,7 @@ function setPrefPaint(){
   setPrefSeg('data-uistyle', function(v){ return v === SETP.uiStyle; });
   var ni = $('set-nick');
   if (ni && document.activeElement !== ni && ni.value !== SETP.nick) ni.value = SETP.nick;
+  try { ui3Sync(); } catch (eU3) {}   /* 기본 화면 · Now Playing 히어로로 곡 정보 옮기기 */
 }
 function setPrefNick(v, soft){
   var s = String(v == null ? '' : v).slice(0, 16);
@@ -12723,7 +13321,7 @@ function updateSyncUI(){
     var n = Object.keys(S.guests).length;
     $('lbl-offset').textContent = '게스트 오차';
     $('lbl-drift').textContent = '게스트 드리프트';
-    $('sync-state').textContent = '기준 기기 0ms' + (n ? ' · ' + (n + 1) + '/4대' : ' · 1/4대');
+    $('sync-state').textContent = '기준 기기 0ms' + (n ? ' · ' + (n + 1) + '/' + MAXD + '대' : ' · 1/' + MAXD + '대');
     $('offset-label').textContent = (g && g.synced && g.offset != null) ? fmtSigned(g.offset) : '—';
     $('drift-label').textContent = (g && g.synced && g.drift != null) ? fmtSigned(g.drift) : '—';
     return;
@@ -12747,7 +13345,7 @@ function updatePeers(){
   if (FS.open && FS.view === 'link') renderFsLink();
   var ids = Object.keys(S.guests);
   if (S.role === 'host') {
-    $('peer-line').textContent = ids.length ? ('게스트 ' + ids.length + '/' + CFG.maxGuests + ' · 총 ' + (ids.length + 1) + '/4대 연결 중') : '게스트를 기다리는 중 · 최대 3대까지 함께 들어요';
+    $('peer-line').textContent = ids.length ? ('게스트 ' + ids.length + '/' + CFG.maxGuests + ' · 총 ' + (ids.length + 1) + '/' + MAXD + '대 연결 중') : '게스트를 기다리는 중 · 최대 ' + CFG.maxGuests + '대까지 함께 들어요';
     var rtt = null;
     for (var i = 0; i < ids.length; i++) {
       var g = S.guests[ids[i]];
@@ -12755,13 +13353,13 @@ function updatePeers(){
     }
     $('lat-label').textContent = rtt != null ? ('게스트 왕복 ' + Math.round(rtt) + 'ms') : (ids.length ? '게스트 왕복 측정 중…' : '게스트 없음');
   } else {
-    $('peer-line').textContent = S.roomClosed ? '방이 닫혔어요 · 홈으로 돌아가 주세요' : (S.hostOnline ? ('함께 듣는 중 · ' + (S.liveCount || 1) + '/4대') : (S.probeTimer ? '호스트를 찾는 중…' : '호스트 응답 없음'));
+    $('peer-line').textContent = S.roomClosed ? '방이 닫혔어요 · 홈으로 돌아가 주세요' : (S.hostOnline ? ('함께 듣는 중 · ' + (S.liveCount || 1) + '/' + MAXD + '대') : (S.probeTimer ? '호스트를 찾는 중…' : '호스트 응답 없음'));
     $('lat-label').textContent = S.rtt != null ? ('서버 왕복 ' + S.rtt + 'ms') : '서버 왕복 —';
   }
   renderPeers();
 }
 
-/* 방 화면의 기기 목록 · 호스트 1 + 게스트 3 */
+/* 방 화면의 기기 목록 · 호스트 1 + 게스트 4 */
 function guestLabel(id){
   var i = Object.keys(S.guests).indexOf(id);
   return '게스트 ' + (i < 0 ? Object.keys(S.guests).length + 1 : i + 1);
@@ -12774,8 +13372,8 @@ function renderPeers(){
   var html = '', ids = Object.keys(S.guests), i;
   var selfRow = '<li class="peer-row self"><span class="peer-dot"></span><span class="peer-name">이 기기</span><span class="peer-tag">호스트</span><span class="peer-stats"><em>0ms</em></span></li>';
   if (S.role === 'host') {
-    $('peer-count').textContent = (ids.length + 1) + '/4';
-    $('peer-cap').textContent = ids.length >= CFG.maxGuests ? '가득 참' : '최대 4대';
+    $('peer-count').textContent = (ids.length + 1) + '/' + MAXD;
+    $('peer-cap').textContent = ids.length >= CFG.maxGuests ? '가득 참' : '최대 ' + MAXD + '대';
     html += selfRow;
     for (i = 0; i < ids.length; i++) {
       var g = S.guests[ids[i]] || {};
@@ -12790,11 +13388,11 @@ function renderPeers(){
           '<span>드리프트 <em>' + (g.drift != null ? fmtSigned(g.drift) : '—') + '</em></span>' +
         '</span></li>';
     }
-    if (!ids.length) html += '<li class="peer-row"><span class="peer-dot" style="background:#6e6e73;box-shadow:none"></span><span class="peer-name">게스트 기다리는 중</span><span class="peer-stats"><em>3자리 남음</em></span></li>';
+    if (!ids.length) html += '<li class="peer-row"><span class="peer-dot" style="background:#6e6e73;box-shadow:none"></span><span class="peer-name">게스트 기다리는 중</span><span class="peer-stats"><em>' + CFG.maxGuests + '자리 남음</em></span></li>';
   } else {
     var n = S.liveCount || 1;
-    $('peer-count').textContent = n + '/4';
-    $('peer-cap').textContent = n >= 4 ? '가득 참' : '최대 4대';
+    $('peer-count').textContent = n + '/' + MAXD;
+    $('peer-cap').textContent = n >= MAXD ? '가득 참' : '최대 ' + MAXD + '대';
     html += '<li class="peer-row"><span class="peer-dot"></span><span class="peer-name">호스트</span><span class="peer-tag">기준</span><span class="peer-stats">' +
       (S.synced ? '<span>오차 <em>0ms</em></span>' : '<span>맞추는 중</span>') + '</span></li>';
     html += '<li class="peer-row self"><span class="peer-dot"></span><span class="peer-name">이 기기</span><span class="peer-tag">게스트</span><span class="peer-stats"><span>왕복 <em>' +
@@ -13066,6 +13664,37 @@ try {
   if ($('fs-seek')) $('fs-seek').addEventListener('input', function(){ EQ.sig = ''; eqKick(); });
   window.addEventListener('resize', function(){ EQ.sig = ''; }, { passive: true });
 } catch (eEqBind) {}
+
+/* =========================================================
+   기본 화면 3.0 — 곡 정보를 Now Playing 히어로로 옮긴다 (12/02)
+   ---------------------------------------------------------
+   · 기본 화면에서는 '재생 소스' 줄과 재생 카드가 따로 놀지 않도록
+     곡 정보 줄(.track-head)을 재생 카드 안(#hero-track)으로 옮겨
+     '무엇을 튼다 + 어떻게 튼다'를 한 덩어리로 읽히게 한다.
+   · 클래식은 예전 자리 그대로 — 화면 스타일을 바꾸면 그 자리로 되돌린다.
+   ========================================================= */
+function ui3Sync(){
+  try {
+    var basic = !(document.body && document.body.classList && document.body.classList.contains('ui-classic'));
+    var th = document.querySelector ? document.querySelector('#source-card .track-head, #hero-track .track-head') : null;
+    var slot = $('hero-track');
+    if (!th || !slot) return false;
+    if (basic) {
+      if (th.parentNode !== slot) slot.appendChild(th);
+    } else if (th.parentNode === slot) {
+      var src = $('source-card'), xfer = $('xfer');
+      if (src) src.insertBefore(th, (xfer && xfer.parentNode === src) ? xfer : null);
+    }
+    return true;
+  } catch (e) { return false; }
+}
+
+/* 인트로 장면 — '건너뛰기'는 애니메이션을 기다리지 않고 바로 홈으로 */
+function ui3SkipIntro(){
+  unlockAudio();
+  showScreen('home');
+  refreshReclaimBanner();
+}
 
 function tick(){
   var dur = mediaDuration();
@@ -13523,7 +14152,7 @@ function leaveRoom(){
   $('closed-overlay').classList.add('hidden');
   $('peers-card').classList.remove('show');
   $('peer-list').innerHTML = '';
-  $('peer-count').textContent = '1/4';
+  $('peer-count').textContent = '1/' + MAXD;
   $('nudge-label').textContent = '수동 보정 0ms';
   $('track-name').textContent = '음원을 선택해 주세요';
   $('track-sub').textContent = '호스트가 고른 곡은 게스트에게 자동 전송돼요 (8MB 이하)';
@@ -13765,7 +14394,7 @@ function mbSetPhase(phase){
 }
 
 function mbStart(){
-  /* 기본 화면 스타일에서는 메타볼 대신 새 글래스 인트로(.intro-eq)를 쓴다 (12/02) */
+  /* 기본 화면 스타일에서는 메타볼 대신 새 인트로(.intro2 · 원 다섯 개)를 쓴다 (12/02) */
   if (!uiStyleIsClassic()) return;
   if (!mbBoot()) return;
   MB.alive = true;
@@ -14339,6 +14968,10 @@ function initUI(){
     showScreen('home');
     refreshReclaimBanner();
   });
+  /* 인트로 건너뛰기 — 애니메이션을 기다리지 않고 바로 (12/02) */
+  if ($('btn-skip')) $('btn-skip').addEventListener('click', function(){ ui3SkipIntro(); });
+  /* 홈 아래 퀵 바 — 방에 들어가지 않아도 설정을 연다 (12/02) */
+  if ($('btn-home-set')) $('btn-home-set').addEventListener('click', function(){ unlockAudio(); openSettingsSheet(); });
 
   /* ---------- 업데이트 내역 (v2.5 · 2026-12-01) ---------- */
   if ($('upd-ok')) $('upd-ok').addEventListener('click', function(){ updClose(true); });
@@ -15611,6 +16244,7 @@ function renderSlots(){
    ========================================================= */
 document.addEventListener('DOMContentLoaded', function(){
   initUI();
+  ui3Sync();                        /* 기본 화면 히어로 자리 맞추기 */
   mediaSessionInit();
   loadSearchPref();
   renderSlots();
@@ -15623,6 +16257,8 @@ document.addEventListener('DOMContentLoaded', function(){
       else if (document.body && document.body.classList && document.body.classList.contains('ui-classic')) bootEl.classList.add('hidden');
       else { bootEl.classList.add('out'); setTimeout(function(){ try { bootEl.classList.add('hidden'); } catch (eB2) {} }, 340); }
     } catch (eB) { if (bootEl) bootEl.classList.add('hidden'); }
+    var i2 = $('screen-intro');
+    if (i2 && i2.classList) i2.classList.add('i2-run');   /* 인트로 장면 출발 (12/02) */
     var act = document.querySelector('.screen.active');
     if (act) { act.classList.remove('in'); void act.offsetWidth; act.classList.add('in'); }
     /* TV·리모컨 환경 · 인트로에서도 시작하기 버튼에 바로 포커스 */
