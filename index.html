@@ -3077,25 +3077,42 @@ body:not(.ui-classic) #screen-intro.i2-run .intro2 .i2-rule{animation-play-state
   100%{opacity:.26;transform:scale(1.16)}
 }
 
-/* --- 1-2. 원 다섯 개 — 가운데에서 톡, 양옆으로 쫀득하게 --- */
+/* --- 1-2. 원 다섯 개 — 원 하나가 먼저 떠오르고, 나머지 넷이 그 원 뒤에서 좌우로 빠져나온다 ---
+   · 가운데(.i2-d1)가 맨 앞 레이어(z-index:5) — 뒤의 넷은 그 원에 가려져 있다가 가장자리를 벗어나며 드러난다
+   · 뒤의 넷은 가운데 원 한가운데에 작게(scale .4) 숨어 있다가, 좌우로 미끄러지며 제 크기로 자라난다
+   · 안쪽 한 쌍이 먼저(±1), 바깥 한 쌍이 뒤이어(±2) — 하나에서 다섯으로 늘어나는 순서가 보이게 */
 .i2-dots{position:absolute;left:0;right:0;top:30%;height:0}
 .i2-d{
   position:absolute;left:50%;top:50%;width:48px;height:48px;border-radius:50%;
   background:radial-gradient(circle at 34% 26%, #ffffff 0%, #e9ebee 44%, #c6c9cf 100%);
   box-shadow:0 0 52px rgba(255,255,255,.22),0 14px 34px -14px rgba(0,0,0,.95);
   opacity:0;transform:translate(-50%,-50%) scale(.2);
-  animation:i2Fan .9s cubic-bezier(.16,1.22,.3,1) both, i2Go .5s cubic-bezier(.4,0,.2,1) 1.3s forwards;
 }
-.i2-d1{--x:0px;animation-delay:.24s,1.34s}
-.i2-d2{--x:-64px;animation-delay:.4s,1.34s}
-.i2-d3{--x:64px;animation-delay:.4s,1.34s}
-.i2-d4{--x:-128px;animation-delay:.56s,1.34s}
-.i2-d5{--x:128px;animation-delay:.56s,1.34s}
-@keyframes i2Fan{
-  0%{opacity:0;transform:translate(-50%,-50%) scale(.18)}
-  22%{opacity:1}
-  62%{opacity:1;transform:translate(calc(-50% + var(--x) * 1.10),-50%) scale(1.07)}
-  82%{opacity:1;transform:translate(calc(-50% + var(--x) * .975),-50%) scale(.985)}
+/* 가운데 = 기준 기기 — 먼저 선명하게 앞에 서고, 뒤의 넷이 다 빠져나올 때까지 그 자리를 지킨다 */
+.i2-d1{--x:0px;z-index:5;
+  box-shadow:0 0 66px rgba(255,255,255,.30),0 0 16px rgba(255,255,255,.12),0 20px 42px -12px rgba(0,0,0,.98);
+  animation:i2Center .66s cubic-bezier(.16,1.12,.3,1) .2s both,
+            i2Go .5s cubic-bezier(.4,0,.2,1) 1.72s forwards;
+}
+/* 뒤에 숨은 넷 — 가운데 원 아래 레이어 (바깥으로 갈수록 한 겹 더 뒤) */
+.i2-d2{--x:-64px;z-index:2}
+.i2-d3{--x:64px;z-index:2}
+.i2-d4{--x:-128px;z-index:1}
+.i2-d5{--x:128px;z-index:1}
+.i2-d2,.i2-d3{animation:i2Emerge .76s cubic-bezier(.16,1.16,.3,1) .5s both, i2Go .48s cubic-bezier(.4,0,.2,1) 1.6s forwards}
+.i2-d4,.i2-d5{animation:i2Emerge .78s cubic-bezier(.16,1.16,.3,1) .66s both, i2Go .48s cubic-bezier(.4,0,.2,1) 1.6s forwards}
+@keyframes i2Center{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.32)}
+  26%{opacity:1}
+  62%{opacity:1;transform:translate(-50%,-50%) scale(1.055)}
+  82%{opacity:1;transform:translate(-50%,-50%) scale(.985)}
+  100%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+}
+@keyframes i2Emerge{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.40)}
+  18%{opacity:1;transform:translate(-50%,-50%) scale(.54)}
+  58%{opacity:1;transform:translate(calc(-50% + var(--x) * 1.07),-50%) scale(1.06)}
+  82%{opacity:1;transform:translate(calc(-50% + var(--x) * .98),-50%) scale(.985)}
   100%{opacity:1;transform:translate(calc(-50% + var(--x)),-50%) scale(1)}
 }
 @keyframes i2Go{
@@ -3616,6 +3633,30 @@ body:not(.ui-classic) .key{border-radius:18px}
   body:not(.ui-classic) #screen-intro .intro-bottom,
   body:not(.ui-classic) .intro-skip{opacity:1;transform:none}
 }
+
+/* =========================================================
+   10. 재생바 — 파형이 곧 재생 현황 (12/02 사용자 요청)
+   ---------------------------------------------------------
+   · 사운드클라우드처럼 촘촘한 세로 막대가 곡의 결을 이루고, 그 자체가 시크바다
+   · 동그란 손잡이는 없앴다 — 캔버스가 파형만 그리고 입력은 투명하게 덮인다
+   · 진행 경계는 막대 색으로만 가른다 (강조색 ↔ 어두운 회색) — 흐린 바닥광 없음
+   · 높이는 26px → 46px : 위 파형 + 아래 반사가 함께 들어간다
+   ========================================================= */
+body:not(.ui-classic) .seek-wrap{height:46px}
+body:not(.ui-classic) .seek-wrap:focus-within{border-radius:14px}
+body:not(.ui-classic) .times{margin-bottom:5px}
+/* 손잡이 색 변수는 더 쓰지 않는다 (남겨 두어도 무해) */
+
+/* =========================================================
+   11. 전체 화면 영상 고정 — 표지의 장식 애니메이션에 흔들리지 않게 (12/02 제보)
+   ---------------------------------------------------------
+   · 표지색 테마의 둠칫(coverBeat · scale 1.03)이 표지에 걸리면 그 변형이
+     '표지 자리'로 다시 측정돼 고정된 영상이 따라 움직였다
+   · 고정 중에는 표지가 영상에 덮여 보이지 않으므로 장식 애니메이션을 끈다
+     (JS 도 변형을 걷어 낸 상자로 재도록 이중으로 막아 둔다 — 화면 스타일과 무관한 규칙)
+   ========================================================= */
+body.yt-fs-pinning .fs-art,
+body.yt-fs-pinning .fs-art-img{animation:none !important;transform:none !important;filter:none !important}
 </style>
 
 </head>
@@ -8682,7 +8723,32 @@ function ytPinArtRect(){
   var r = null;
   try { r = art.getBoundingClientRect(); } catch (e) { return null; }
   if (!r) return null;
-  return { left: r.left, top: r.top, width: r.width, height: r.height };
+  var left = r.left, top = r.top, width = r.width, height = r.height;
+  /* 표지에 걸린 변형(둠칫 scale 등)은 '자리'가 아니다 — 변형을 걷어 낸 레이아웃 상자로 잰다.
+     그대로 두면 표지색 테마의 맥박(scale 1.03)마다 400ms 마다 자리가 다시 잡혀
+     전체 화면 영상이 1~10px 씩 흔들린다 (12/02 사용자 제보 · 화면 녹화)
+     · 표지의 transform-origin 은 기본값(가운데)이라 가운데를 기준으로 되돌린다
+     · 회전(rotate·skew)이 걸린 경우는 건너뛰고 잰 그대로 쓴다 */
+  try {
+    var tf = (window.getComputedStyle ? window.getComputedStyle(art).transform : '') || '';
+    if (tf && tf !== 'none' && tf.indexOf('matrix(') === 0) {
+      var m = tf.slice(7, -1).split(',');
+      if (m.length >= 6) {
+        var ma = Number(m[0]), mb = Number(m[1]), mc = Number(m[2]), md = Number(m[3]);
+        var me = Number(m[4]), mf = Number(m[5]);
+        if (isFinite(ma) && isFinite(md) && ma > 0.2 && md > 0.2 &&
+            Math.abs(mb) < 0.001 && Math.abs(mc) < 0.001) {
+          var cx = left + width / 2 - (isFinite(me) ? me : 0);
+          var cy = top + height / 2 - (isFinite(mf) ? mf : 0);
+          width = width / ma;
+          height = height / md;
+          left = cx - width / 2;
+          top = cy - height / 2;
+        }
+      }
+    }
+  } catch (eT) {}
+  return { left: left, top: top, width: width, height: height };
 }
 
 /* 잰 자리를 #yt-stage 의 좌표로 옮긴다 (DOM·iframe 은 건드리지 않는다) */
@@ -13483,7 +13549,14 @@ function eqRound(ctx, x, y, w, h, r){
   ctx.closePath();
 }
 
-/* 캔버스 하나를 그린다 · 그렸으면 true */
+/* 캔버스 하나를 그린다 · 그렸으면 true
+   ------------------------------------------------------------
+   기본 화면의 재생바는 '파형 = 재생 현황' 이다 (12/02 사용자 요청).
+   · 촘촘한 세로 막대가 곡의 결(고정 실루엣)을 이루고, 기준선 아래로 옅은 반사가 비친다
+   · 재생된 구간은 강조색, 남은 구간은 어두운 회색 — 막대 경계에서 칼같이 갈린다
+   · 동그란 손잡이는 없다 — 파형 자체가 재생 위치를 보여 준다
+   · 멈추면 파형은 그대로 두고 움직임만 멈춘다 (재생 중에만 막대가 살짝 출렁인다)
+   ------------------------------------------------------------ */
 function eqPaint(cv, now, dt){
   if (!cv) return false;
   var box = null;
@@ -13510,7 +13583,7 @@ function eqPaint(cv, now, dt){
   var off = !!(inp && inp.disabled);
 
   /* 진행률 — 끌고 있는 동안은 입력 값을, 그 밖에는 실제 재생 위치를 60fps 로 따라간다
-     (tick 의 입력 값 갱신은 0.2초에 한 번이라 그대로 쓰면 손잡이가 뚝뚝 튄다) */
+     (tick 의 입력 값 갱신은 0.2초에 한 번이라 그대로 쓰면 파형 경계가 뚝뚝 튄다) */
   var pct = Math.max(0, Math.min(1000, val)) / 1000;
   var scrubbing = (cv.id === 'fs-seek-eq') ? FS.scrub : S.scrub;
   if (!scrubbing) {
@@ -13524,92 +13597,63 @@ function eqPaint(cv, now, dt){
   var st = cv.__eq;
   if (!st) st = cv.__eq = { lv: null, seed: null, n: 0, settle: 0 };
 
-  /* 재생 ↔ 멈춤 사이를 약 0.3초에 걸쳐 옮긴다 */
+  /* 재생 ↔ 멈춤 — 막대가 살아 있는 정도 (0 = 정지한 파형, 1 = 출렁이는 파형) */
   var goal = (EQ.playing && !off) ? 1 : 0;
   st.settle += (goal - st.settle) * Math.min(1, dt * 6.2);
   if (st.settle > 0.999) st.settle = 1;
   if (st.settle < 0.001) st.settle = 0;
+  var live = EQ.reduce ? 0 : st.settle;
 
-  var cy = h / 2;
-  var lineH = 5;
-  var lineA = 1 - st.settle;
+  /* 기준선 — 위는 파형, 아래는 반사 */
+  var baseY = Math.round(h * 0.66);
+  if (baseY > h - 8) baseY = h - 8;
+  if (baseY < 6) baseY = 6;
+  var topMax = Math.max(5, baseY - 2);
+  var reflRoom = Math.max(0, h - baseY - 2);
 
-  /* 1) 멈춤 — 일자 바 */
-  if (lineA > 0.004) {
-    ctx.globalAlpha = lineA;
-    eqRound(ctx, 0, cy - lineH / 2, w, lineH, lineH / 2);
-    ctx.fillStyle = tone.line;
+  /* 막대는 4~5px 간격으로 촘촘하게 */
+  var n = Math.max(24, Math.min(110, Math.round(w / 4.4)));
+  if (!st.lv || st.n !== n) {
+    st.n = n; st.seed = eqSeeds(n); st.lv = [];
+    for (var i0 = 0; i0 < n; i0++) st.lv.push(0);
+  }
+  st.need = 0;                              /* 아직 제 높이로 자라는 중인가 — 다 자라면 루프를 닫아도 된다 */
+  var t = now / 1000;
+  var pitch = w / n;
+  var bw = Math.max(1.6, Math.min(3.2, pitch * 0.6));
+  var pad = (pitch - bw) / 2;
+
+  for (var i = 0; i < n; i++) {
+    /* 결 — 겹친 사인 + 고정 시드로 만든 실루엣 (그릴 때마다 같은 파형) */
+    var sd = st.seed[i];
+    var sil = 0.50 + 0.22 * Math.sin(i * 0.42 + 0.7) + 0.16 * Math.sin(i * 0.13 + 2.2) + 0.07 * (sd * 2 - 1);
+    if (sil < 0.24) sil = 0.24;
+    if (sil > 1) sil = 1;
+    /* 재생 중에만 ±6% 출렁 — 파형의 결은 그대로 */
+    var wob = 0.5 + 0.5 * Math.sin(t * 3.1 + sd * 6.2832 + i * 0.11);
+    var target = sil * (1 + 0.12 * live * (wob - 0.5));
+    var step = target - st.lv[i];
+    if (step > 0.004 || step < -0.004) st.need = 1;
+    st.lv[i] += step * Math.min(1, dt * (5 + 7 * live));
+    var bh = 2 + st.lv[i] * (topMax - 3);
+    var x = i * pitch + pad;
+    var past = (i + 0.5) * pitch <= px;
+    var col = off ? tone.line : (past ? 'rgba(' + mint + ',.92)' : tone.dim);
+
+    /* 반사 — 기준선 아래로 옅게 비친다 */
+    if (reflRoom > 2) {
+      ctx.globalAlpha = (past ? 0.34 : 0.22) * (off ? 0.5 : 1);
+      ctx.fillStyle = col;
+      eqRound(ctx, x, baseY + 1, bw, Math.min(reflRoom, bh * 0.62), bw / 2);
+      ctx.fill();
+    }
+    /* 막대 */
+    ctx.globalAlpha = off ? 0.7 : 1;
+    ctx.fillStyle = col;
+    eqRound(ctx, x, baseY - bh, bw, bh, bw / 2);
     ctx.fill();
-    if (px > 0.5) {
-      eqRound(ctx, 0, cy - lineH / 2, Math.max(lineH, px), lineH, lineH / 2);
-      ctx.fillStyle = off ? tone.dim : 'rgba(' + mint + ',.9)';
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
   }
-
-  /* 2) 재생 — 오르내리는 막대 */
-  if (st.settle > 0.004) {
-    var n = Math.max(10, Math.min(58, Math.round(w / 6)));
-    if (!st.lv || st.n !== n) {
-      st.n = n; st.seed = eqSeeds(n); st.lv = [];
-      for (var i0 = 0; i0 < n; i0++) st.lv.push(0.16);
-    }
-    var t = now / 1000;
-    var pitch = w / n;
-    var bw = Math.max(2, Math.min(4, pitch * 0.46));
-    ctx.globalAlpha = st.settle;
-    for (var i = 0; i < n; i++) {
-      var sd = st.seed[i], target;
-      if (EQ.reduce) {
-        target = 0.46 + 0.16 * Math.sin(i * 1.9 + 0.7);
-      } else {
-        var a1 = 0.5 + 0.5 * Math.sin(t * 2.15 + sd * 6.2832);
-        var a2 = 0.5 + 0.5 * Math.sin(t * 3.7 + sd * 12.566 + i * 0.07);
-        var a3 = 0.5 + 0.5 * Math.sin(t * 7.3 + sd * 3.1416);
-        target = 0.12 + 0.62 * a1 * (0.42 + 0.58 * a2) + 0.2 * a3;
-      }
-      if (target > 1) target = 1;
-      if (target < 0.08) target = 0.08;
-      st.lv[i] += (target - st.lv[i]) * Math.min(1, dt * (EQ.reduce ? 12 : 7.5));
-      var bh = 3 + st.lv[i] * (h - 7);
-      var x = i * pitch + (pitch - bw) / 2;
-      var y = cy - bh / 2;
-      var past = (i + 0.5) * pitch <= px;
-      eqRound(ctx, x, y, bw, bh, bw / 2);
-      ctx.fillStyle = off ? tone.line : (past ? 'rgba(' + mint + ',.92)' : tone.dim);
-      ctx.fill();
-    }
-    /* 지나온 구간의 옅은 바닥광 — 막대만으로는 경계가 흐려서 */
-    if (!off && px > 0) {
-      var g = ctx.createLinearGradient(0, 0, Math.max(1, Math.min(px, w)), 0);
-      g.addColorStop(0, 'rgba(' + mint + ',.06)');
-      g.addColorStop(1, 'rgba(' + mint + ',.18)');
-      ctx.globalAlpha = st.settle * 0.9;
-      ctx.fillStyle = g;
-      ctx.fillRect(0, cy - 1, Math.min(px, w), 2);
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  /* 3) 손잡이 */
-  var kr = 4.6;
-  var kx = Math.max(kr, Math.min(w - kr, px));
-  ctx.beginPath();
-  ctx.arc(kx, cy, kr + 3.4, 0, Math.PI * 2);
-  ctx.fillStyle = off ? tone.line : 'rgba(' + mint + ',.16)';
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(kx, cy, kr, 0, Math.PI * 2);
-  ctx.fillStyle = off ? tone.dim : tone.knob;
-  ctx.fill();
-  if (!off && tone.ring) {
-    ctx.beginPath();
-    ctx.arc(kx, cy, kr - 0.4, 0, Math.PI * 2);
-    ctx.strokeStyle = tone.ring;
-    ctx.lineWidth = 0.8;
-    ctx.stroke();
-  }
+  ctx.globalAlpha = 1;
   return true;
 }
 
@@ -13634,7 +13678,7 @@ function eqFrame(now){
     if (!cv) continue;
     if (eqPaint(cv, now, dt)) {
       drawn = true;
-      if (cv.__eq && (EQ.playing || cv.__eq.settle > 0.004)) anim = true;
+      if (cv.__eq && (EQ.playing || cv.__eq.settle > 0.004 || cv.__eq.need)) anim = true;
     }
   }
   if (!drawn) { EQ.last = 0; return; }
