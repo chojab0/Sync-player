@@ -19799,13 +19799,15 @@ window.__nativeMenuShown = function(on){
 };
 window.__nativeChromeShown = function(on){
   try {
+    var up = !(on === false || on === 0 || on === 'false');
     NTX.chromeAck = 1;
-    NTX.chromeOn = !(on === false || on === 0 || on === 'false');
+    NTX.chromeOn = up;
     NTX.chromeAckAt = Date.now();
     var root = document.documentElement;
     root.classList.add('native-tabbar');
     root.classList.remove('nt-chrome-fallback');
-    if (NTX.inset) { try { root.style.setProperty('--nt-inset', NTX.inset + 'px'); } catch (e1) {} }
+    /* 껍데기가 켜고 끈 값을 그대로 따른다 — 숨겨 둔 동안(--nt-inset 0)엔 아래를 비우지 않는다 */
+    if (NTX.inset) { try { root.style.setProperty('--nt-inset', (up ? NTX.inset : 0) + 'px'); } catch (e1) {} }
   } catch (e) {}
 };
 /* 껍데기가 탭바를 켜지 못한 채면 웹 탭바로 폴백 (탭바가 아예 없는 화면 방지) */
