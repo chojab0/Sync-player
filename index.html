@@ -4799,12 +4799,18 @@ body.fs-open #screen-room .topbar{visibility:hidden!important;pointer-events:non
   html.is-native .fs-lyr-state{display:none}
   html.is-native .fs-lyr{background:transparent;border:none;padding:0}
   html.is-native .fs-lyr .lyr-lines{padding-top:16%;padding-bottom:24%;text-align:left}
-  /* 오른쪽 아래 세로 동그란 버튼(가사 · 재생목록) — 2초 뒤 자동 숨김, 터치 시 복귀 */
+  /* 오른쪽 아래 세로 동그란 버튼 + 왼쪽 아래 재생바/컨트롤 + 닫기 버튼 — 2초 뒤 자동 숨김, 터치 시 복귀 */
   html.is-native .fs-dock,
-  html.is-native .fs-lyr-tools{transition:opacity .28s ease, transform .28s ease}
+  html.is-native .fs-lyr-tools,
+  html.is-native .fs-left,
+  html.is-native #fs-close{transition:opacity .28s ease, transform .28s ease}
   html.is-native #fs.fs-idle .fs-dock,
   html.is-native #fs.fs-idle .fs-lyr-tools{
     opacity:0;pointer-events:none;transform:translateX(12px);
+  }
+  html.is-native #fs.fs-idle .fs-left,
+  html.is-native #fs.fs-idle #fs-close{
+    opacity:0;pointer-events:none;
   }
   /* 오른쪽 아래 세로 동그란 버튼(가사 · 재생목록) */
   html.is-native .fs-dock{
@@ -9324,25 +9330,26 @@ function ytSyncTitle(){
 /* 유튜브 자체 자막(CC)을 내린다 (11/29)
    controls:0 이라 CC 버튼이 없는데도 유튜브가 자막을 자동으로 켜서 영상 위를 가린다 → 끌 수도 없게 된다.
    플레이어가 자막 모듈을 늦게 올리는 경우도 있어 onReady · PLAYING · onApiChange 에서 계속 내린다. */
-function ytKillCaptions(){
+function ytKillCaptions(force){
   var p = YT.player;
   if (!p) return;
-  /* 상태가 바뀔 때마다(특히 재생 중 반복) 자막 모듈을 내리면 플레이어가 잠깐 멈춘다 — 4초에 한 번만 (12/01) */
-  if (Date.now() - (YT.ccAt || 0) < 4000) return;
+  /* 상태가 바뀔 때마다(특히 재생 중 반복) 자막 모듈을 내리면 플레이어가 잠깐 멈춘다 — 4초에 한 번만 (단 onYtApi 직후엔 즉시) */
+  if (!force && Date.now() - (YT.ccAt || 0) < 4000) return;
   YT.ccAt = Date.now();
   try {
+    if (typeof p.setOption === 'function') {
+      try { p.setOption('captions', 'track', {}); } catch (e3) {}
+      try { p.setOption('cc', 'track', {}); } catch (e4) {}
+    }
     if (typeof p.unloadModule === 'function') {
       try { p.unloadModule('captions'); } catch (e1) {}
       try { p.unloadModule('cc'); } catch (e2) {}
-    } else if (typeof p.setOption === 'function') {
-      /* unloadModule 이 없는 구형 API 에서는 트랙을 빈 값으로 잡아 자막을 끈다 */
-      try { p.setOption('captions', 'track', {}); } catch (e3) {}
     }
   } catch (e) {}
 }
 
 /* 유튜브가 자막 모듈을 늦게 올릴 때도 즉시 내린다 */
-function onYtApi(){ ytKillCaptions(); }
+function onYtApi(){ ytKillCaptions(true); }
 
 function onYtReady(){
   YT.ready = true;
