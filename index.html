@@ -4711,6 +4711,8 @@ html.is-native .fs-tabs button{height:36px;border-radius:12px;font-size:12px}
 html.is-native .fs-lyr{border-radius:18px}
 html.is-native #fs-view-lyrics{padding-bottom:54px}
 html.is-native .fs-lyr .lyr-lines{padding-top:26%;padding-bottom:30%}
+/* 전체화면 열려 있을 땐 뒤쪽 방 상단바(< · 온라인)를 숨겨 겹침 방지 */
+body.fs-open #screen-room .topbar{visibility:hidden!important;pointer-events:none!important}
 /* 가로(무제124 시안) — 화면 전체 표지/영상 풀스크린 + 오른쪽 스르륵 블러 가사 + 오른쪽 아래 세로 동그란 가사·재생목록 버튼 */
 @media (max-height:540px) and (orientation:landscape){
   html.is-native .fs-bg{opacity:1;background-position:center;background-size:cover}
@@ -4724,9 +4726,16 @@ html.is-native .fs-lyr .lyr-lines{padding-top:26%;padding-bottom:30%}
     padding-right:calc(var(--safe-right, env(safe-area-inset-right, 0px)) + 14px);
   }
   html.is-native .fs-bar{padding:0;position:relative;z-index:6}
+  html.is-native .fs-bar > span,
+  html.is-native #fs-mode{display:none}
   html.is-native #fs-close{width:40px;height:40px;border-radius:999px;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.22);color:#fff;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
   html.is-native .fs-cols{display:flex;flex-direction:row;align-items:flex-end;justify-content:space-between;gap:14px;flex:1 1 auto;min-height:0}
-  html.is-native .fs-left{flex:0 0 54%;justify-content:flex-end;align-items:flex-start;gap:8px;position:relative;z-index:4;padding-bottom:2px}
+  html.is-native .fs-left{
+    flex:0 0 54%;justify-content:flex-end;align-items:flex-start;gap:8px;position:relative;z-index:4;
+    padding:18px 14px 4px 0;
+    background:linear-gradient(180deg, transparent 0%, rgba(0,0,0,.55) 100%);
+    border-radius:16px;
+  }
   /* 음원일 땐 배경 #fs-bg 가 이미 전체화면 표지이므로 중복 네모 표지는 숨기고, 유튜브일 땐 영상을 전체화면 배경으로 꽉 채운다 */
   html.is-native .fs-art:not(.is-video){display:none}
   /* 유튜브 영상일 땐 #yt-stage(z-index:92) 를 정중앙 100vw×100vh 풀스크린으로 깔고,
@@ -10439,6 +10448,7 @@ function fsOpen(){
   var el = $('fs');
   if (!el) return;
   FS.open = true;
+  try { if (document.body && document.body.classList) document.body.classList.add('fs-open'); } catch (eFO) {}
   el.classList.remove('hidden');
   el.classList.remove('fs-sheet-open');
   el.classList.add('show');
@@ -10480,6 +10490,7 @@ function fsOpen(){
 function closeFullscreen(){
   var el = $('fs');
   FS.open = false;
+  try { if (document.body && document.body.classList) document.body.classList.remove('fs-open'); } catch (eFC) {}
   /* 영상은 열자마자 제자리(방 화면)로 돌려놓는다 — 전체 화면이 닫히는 순간 바로 보이게 */
   ytPinOff();
   fsTitleMarqueeStop();
