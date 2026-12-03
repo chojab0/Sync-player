@@ -4223,6 +4223,34 @@ html.is-native .nset-slot .tap-top{display:none}
 html.is-native .nset-slot .set-seg button{min-height:42px}
 html.is-native .nset-slot .sheet-group{border-radius:22px}
 
+/* ---------- 앱 v7 (12/03) · 애플 순정 UIMenu (`···` 풀다운 메뉴) ----------
+   방 화면 오른쪽 위에 웹이 자리만 잡아 두고(투명), 껍데기가 그 위에 순정 유리 `···` 버튼을 얹는다.
+   → 웹 버튼은 `···` 자리와 겹치지 않게 숨긴다(공유 · 설정은 메뉴 안으로 들어감).
+   웹(브라우저)과 예전 앱 껍데기에서는 .nt-menu 가 붙지 않아 지금 모습 그대로다. */
+.nt-menu-slot{display:none}
+html.is-native.nt-menu #screen-room .top-right .nt-menu-slot{display:block;flex:0 0 auto;width:38px;height:38px}
+html.is-native.nt-menu #screen-room .top-right .top-share,
+html.is-native.nt-menu #screen-room .top-right .set-btn{display:none}
+
+/* 설정 화면의 '색상 테마' · '저데이터 모드' — 앱에서는 값이 보이는 한 줄(누르면 순정 메뉴)로 */
+.set-menu-row{display:none}
+html.is-native.nt-menu-open .set-block[data-ntmenu] > .set-label{display:none}
+html.is-native.nt-menu-open .set-block[data-ntmenu] > .theme-bar,
+html.is-native.nt-menu-open .set-block[data-ntmenu] > .set-seg{display:none}
+html.is-native.nt-menu-open .set-block[data-ntmenu] > .set-menu-row{
+  display:flex;align-items:center;gap:10px;width:100%;padding:13px 15px;border-radius:14px;text-align:left;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#f5f6f8;
+  font-size:13.5px;font-weight:600;letter-spacing:-.015em;
+  transition:background .16s ease,transform .14s ease;
+}
+html.is-native.nt-menu-open .set-block[data-ntmenu] > .set-menu-row:active{transform:scale(.985);background:rgba(255,255,255,.11)}
+html.is-native.nt-menu-open .set-menu-row .smr-t{flex:1 1 auto;min-width:0}
+html.is-native.nt-menu-open .set-menu-row .smr-v{flex:0 0 auto;font-size:12.5px;font-weight:500;color:rgba(255,255,255,.5)}
+html.is-native.nt-menu-open .set-menu-row svg{flex:0 0 auto;width:13px;height:13px;color:rgba(255,255,255,.3)}
+html.is-native.nt-menu-open[data-theme="light"] .set-block[data-ntmenu] > .set-menu-row{background:rgba(0,0,0,.045);border-color:rgba(0,0,0,.08);color:#1b1b1f}
+html.is-native.nt-menu-open[data-theme="light"] .set-menu-row .smr-v{color:rgba(0,0,0,.45)}
+html.is-native.nt-menu-open[data-theme="light"] .set-menu-row svg{color:rgba(0,0,0,.28)}
+
 /* =========================================================
    N9. 앱 모드 전용 레이아웃 v3 (12/02 밤)
    ---------------------------------------------------------
@@ -5034,6 +5062,8 @@ html.is-native #screen-room .room-cols .card:not(.player-card){background-image:
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.1.4.4.75.8 1H21a2 2 0 1 1 0 4h-.09c-.4 0-.75.35-.85.75z"/></svg>
       </button>
       <div class="status-pill conn" id="status-pill"><i></i><span>연결 중</span></div>
+      <!-- 앱(빌드 7~)은 이 자리에 애플 순정 유리 `···` 버튼을 직접 얹고, 누르면 순정 UIMenu 가 펼쳐진다 -->
+      <span class="nt-menu-slot" id="nt-menu-slot" aria-hidden="true"></span>
     </div>
   </header>
 
@@ -5679,8 +5709,14 @@ html.is-native #screen-room .room-cols .card:not(.player-card){background-image:
           <button type="button" data-lyrstyle="fade" aria-pressed="true">페이드인</button>
         </div>
       </div>
-      <div class="set-block">
+      <div class="set-block" data-ntmenu="theme">
         <p class="set-label">색상 테마</p>
+        <!-- 앱(빌드 7~)에서는 이 줄을 누르면 순정 UIMenu 가 펼쳐진다 · 웹에서는 숨김 -->
+        <button class="set-menu-row" type="button" data-ntmenu-row="theme" aria-haspopup="menu">
+          <span class="smr-t">색상 테마</span>
+          <span class="smr-v" id="smr-theme">다크</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg>
+        </button>
         <div class="theme-bar" id="theme-bar" role="group" aria-label="색상 테마">
           <button type="button" data-theme-opt="dark" aria-pressed="true">다크</button>
           <button type="button" data-theme-opt="light" aria-pressed="false">화이트</button>
@@ -5743,8 +5779,13 @@ html.is-native #screen-room .room-cols .card:not(.player-card){background-image:
           <button type="button" data-haptic="off" aria-pressed="false">끄기</button>
         </div>
       </div>
-      <div class="set-block">
+      <div class="set-block" data-ntmenu="lowdata">
         <p class="set-label">저데이터 모드</p>
+        <button class="set-menu-row" type="button" data-ntmenu-row="lowdata" aria-haspopup="menu">
+          <span class="smr-t">저데이터 모드</span>
+          <span class="smr-v" id="smr-lowdata">셀룰러일 때 자동</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg>
+        </button>
         <div class="lyr-style set-seg" role="group" aria-label="저데이터 모드">
           <button type="button" data-lowdata="auto" aria-pressed="true">셀룰러일 때 자동</button>
           <button type="button" data-lowdata="always" aria-pressed="false">항상 켜기</button>
@@ -15881,6 +15922,128 @@ window.__nativeAlertResult = function(id, idx){
   try { f(parseInt(idx, 10)); } catch (e) {}
 };
 
+/* =========================================================
+   앱 메뉴 — 애플 순정 UIMenu (12/03 빌드 7)
+   ---------------------------------------------------------
+   · 앱 껍데기(AppDelegate · SyncMenu)가 nativeUI {type:'menu'} 를 받아 iOS 순정 메뉴를 띄운다.
+     메모 앱의 `···` 처럼 테마·저데이터가 `›` 서브메뉴로 펼쳐지고, 고른 항목엔 체크가 붙는다.
+   · mode 'anchor' : 방 화면 오른쪽 위에 껍데기가 순정 유리 `···` 버튼을 얹는다 (탭하면 100% 메뉴)
+   · mode 'open'   : 웹이 잡은 rect 자리에서 코드로 메뉴를 연다 (설정 화면의 '색상 테마' 줄)
+   · 고른 항목은 window.__nativeMenuResult(id, itemId) 로 돌아온다
+   · 웹(브라우저)과 예전 앱(Build 6 이하)에서는 window.__nativeMenu 가 없어 지금 HTML 컨트롤을 그대로 쓴다
+   ========================================================= */
+var NATIVE_MENU = { seq: 0, pending: {}, ready: {}, anchorSig: '' };
+
+function nativeMenuAvailable(){
+  try {
+    return !!(window.__nativeMenu && document.documentElement.classList.contains('is-native')
+      && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.nativeUI);
+  } catch (e) { return false; }
+}
+/* 코드로 메뉴를 열 수 있는 껍데기인가 (iOS 17.4+ performPrimaryAction) */
+function nativeMenuCanOpen(){
+  return nativeMenuAvailable() && window.__nativeMenu === 'open';
+}
+/* 요소의 뷰포트 사각형 → 껍데기에 보낼 CSS px */
+function nativeRectOf(el){
+  if (!el || !el.getBoundingClientRect) return null;
+  var r = el.getBoundingClientRect();
+  if (!r || r.width < 2 || r.height < 2) return null;
+  return { x: Math.round(r.left * 100) / 100, y: Math.round(r.top * 100) / 100,
+           w: Math.round(r.width * 100) / 100, h: Math.round(r.height * 100) / 100 };
+}
+/* 화면에서 고른 항목 하나 — 메뉴에 체크가 붙는 자리 */
+function nativeMenuItem(id, title, on, extra){
+  var o = { id: id, title: title, state: on ? 'on' : 'off' };
+  if (extra) for (var k in extra) o[k] = extra[k];
+  return o;
+}
+function ntThemeIsLight(){
+  try {
+    var t = (typeof THEME !== 'undefined' && THEME.cur) ? THEME.cur : 'dark';
+    return (t === 'light' || t === 'aero');
+  } catch (e) { return false; }
+}
+
+/* 설정 화면 줄에서 메뉴 열기 — 고른 항목 id 로 resolve, 껍데기가 못 열면 -1 */
+function nativeMenuOpen(kind, rect, items){
+  return new Promise(function(resolve){
+    if (!nativeMenuCanOpen() || !rect) { resolve(-1); return; }
+    var id = 'mn' + (++NATIVE_MENU.seq) + '_' + Date.now();
+    var settled = false;
+    NATIVE_MENU.pending[id] = function(v){ settled = true; resolve(v); };
+    var ok = ntxSend({
+      type: 'menu', mode: 'open', id: id, rect: rect,
+      vw: window.innerWidth || 0, vh: window.innerHeight || 0, items: items
+    });
+    if (!ok) { delete NATIVE_MENU.pending[id]; resolve(-1); return; }
+    /* 껍데기가 '열었다'는 신호를 안 주면(예전 앱) 700ms 뒤 포기하고 HTML 컨트롤로 돌아간다 */
+    setTimeout(function(){
+      if (settled || NATIVE_MENU.ready[id]) return;
+      delete NATIVE_MENU.pending[id];
+      resolve(-1);
+    }, 700);
+  });
+}
+
+window.__nativeMenuReady = function(id){
+  if (NATIVE_MENU.pending[id]) NATIVE_MENU.ready[id] = true;
+};
+window.__nativeMenuResult = function(id, itemId){
+  var v = (itemId == null) ? null : String(itemId);
+  var f = NATIVE_MENU.pending[id];
+  if (f) {
+    delete NATIVE_MENU.pending[id];
+    delete NATIVE_MENU.ready[id];
+    try { f(v); } catch (e) {}
+    return;
+  }
+  try { if (id === 'room') ntRoomMenuPick(v); } catch (e2) {}
+};
+
+/* ---------- 방 `···` 메뉴 항목 ---------- */
+var NT_MENU_THEMES = [['dark', '다크'], ['light', '화이트'], ['neon', '네온'], ['aero', '에어로'], ['cover', '표지색']];
+var NT_MENU_LOWDATA = [['auto', '셀룰러일 때 자동'], ['always', '항상 켜기'], ['off', '끄기']];
+function ntThemeMenuItems(){
+  var cur = (typeof THEME !== 'undefined' && THEME.cur) ? THEME.cur : 'dark';
+  return NT_MENU_THEMES.map(function(p){ return nativeMenuItem('theme:' + p[0], p[1], cur === p[0]); });
+}
+function ntLowdataMenuItems(){
+  var cur = (LOWDATA && LOWDATA.mode) ? LOWDATA.mode : 'auto';
+  return NT_MENU_LOWDATA.map(function(p){ return nativeMenuItem('lowdata:' + p[0], p[1], cur === p[0]); });
+}
+function ntRoomMenuItems(){
+  return [
+    { id: 'code', title: '초대 코드 복사', sfSymbol: 'number.square' },
+    { id: 'share', title: '링크 공유', sfSymbol: 'square.and.arrow.up' },
+    { id: 'theme', title: '색상 테마', sfSymbol: 'paintpalette', children: ntThemeMenuItems() },
+    { id: 'lowdata', title: '저데이터 모드', sfSymbol: 'antenna.radiowaves.left.and.right', children: ntLowdataMenuItems() },
+    { id: 'settings', title: '설정 열기', sfSymbol: 'gearshape' },
+    { separator: true },
+    { id: 'leave', title: '방 나가기', sfSymbol: 'rectangle.portrait.and.arrow.right', destructive: true }
+  ];
+}
+function ntRoomMenuPick(id){
+  if (!id) return;
+  if (id === 'code') { copyRoomCode(); return; }
+  if (id === 'share') { openShareSheet(); return; }
+  if (id === 'settings') { if (NT.on) ntSettingsOpen(); else openSettingsSheet(); return; }
+  if (id === 'leave') { showLeaveSheet(); return; }
+  if (id.indexOf('theme:') === 0) { themeSet(id.slice(6)); try { ntMenuSync(true); } catch (e1) {} return; }
+  if (id.indexOf('lowdata:') === 0) { lowDataSet(id.slice(8)); try { ntMenuSync(true); } catch (e2) {} return; }
+}
+/* 초대 코드(4자리)만 복사 */
+function copyRoomCode(){
+  var code = String(S.room || '').replace(/[^0-9]/g, '').slice(0, 4);
+  if (!code) { toast('방에 들어간 뒤에 복사할 수 있어요'); return; }
+  function done(ok){ toast(ok ? ('초대 코드 ' + code + ' 를 복사했어요') : ('초대 코드는 ' + code + ' 예요'), 2200); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(code).then(function(){ done(true); }, function(){ done(copyFallback(code)); });
+    return;
+  }
+  done(copyFallback(code));
+}
+
 /* 나가기 확인 시트 · 호스트는 "넘기고 나가기" / "그냥 나가기(방 삭제)" 두 가지를 고른다 */
 function showLeaveSheet(){
   if (!S.room) return;
@@ -19214,6 +19377,7 @@ function ntPaint(force){
     if (hsp && hsp.textContent !== htxt) hsp.textContent = htxt;
   }
   ntNativePush();
+  try { ntMenuSync(); } catch (eM) {}
   var miniOn = ntMiniPaint();
   if (NT.miniOn !== miniOn) { NT.miniOn = miniOn; root.classList.toggle('has-mini', !!miniOn); }
   ntLibPaint();
@@ -19235,7 +19399,7 @@ function ntPaint(force){
    · 네이티브(iOS) 브리지 — UITabBar · 미니 플레이어 · 진동 · 지금 재생
    · 유튜브가 백그라운드에서 멈추면 되살리기
    ========================================================= */
-var NTX = { nat: false, hap: false, inset: 0, sig: '', now: '', chrome: null, tab: '', theme: '' };
+var NTX = { nat: false, hap: false, inset: 0, sig: '', now: '', chrome: null, tab: '', theme: '', menuSig: '' };
 
 /* 네이티브로 보내기 — iOS 는 window.webkit.messageHandlers.nativeUI */
 function ntxSend(obj){
@@ -19282,6 +19446,80 @@ function ntThemePush(){
     NTX.theme = sig;
     ntxSend({ type: 'theme', accent: accent, isLight: isLight });
   } catch (e) {}
+}
+
+/* ---------- 방 `···` : 껍데기가 얹는 순정 유리 버튼 (빌드 7) ----------
+   웹은 자리(#nt-menu-slot)만 잡고, 껍데기가 그 위에 UIGlassEffect `···` 버튼을 얹는다.
+   자리가 바뀌거나(회전) 테마·저데이터·방 상태가 바뀔 때만 보낸다 — 220ms 마다 도는 계산에 메시지를 쌓지 않는다. */
+function ntMenuSync(force){
+  if (!NT.on) return;
+  if (!nativeMenuAvailable()) return;
+  var root = document.documentElement;
+  if (root.classList && !root.classList.contains('nt-menu')) root.classList.add('nt-menu');
+  var show = (NT.screen === 'room') && !!S.room && !FS.open && !TAP.open && !ntOverlayOpen();
+  var r = show ? nativeRectOf($('nt-menu-slot')) : null;
+  ntMenuRowPaint();
+  var sig = r
+    ? ['room', S.room || '', S.role || '', Object.keys(S.guests || {}).length,
+       (typeof THEME !== 'undefined' ? THEME.cur : ''), (LOWDATA ? LOWDATA.mode : ''),
+       ntThemeIsLight() ? 'L' : 'D',
+       r.x, r.y, r.w, r.h, window.innerWidth, window.innerHeight].join('|')
+    : 'hidden';
+  if (!force && sig === NTX.menuSig) return;
+  NTX.menuSig = sig;
+  ntxSend({
+    type: 'menu', mode: 'anchor', id: 'room',
+    visible: !!r, sfSymbol: 'ellipsis', isLight: ntThemeIsLight(),
+    rect: r || { x: 0, y: 0, w: 38, h: 38 },
+    vw: window.innerWidth || 0, vh: window.innerHeight || 0,
+    items: ntRoomMenuItems()
+  });
+}
+
+/* 설정 화면의 '색상 테마 · 다크 ›' 줄에 지금 값을 맞춘다 */
+function ntMenuRowPaint(){
+  var th = $('smr-theme');
+  if (th) {
+    var cur = (typeof THEME !== 'undefined' && THEME.cur) ? THEME.cur : 'dark';
+    var label = '다크';
+    for (var i = 0; i < NT_MENU_THEMES.length; i++) if (NT_MENU_THEMES[i][0] === cur) label = NT_MENU_THEMES[i][1];
+    if (th.textContent !== label) th.textContent = label;
+  }
+  var ld = $('smr-lowdata');
+  if (ld) {
+    var m = (LOWDATA && LOWDATA.mode) ? LOWDATA.mode : 'auto';
+    var text = '셀룰러일 때 자동';
+    for (var j = 0; j < NT_MENU_LOWDATA.length; j++) if (NT_MENU_LOWDATA[j][0] === m) text = NT_MENU_LOWDATA[j][1];
+    if (ld.textContent !== text) ld.textContent = text;
+  }
+}
+
+/* 설정 화면 — 테마·저데이터를 순정 UIMenu 로 (웹·예전 앱은 HTML 세그먼트 그대로) */
+function ntMenuRowsBind(){
+  if (!nativeMenuCanOpen()) return;
+  document.documentElement.classList.add('nt-menu-open');
+  ntMenuRowPaint();
+  if (ntMenuRowsBind.done) return;
+  ntMenuRowsBind.done = true;
+  document.addEventListener('click', function(e){
+    var b = e.target && e.target.closest ? e.target.closest('[data-ntmenu-row]') : null;
+    if (!b) return;
+    if (e.preventDefault) e.preventDefault();
+    if (e.stopPropagation) e.stopPropagation();
+    var kind = b.getAttribute('data-ntmenu-row');
+    var r = nativeRectOf(b);
+    if (!r) return;
+    nativeMenuOpen(kind, r, kind === 'theme' ? ntThemeMenuItems() : ntLowdataMenuItems()).then(function(id){
+      if (id === -1) {                          /* 껍데기가 못 열었다 — HTML 컨트롤로 되돌린다 */
+        try { document.documentElement.classList.remove('nt-menu-open'); } catch (e0) {}
+        return;
+      }
+      if (!id) return;
+      if (id.indexOf('theme:') === 0) themeSet(id.slice(6));
+      else if (id.indexOf('lowdata:') === 0) lowDataSet(id.slice(8));
+      ntMenuRowPaint();
+    });
+  }, true);
 }
 
 function ntxArt(imgSel, icoSel, url, fallback){
@@ -19579,6 +19817,7 @@ function ntInit(){
   /* 앱 v3 — 네이티브 브리지 · 화면 묶음 · 백그라운드 복구 · 방 세그먼트 */
   try { ntxBindNative(); } catch (eN0) {}
   try { ntxBindUI(); } catch (eN1) {}
+  try { ntMenuRowsBind(); } catch (eN4) {}
   try { bgWatch(); } catch (eN2) {}
   try { rmSegGo('lyrics'); } catch (eN3) {}
 

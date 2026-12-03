@@ -306,6 +306,232 @@ extension UIColor {
     }
 }
 
+// MARK: - 앱 v7 (12/03) : 애플 순정 UIMenu — 방 화면 `···` 풀다운 메뉴
+//
+//  웹이 nativeUI {type:'menu'} 를 보내면 iOS 순정 메뉴를 띄운다 (메모 앱의 `···` 처럼).
+//   · mode 'anchor' : 방 화면 오른쪽 위, 웹이 잡아 둔 자리(rect)에 UIGlassEffect 동그란 `···`
+//                     버튼을 직접 얹는다. 사용자가 그 버튼을 누르면 100% 순정 UIMenu 가 펼쳐진다.
+//   · mode 'open'   : 웹이 준 rect 자리에 보이지 않는 버튼을 세우고 코드로 메뉴를 연다
+//                     (iOS 17.4+ UIControl.performPrimaryAction — 설정 화면의 '색상 테마 ›' 줄이 이 경로).
+//   · mode 'remove' : 얹어 둔 버튼을 치운다
+//
+//  웹 → 네이티브
+//    { type:'menu', mode, id, rect:{x,y,w,h}, vw, vh, visible, sfSymbol, isLight,
+//      items:[{ id, title, subtitle?, sfSymbol?, state:'on'|'off', destructive:true, children:[…] },
+//              { separator:true }] }
+//  네이티브 → 웹
+//    window.__nativeMenuResult(id, itemId)   항목을 고른 순간
+//    window.__nativeMenuReady(id)            메뉴를 열었다 (예전 껍데기와 구분하려고)
+//
+//  rect 는 웹의 CSS px(뷰포트 기준) — vw/vh 로 나눠 WKWebView 좌표로 바꾼다.
+//  UIMenu 는 iOS 14+, 코드로 여는 건 iOS 17.4+ 라서 그 아래에서는 웹이 HTML 컨트롤을 그대로 쓴다.
+
+/// 지금 껍데기가 메뉴를 어디까지 할 수 있는지 — 웹의 window.__nativeMenu 값이 된다
+var syncMenuCapability: String {
+    if #available(iOS 17.4, *) { return "open" }   // 코드로 열기까지 가능
+    return "anchor"                                 // 유리 버튼(직접 탭)만
+}
+
+@available(iOS 14.0, *)
+final class SyncMenu: NSObject {
+    static let shared = SyncMenu()
+
+    weak var bridge: CAPBridgeViewController?
+    /// 방 화면 `···` — 유리 배경 + 그 안의 버튼
+    private var host: UIVisualEffectView?
+    private var anchorButton: UIButton?
+    /// 설정 줄에서 코드로 열 때 잠깐 세우는 투명한 버튼
+    private var oneShot: UIButton?
+
+    func attach(_ bridge: CAPBridgeViewController?) {
+        if let b = bridge { self.bridge = b }
+    }
+
+    // MARK: 웹 → 네이티브
+    func handle(_ body: [String: Any]) {
+        run {
+            let mode = body["mode"] as? String ?? "open"
+            let id = body["id"] as? String ?? "menu"
+            let items = body["items"] as? [[String: Any]] ?? []
+            switch mode {
+            case "anchor": self.setAnchor(id: id, body: body, items: items)
+            case "remove": self.hideAnchor()
+            default:       self.openOnce(id: id, body: body, items: items)
+            }
+        }
+    }
+
+    private func run(_ body: @escaping () -> Void) {
+        if Thread.isMainThread { body() } else { DispatchQueue.main.async(execute: body) }
+    }
+
+    // MARK: 방 화면 `···` 유리 버튼
+    private func setAnchor(id: String, body: [String: Any], items: [[String: Any]]) {
+        guard body["visible"] as? Bool ?? true else { hideAnchor(); return }
+        guard let frame = viewFrame(body) else { return }
+        if host == nil { buildAnchor() }
+        guard let host = host, let button = anchorButton else { return }
+
+        host.isHidden = false
+        host.frame = frame
+        host.layer.cornerRadius = max(10, min(frame.width, frame.height) / 2)
+
+        let light = body["isLight"] as? Bool ?? false
+        host.overrideUserInterfaceStyle = light ? .light : .dark
+        button.tintColor = light ? UIColor.black.withAlphaComponent(0.82) : UIColor.white
+
+        let symbol = body["sfSymbol"] as? String ?? "ellipsis"
+        let pt = max(13, min(frame.width, frame.height) * 0.46)
+        let cfg = UIImage.SymbolConfiguration(pointSize: pt, weight: .semibold)
+        button.setImage(UIImage(systemName: symbol, withConfiguration: cfg), for: .normal)
+        button.showsMenuAsPrimaryAction = true
+        button.menu = buildMenu(items, menuId: id)
+    }
+
+    private func buildAnchor() {
+        guard let bridge = bridge else { return }
+        let effect: UIVisualEffect
+        if #available(iOS 26.0, *) {
+            let g = UIGlassEffect(style: .regular)   // iOS 26 순정 리퀴드 글래스
+            g.isInteractive = true
+            effect = g
+        } else {
+            effect = UIBlurEffect(style: .systemUltraThinMaterial)
+        }
+        let v = UIVisualEffectView(effect: effect)
+        v.layer.cornerCurve = .continuous
+        v.clipsToBounds = true
+        v.layer.cornerRadius = 19
+        v.isHidden = true
+
+        let b = UIButton(type: .system)
+        b.translatesAutoresizingMaskIntoConstraints = false
+        b.showsMenuAsPrimaryAction = true
+        v.contentView.addSubview(b)
+        NSLayoutConstraint.activate([
+            b.leadingAnchor.constraint(equalTo: v.contentView.leadingAnchor),
+            b.trailingAnchor.constraint(equalTo: v.contentView.trailingAnchor),
+            b.topAnchor.constraint(equalTo: v.contentView.topAnchor),
+            b.bottomAnchor.constraint(equalTo: v.contentView.bottomAnchor)
+        ])
+        bridge.view.addSubview(v)
+        host = v
+        anchorButton = b
+    }
+
+    private func hideAnchor() {
+        host?.isHidden = true
+    }
+
+    /// 페이지가 새로 뜰 때 — 이전 화면에 얹혀 있던 `···` 를 먼저 치운다
+    func hide() {
+        run { self.hideAnchor() }
+    }
+
+    // MARK: 코드로 열기 (설정 화면의 변경 줄)
+    private func openOnce(id: String, body: [String: Any], items: [[String: Any]]) {
+        guard let bridge = bridge, let frame = viewFrame(body) else { return }
+        removeOneShot()
+        let b = UIButton(type: .system)
+        b.frame = frame
+        b.backgroundColor = .clear
+        b.showsMenuAsPrimaryAction = true
+        b.menu = buildMenu(items, menuId: id)
+        bridge.view.addSubview(b)
+        oneShot = b
+
+        if #available(iOS 17.4, *) {
+            b.performPrimaryAction()          // 메뉴를 코드로 펼치는 공개 API
+        } else {
+            b.sendActions(for: .primaryActionTriggered)
+        }
+        SyncWeb.shared.eval("window.__nativeMenuReady && window.__nativeMenuReady('\(jsQuote(id))');")
+        /* 메뉴는 따로 창에 떠서 이 버튼이 사라져도 유지된다 — 잠깐 뒤 치운다 */
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) { [weak self] in
+            self?.removeOneShot()
+        }
+    }
+
+    private func removeOneShot() {
+        oneShot?.removeFromSuperview()
+        oneShot = nil
+    }
+
+    // MARK: 항목 → UIMenu (서브메뉴·체크·빨강·구분선)
+    private func buildMenu(_ list: [[String: Any]], menuId: String) -> UIMenu? {
+        var groups: [[UIMenuElement]] = []
+        var current: [UIMenuElement] = []
+        for raw in list {
+            if (raw["separator"] as? Bool) == true {
+                if !current.isEmpty { groups.append(current); current = [] }
+                continue
+            }
+            if let el = buildElement(raw, menuId: menuId) { current.append(el) }
+        }
+        if !current.isEmpty { groups.append(current) }
+        if groups.isEmpty { return nil }
+        if groups.count == 1 { return UIMenu(title: "", children: groups[0]) }
+        /* 덩어리가 둘 이상이면 inline 그룹으로 감싸 사이에 구분선이 생긴다 */
+        let children: [UIMenuElement] = groups.map { group -> UIMenuElement in
+            UIMenu(options: .displayInline, children: group)
+        }
+        return UIMenu(title: "", children: children)
+    }
+
+    private func buildElement(_ raw: [String: Any], menuId: String) -> UIMenuElement? {
+        let title = raw["title"] as? String ?? ""
+        guard !title.isEmpty else { return nil }
+        let image = (raw["sfSymbol"] as? String).flatMap { UIImage(systemName: $0) }
+
+        /* children 이 있으면 서브메뉴 — 메뉴 안에서 `›` 로 펼쳐진다 */
+        if let kids = raw["children"] as? [[String: Any]], !kids.isEmpty {
+            let sub = buildMenu(kids, menuId: menuId)
+            return UIMenu(title: title, image: image, children: sub?.children ?? [])
+        }
+
+        let itemId = raw["id"] as? String ?? title
+        var attrs: UIAction.Attributes = []
+        if (raw["destructive"] as? Bool) == true { attrs.insert(.destructive) }
+        let state: UIAction.State = ((raw["state"] as? String) == "on") ? .on : .off
+        let action = UIAction(title: title, image: image, identifier: UIAction.Identifier(itemId),
+                              discoverabilityTitle: nil, attributes: attrs, state: state) { [weak self] _ in
+            SyncHaptics.shared.tick()
+            self?.removeOneShot()
+            SyncWeb.shared.eval("window.__nativeMenuResult && window.__nativeMenuResult('\(jsQuote(menuId))', '\(jsQuote(itemId))');")
+        }
+        if #available(iOS 15.0, *), let sub = raw["subtitle"] as? String, !sub.isEmpty {
+            action.subtitle = sub
+        }
+        return action
+    }
+
+    // MARK: 웹 좌표 → 껍데기 좌표
+    private func viewFrame(_ body: [String: Any]) -> CGRect? {
+        guard let bridge = bridge, let wv = bridge.webView else { return nil }
+        guard let r = body["rect"] as? [String: Any] else { return nil }
+        let x = (r["x"] as? NSNumber)?.doubleValue ?? 0
+        let y = (r["y"] as? NSNumber)?.doubleValue ?? 0
+        let w = max(1, (r["w"] as? NSNumber)?.doubleValue ?? 0)
+        let h = max(1, (r["h"] as? NSNumber)?.doubleValue ?? 0)
+        let vw = (body["vw"] as? NSNumber)?.doubleValue ?? 0
+        let vh = (body["vh"] as? NSNumber)?.doubleValue ?? 0
+        guard wv.bounds.width > 1, wv.bounds.height > 1 else { return nil }
+        let sx = vw > 1 ? wv.bounds.width / CGFloat(vw) : 1
+        let sy = vh > 1 ? wv.bounds.height / CGFloat(vh) : 1
+        let origin = wv.convert(CGPoint.zero, to: bridge.view)
+        return CGRect(x: origin.x + CGFloat(x) * sx, y: origin.y + CGFloat(y) * sy,
+                      width: CGFloat(w) * sx, height: CGFloat(h) * sy)
+    }
+}
+
+/// 웹으로 넘길 문자열 (따옴표·역슬래시만 막는다)
+func jsQuote(_ s: String) -> String {
+    return s.replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "'", with: "\\'")
+            .replacingOccurrences(of: "\n", with: " ")
+            .replacingOccurrences(of: "\r", with: " ")
+}
+
 /// 탭바 스트립만 차지하는 탭 컨트롤러 (콘텐츠 영역은 웹뷰가 그대로 쓴다)
 final class SyncTabController: UITabBarController {
     var onLayout: (() -> Void)?
@@ -494,6 +720,12 @@ final class SyncChrome: NSObject, UITabBarControllerDelegate, WKScriptMessageHan
         ("settings", "설정", "gearshape.fill")
     ]
 
+    /// 웹에 알리는 순정 메뉴 지원 수준 — iOS 14 미만이면 빈 문자열(웹은 HTML 컨트롤 그대로)
+    private var menuCapability: String {
+        if #available(iOS 14.0, *) { return syncMenuCapability }
+        return ""
+    }
+
     // MARK: 부착
     func attach(window: UIWindow?) {
         if let w = window { self.window = w }
@@ -502,6 +734,7 @@ final class SyncChrome: NSObject, UITabBarControllerDelegate, WKScriptMessageHan
         guard let webView = bridge.webView else { return }
         bridgeVC = bridge
         SyncWeb.shared.webView = webView
+        if #available(iOS 14.0, *) { SyncMenu.shared.attach(bridge) }
         if installed { layout(); return }
 
         installed = true
@@ -512,6 +745,7 @@ final class SyncChrome: NSObject, UITabBarControllerDelegate, WKScriptMessageHan
             window.__nativeTabBar = true;
             window.__nativeMini = true;
             window.__nativeHaptic = true;
+            window.__nativeMenu = '\(menuCapability)';
             window.__nativeTabBarInset = \(Int(stripHeight));
             window.__netCellular = \(SyncNetwork.shared.cellular ? "true" : "false");
             """, injectionTime: .atDocumentStart, forMainFrameOnly: true)
@@ -530,7 +764,7 @@ final class SyncChrome: NSObject, UITabBarControllerDelegate, WKScriptMessageHan
         SyncHaptics.shared.prepare()
 
         // 이미 떠 있는 문서에도 지금 값을 넣어 준다
-        SyncWeb.shared.eval("window.__nativeTabBar = true; window.__nativeMini = true; window.__nativeHaptic = true; window.nativeTabBarInset && window.nativeTabBarInset(\(Int(stripHeight)))")
+        SyncWeb.shared.eval("window.__nativeTabBar = true; window.__nativeMini = true; window.__nativeHaptic = true; window.__nativeMenu = '\(menuCapability)'; window.nativeTabBarInset && window.nativeTabBarInset(\(Int(stripHeight)))")
         NotificationCenter.default.addObserver(forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self?.layout() }
         }
@@ -677,6 +911,7 @@ final class SyncChrome: NSObject, UITabBarControllerDelegate, WKScriptMessageHan
         switch type {
         case "ready":
             SyncAudio.shared.start()
+            if #available(iOS 14.0, *) { SyncMenu.shared.hide() }
             SyncWeb.shared.eval("window.nativeTabBarInset && window.nativeTabBarInset(\(Int(stripHeight)))")
             SyncNetwork.shared.push()
         case "alert":
@@ -698,6 +933,9 @@ final class SyncChrome: NSObject, UITabBarControllerDelegate, WKScriptMessageHan
             select(tab: body["tab"] as? String ?? "home")
         case "theme":
             applyTheme(accent: body["accent"] as? String, isLight: body["isLight"] as? Bool ?? false)
+        case "menu":
+            /* 방 화면 `···` 유리 버튼 · 설정 줄의 순정 UIMenu (빌드 7) */
+            if #available(iOS 14.0, *) { SyncMenu.shared.handle(body) }
         default:
             break
         }
