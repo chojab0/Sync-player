@@ -1354,7 +1354,24 @@ html[data-theme="light"] .upd-hist>strong em{background:rgba(0,0,0,.09);color:#1
 /* ---------- 가사 박자 찍기 · 검수함 ---------- */
 .tap-sheet,.adm-sheet{max-width:460px;max-height:calc(100vh - 26px);max-height:calc(100dvh - 26px);overflow-y:auto;scrollbar-width:none;gap:8px}
 /* 카드는 제 높이를 지킨다 — 화면이 짧다고 카드가 찌그러들어 속이 잘리는 일 없게 (12/01 모바일 제보) */
-.tap-sheet > .sheet-group{flex:0 0 auto}
+.tap-sheet > .sheet-group,.adm-sheet > .sheet-group{flex:0 0 auto}
+/* 검수함(#adm-overlay)은 정중앙에 띄우고, 비번 입력 시 키보드에 밀려 깜빡거리지 않게 고정한다 (12/04 제보) */
+#adm-overlay{align-items:center;justify-content:center;padding:16px}
+html.kb-on #adm-overlay{align-items:center;justify-content:center;padding-top:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 16px);padding-bottom:calc(var(--kb-h, 280px) + 16px)}
+#adm-overlay .adm-sheet{
+  width:100%;max-width:420px;border-radius:24px;
+  max-height:calc(100vh - var(--kb-h, 0px) - 56px);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  animation:none;transition:none;
+}
+#adm-overlay .sheet-group{
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  background:#1c1c20;
+}
+html[data-theme="white"] #adm-overlay .sheet-group,
+html[data-theme="aero"] #adm-overlay .sheet-group{
+  background:#ffffff;
+}
 .tap-sheet::-webkit-scrollbar,.adm-sheet::-webkit-scrollbar{display:none}
 .tap-head{display:flex;align-items:center;gap:10px;padding:14px 16px 0}
 .tap-head strong{flex:1;font-size:15px;font-weight:700;letter-spacing:-.02em;color:#fff}
