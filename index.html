@@ -4738,16 +4738,16 @@ html.is-native .lyr-line.cur .lyr-wg.on{transform:none}
 /* 4) 리퀴드 글래스 — iOS 26 UIGlassEffect(탭바·미니 플레이어)와 같은 중립 유리
    · 색을 입히지 않고 흰색 알파만 쓴다
    · 목록 줄(.tap-btn·plib 행)에는 블러를 넣지 않는다 (시트 렉 방지) */
-html.is-native .mode-btn,
-html.is-native .ghost-btn,
-html.is-native .icon-btn,
-html.is-native .seg-btn,
-html.is-native .sheet-btn,
-html.is-native .plib-go,
-html.is-native .nlib-go,
-html.is-native .tap-big,
-html.is-native .hq-btn,
-html.is-native .upd-link{
+html.is-native body:not(.ui-classic) .mode-btn,
+html.is-native body:not(.ui-classic) .ghost-btn,
+html.is-native body:not(.ui-classic) .icon-btn,
+html.is-native body:not(.ui-classic) .seg-btn,
+html.is-native body:not(.ui-classic) .sheet-btn,
+html.is-native body:not(.ui-classic) .plib-go,
+html.is-native body:not(.ui-classic) .nlib-go,
+html.is-native body:not(.ui-classic) .tap-big,
+html.is-native body:not(.ui-classic) .hq-btn,
+html.is-native body:not(.ui-classic) .upd-link{
   background:rgba(255,255,255,.11);
   border:1px solid rgba(255,255,255,.14);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.30), 0 12px 28px -22px rgba(0,0,0,.9);
@@ -4755,52 +4755,52 @@ html.is-native .upd-link{
   transition:transform .16s cubic-bezier(.3,1.2,.4,1), background .16s ease, border-color .16s ease;
 }
 /* 홈 카드 — 예전에 둥근 모서리 밖으로 블러가 번지던 문제를 막는 속성은 그대로 유지 */
-html.is-native .mode-btn{
+html.is-native body:not(.ui-classic) .mode-btn{
   background:rgba(255,255,255,.12);
   -webkit-backdrop-filter:blur(24px) saturate(190%)!important;
   backdrop-filter:blur(24px) saturate(190%)!important;
   overflow:hidden;isolation:isolate;transform:translateZ(0);
 }
-html.is-native .mode-btn.guest{background:rgba(255,255,255,.09)}
-html.is-native .mode-btn:active,
-html.is-native .ghost-btn:active,
-html.is-native .icon-btn:active,
-html.is-native .seg-btn:active,
-html.is-native .sheet-btn:active,
-html.is-native .tap-big:active,
-html.is-native .hq-btn:active,
-html.is-native .upd-link:active{transform:scale(.96)}
-html.is-native[data-theme="light"] .mode-btn,
-html.is-native[data-theme="light"] .ghost-btn,
-html.is-native[data-theme="light"] .icon-btn,
-html.is-native[data-theme="light"] .seg-btn,
-html.is-native[data-theme="light"] .hq-btn,
-html.is-native[data-theme="light"] .upd-link{
+html.is-native body:not(.ui-classic) .mode-btn.guest{background:rgba(255,255,255,.09)}
+html.is-native body:not(.ui-classic) .mode-btn:active,
+html.is-native body:not(.ui-classic) .ghost-btn:active,
+html.is-native body:not(.ui-classic) .icon-btn:active,
+html.is-native body:not(.ui-classic) .seg-btn:active,
+html.is-native body:not(.ui-classic) .sheet-btn:active,
+html.is-native body:not(.ui-classic) .tap-big:active,
+html.is-native body:not(.ui-classic) .hq-btn:active,
+html.is-native body:not(.ui-classic) .upd-link:active{transform:scale(.96)}
+html.is-native body:not(.ui-classic)[data-theme="light"] .mode-btn,
+html.is-native body:not(.ui-classic)[data-theme="light"] .ghost-btn,
+html.is-native body:not(.ui-classic)[data-theme="light"] .icon-btn,
+html.is-native body:not(.ui-classic)[data-theme="light"] .seg-btn,
+html.is-native body:not(.ui-classic)[data-theme="light"] .hq-btn,
+html.is-native body:not(.ui-classic)[data-theme="light"] .upd-link{
   background:rgba(255,255,255,.62);border-color:rgba(255,255,255,.78);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.85), 0 12px 28px -22px rgba(0,0,0,.35);
 }
-html.is-native[data-theme="light"] .mode-btn.guest{background:rgba(255,255,255,.54)}
-html.is-native[data-theme="aero"] .mode-btn,
-html.is-native[data-theme="aero"] .ghost-btn,
-html.is-native[data-theme="aero"] .icon-btn,
-html.is-native[data-theme="aero"] .seg-btn,
-html.is-native[data-theme="aero"] .hq-btn,
-html.is-native[data-theme="aero"] .upd-link{
+html.is-native body:not(.ui-classic)[data-theme="light"] .mode-btn.guest{background:rgba(255,255,255,.54)}
+html.is-native body:not(.ui-classic)[data-theme="aero"] .mode-btn,
+html.is-native body:not(.ui-classic)[data-theme="aero"] .ghost-btn,
+html.is-native body:not(.ui-classic)[data-theme="aero"] .icon-btn,
+html.is-native body:not(.ui-classic)[data-theme="aero"] .seg-btn,
+html.is-native body:not(.ui-classic)[data-theme="aero"] .hq-btn,
+html.is-native body:not(.ui-classic)[data-theme="aero"] .upd-link{
   background:rgba(255,255,255,.62);border-color:rgba(255,255,255,.8);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 12px 28px -22px rgba(3,66,90,.35);
 }
-html.is-native[data-theme="aero"] .mode-btn.guest{background:rgba(255,255,255,.54)}
+html.is-native body:not(.ui-classic)[data-theme="aero"] .mode-btn.guest{background:rgba(255,255,255,.54)}
 /* 홈 카드 글자·아이콘 — 카드가 민트 그라데이션에서 중립 유리로 바뀌었으니
    어두운 글자(#04231a)를 테마 글자색으로 되돌린다 (12/03) */
-html.is-native .mode-btn .mode-text strong{color:var(--nt-ink)}
-html.is-native .mode-btn .mode-text small{color:var(--nt-ink2)}
-html.is-native .mode-btn .ico{
+html.is-native body:not(.ui-classic) .mode-btn .mode-text strong{color:var(--nt-ink)}
+html.is-native body:not(.ui-classic) .mode-btn .mode-text small{color:var(--nt-ink2)}
+html.is-native body:not(.ui-classic) .mode-btn .ico{
   background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16);color:var(--nt-ink);
 }
-html.is-native .mode-btn:active{background:rgba(255,255,255,.17)}
-html.is-native .mode-btn.guest:active{background:rgba(255,255,255,.15)}
-html.is-native[data-theme="light"] .mode-btn .mode-text strong,
-html.is-native[data-theme="aero"] .mode-btn .mode-text strong{color:var(--nt-ink)}
+html.is-native body:not(.ui-classic) .mode-btn:active{background:rgba(255,255,255,.17)}
+html.is-native body:not(.ui-classic) .mode-btn.guest:active{background:rgba(255,255,255,.15)}
+html.is-native body:not(.ui-classic)[data-theme="light"] .mode-btn .mode-text strong,
+html.is-native body:not(.ui-classic)[data-theme="aero"] .mode-btn .mode-text strong{color:var(--nt-ink)}
 
 /* =========================================================
    앱(native) — iOS 합성 사고 정리 · 순정 유리 버튼 (12/03)
@@ -4833,48 +4833,48 @@ html.is-native[data-theme="aero"]{
   --nt-btn-hi:rgba(255,255,255,.95);--nt-btn-on:rgba(4,40,52,.10);
 }
 /* 버튼 — 한 가지 유리 질감으로 통일 */
-html.is-native .sheet-btn,
-html.is-native .ghost-btn,
-html.is-native .icon-btn,
-html.is-native .seg-btn,
-html.is-native .pick-row,
-html.is-native .sheet-pick .pick-row,
-html.is-native .tap-btn,
-html.is-native .tt-btn,
-html.is-native .tt-ghost,
-html.is-native .tap-anon,
-html.is-native .adm-tab,
-html.is-native .yt-act,
-html.is-native .set-seg button,
-html.is-native .theme-bar button,
-html.is-native .fallback{
+html.is-native body:not(.ui-classic) .sheet-btn,
+html.is-native body:not(.ui-classic) .ghost-btn,
+html.is-native body:not(.ui-classic) .icon-btn,
+html.is-native body:not(.ui-classic) .seg-btn,
+html.is-native body:not(.ui-classic) .pick-row,
+html.is-native body:not(.ui-classic) .sheet-pick .pick-row,
+html.is-native body:not(.ui-classic) .tap-btn,
+html.is-native body:not(.ui-classic) .tt-btn,
+html.is-native body:not(.ui-classic) .tt-ghost,
+html.is-native body:not(.ui-classic) .tap-anon,
+html.is-native body:not(.ui-classic) .adm-tab,
+html.is-native body:not(.ui-classic) .yt-act,
+html.is-native body:not(.ui-classic) .set-seg button,
+html.is-native body:not(.ui-classic) .theme-bar button,
+html.is-native body:not(.ui-classic) .fallback{
   background:var(--nt-btn-bg);
   border:1px solid var(--nt-btn-line);
   box-shadow:inset 0 1px 0 var(--nt-btn-hi),0 10px 22px -20px rgba(0,0,0,.85);
 }
-html.is-native .seg-btn.on,
-html.is-native .tt-btn.on,
-html.is-native .pick-row.sel,
-html.is-native .set-seg button[aria-pressed="true"],
-html.is-native .adm-tab.on,
-html.is-native .theme-bar button[aria-pressed="true"],
-html.is-native .theme-bar button.on{
+html.is-native body:not(.ui-classic) .seg-btn.on,
+html.is-native body:not(.ui-classic) .tt-btn.on,
+html.is-native body:not(.ui-classic) .pick-row.sel,
+html.is-native body:not(.ui-classic) .set-seg button[aria-pressed="true"],
+html.is-native body:not(.ui-classic) .adm-tab.on,
+html.is-native body:not(.ui-classic) .theme-bar button[aria-pressed="true"],
+html.is-native body:not(.ui-classic) .theme-bar button.on{
   background:var(--nt-btn-on);border-color:var(--nt-btn-line);
   box-shadow:inset 0 1px 0 var(--nt-btn-hi);color:var(--nt-ink);
 }
 /* 한 화면에 하나뿐인 주 버튼은 유리에 색만 얹는다 */
-html.is-native .sheet-btn.primary{
+html.is-native body:not(.ui-classic) .sheet-btn.primary{
   background:rgba(245,245,247,.97);color:#0a0a0c;border-color:transparent;
   box-shadow:0 14px 30px -22px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.9);
 }
-html.is-native[data-theme="light"] .sheet-btn.primary{background:#1c1c1e;color:#fff}
-html.is-native .sheet-btn.danger{color:#ff453a}
+html.is-native body:not(.ui-classic)[data-theme="light"] .sheet-btn.primary{background:#1c1c1e;color:#fff}
+html.is-native body:not(.ui-classic) .sheet-btn.danger{color:#ff453a}
 /* 제출하기처럼 흰 바탕의 주 버튼은 유리 대신 그대로 또렷하게 */
-html.is-native .tap-submit{background:rgba(245,245,247,.97);color:#0a0a0c;border-color:transparent}
-html.is-native .sheet-btn:active,
-html.is-native .ghost-btn:active,
-html.is-native .seg-btn:active,
-html.is-native .pick-row:active{background:var(--nt-btn-on)}
+html.is-native body:not(.ui-classic) .tap-submit{background:rgba(245,245,247,.97);color:#0a0a0c;border-color:transparent}
+html.is-native body:not(.ui-classic) .sheet-btn:active,
+html.is-native body:not(.ui-classic) .ghost-btn:active,
+html.is-native body:not(.ui-classic) .seg-btn:active,
+html.is-native body:not(.ui-classic) .pick-row:active{background:var(--nt-btn-on)}
 /* 확인 시트 — 불투명 카드색이라 어떤 배경 위에서도 글자가 선명하고 뒤가 비쳐 겹쳐 보이지 않는다 */
 html.is-native .sheet-group{background:#141518;border-color:var(--nt-line)}
 html.is-native[data-theme="light"] .sheet-group{background:#f7f7fa;border-color:rgba(0,0,0,.06)}
@@ -4895,6 +4895,123 @@ html.is-native[data-theme="light"] #screen-room .topbar{
 /* 방 카드 — 블러 대신 거의 불투명한 카드색 (글자가 안 그려지던 문제) */
 html.is-native #screen-room .room-cols .card{background-color:var(--nt-glass-solid)}
 html.is-native #screen-room .room-cols .card:not(.player-card){background-image:none}
+
+/* =========================================================
+   앱 빌드 8 (12/03) — 테마별 배경 · 고정 상단바 · 키보드
+   ---------------------------------------------------------
+   ① 테마(light/aero/neon/cover)일 때도 앱 화면 배경이 따라 바뀌게 한다.
+      예전엔 body·#screen-room·#screen-settings 가 #050506 으로 굳어 있어서
+      화이트·에어로에서도 배경만 까매지고 그 위 검은 제목이 묻혔다 (IMG_2832·2833).
+   ② 방 화면 상단바(`<`·온라인·`···`)를 sticky 대신 fixed 로 못 박는다.
+      키보드가 올라오거나 스크롤해도 위로 밀려 사라지지 않고, `···` 좌표도 흔들리지 않는다 (IMG_2827).
+   ③ 키보드가 올라온 높이만큼 스크롤 영역 아래를 비워, 키보드 위로 끝까지 스크롤되게 한다.
+   ========================================================= */
+
+/* ①-1 기본(dark) — 지금까지와 같은 검정 */
+html.is-native body{background:#050506;background-image:none}
+html.is-native[data-theme="light"] body{
+  background-color:#f5f5f7;
+  background-image:radial-gradient(130% 80% at 50% -20%,#fff 0%,#f2f2f5 55%,#e7e7ee 100%);
+}
+html.is-native[data-theme="aero"] body{
+  background-color:#7dd3fc;
+  background-image:linear-gradient(180deg,#b8ecff 0%,#66d0f5 32%,#22a9d6 62%,#0d6f92 100%),
+                   radial-gradient(60% 40% at 20% 10%,rgba(255,255,255,.9),transparent 60%);
+}
+html.is-native[data-theme="neon"] body{
+  background-color:#000;
+  background-image:radial-gradient(90% 60% at 15% 0%,rgba(155,93,229,.28),transparent 62%),
+                   radial-gradient(80% 60% at 90% 100%,rgba(0,245,212,.22),transparent 64%),
+                   linear-gradient(180deg,#000 0%,#04080c 100%);
+}
+html.is-native[data-theme="cover"] body{background:#000;background-image:none}
+
+/* ①-2 화면 판 — 방·설정은 자체 배경이 있어 따로 맞춘다 (홈·라이브러리는 body 가 비친다) */
+html.is-native #screen-room,
+html.is-native #screen-settings{background:#050506}
+html.is-native[data-theme="light"] #screen-room,
+html.is-native[data-theme="light"] #screen-settings{background:#f4f5f8}
+html.is-native[data-theme="aero"] #screen-room,
+html.is-native[data-theme="aero"] #screen-settings{background:#8fdcf4}
+html.is-native[data-theme="neon"] #screen-room,
+html.is-native[data-theme="neon"] #screen-settings{background:#03070b}
+html.is-native[data-theme="cover"] #screen-room,
+html.is-native[data-theme="cover"] #screen-settings{background:#000}
+
+/* ①-3 방 화면 아래를 덮는 그라데이션도 테마 색으로 */
+html.is-native[data-theme="light"] #screen-room:after{
+  background:linear-gradient(180deg,rgba(244,245,248,.10) 0%,rgba(244,245,248,.58) 46%,#f4f5f8 78%);
+}
+html.is-native[data-theme="aero"] #screen-room:after{
+  background:linear-gradient(180deg,rgba(143,220,244,.10) 0%,rgba(143,220,244,.58) 46%,#8fdcf4 78%);
+}
+html.is-native[data-theme="neon"] #screen-room:after{
+  background:linear-gradient(180deg,rgba(3,7,11,.10) 0%,rgba(3,7,11,.66) 46%,#03070b 78%);
+}
+html.is-native[data-theme="cover"] #screen-room:after{
+  background:linear-gradient(180deg,rgba(0,0,0,.10) 0%,rgba(0,0,0,.66) 46%,#000 78%);
+}
+
+/* ①-4 상단바 배경도 테마별 (기존 규칙보다 뒤에 둬서 확실히 이긴다) */
+html.is-native[data-theme="light"] #screen-room .topbar{
+  background:linear-gradient(180deg,#f4f5f8 0%,rgba(244,245,248,.94) 74%,rgba(244,245,248,0) 100%)!important;
+}
+html.is-native[data-theme="aero"] #screen-room .topbar{
+  background:linear-gradient(180deg,#8fdcf4 0%,rgba(143,220,244,.94) 74%,rgba(143,220,244,0) 100%)!important;
+}
+html.is-native[data-theme="neon"] #screen-room .topbar{
+  background:linear-gradient(180deg,#03070b 0%,rgba(3,7,11,.94) 74%,rgba(3,7,11,0) 100%)!important;
+}
+
+/* ①-5 설정의 순정 메뉴 줄 — 에어로에서도 어두운 글씨 (흰 카드 위 흰 글씨 금지 · IMG_2833) */
+html.is-native.nt-menu-open[data-theme="aero"] .set-block[data-ntmenu] > .set-menu-row{
+  background:rgba(4,40,52,.055);border-color:rgba(4,40,52,.10);color:#04283a;
+}
+html.is-native.nt-menu-open[data-theme="aero"] .set-menu-row .smr-v{color:rgba(4,40,52,.55)}
+html.is-native.nt-menu-open[data-theme="aero"] .set-menu-row svg{color:rgba(4,40,52,.32)}
+
+/* ② 방 화면 — 스크롤은 .room-shell 이 맡고, 상단바는 화면에 못 박는다
+   · 화면(screen) 자체가 스크롤하면 iOS 가 합성 스크롤 레이어에 fixed 자손을 붙여 그려
+     상단바가 같이 밀리고 `···` 좌표도 흔들린다 (WebKit bug · IMG_2827)
+   · 그래서 방 화면은 스크롤하지 않고(overflow:hidden), 안쪽 .room-shell 만 스크롤한다
+   · 상단바는 화면에 fixed — 키보드가 올라오든 스크롤하든 위로 사라지지 않는다 */
+html.is-native #screen-room{
+  --room-topbar-h:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 56px);
+  display:flex!important;
+  flex-direction:column;
+  overflow:hidden!important;
+  -webkit-overflow-scrolling:auto!important;
+  padding:0!important;
+  overscroll-behavior-y:none;
+}
+html.is-native #screen-room .topbar{
+  position:fixed!important;
+  top:0!important;left:0!important;right:0!important;
+  z-index:30;
+  margin:0!important;
+  padding:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 4px) 18px 9px!important;
+  min-height:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 44px);
+}
+html.is-native #screen-room .room-shell{
+  flex:1 1 auto;
+  min-height:0;
+  width:100%;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:contain;
+  padding:var(--room-topbar-h) 18px calc(var(--nt-h, 56px) + 96px)!important;
+}
+html.is-native.native-tabbar #screen-room .room-shell{
+  padding-bottom:calc(var(--nt-inset, 96px) + 78px)!important;
+}
+
+/* ③ 키보드가 올라온 동안 — 스크롤 영역 아래를 키보드 높이만큼 비워 끝까지 스크롤되게 */
+html.is-native.kb-on #screen-room .room-shell{
+  padding-bottom:calc(var(--kb-h, 0px) + 28px)!important;
+}
+html.is-native.kb-on .screen{
+  padding-bottom:calc(var(--kb-h, 0px) + 28px)!important;
+}
 </style>
 
 </head>
@@ -5048,7 +5165,6 @@ html.is-native #screen-room .room-cols .card:not(.player-card){background-image:
 
 <!-- ───────── room ───────── -->
 <section id="screen-room" class="screen">
-  <div class="room-shell">
   <header class="topbar">
     <button class="icon-btn" id="room-leave" aria-label="나가기">
       <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5.5 8.5 12 15 18.5"/></svg>
@@ -5066,6 +5182,7 @@ html.is-native #screen-room .room-cols .card:not(.player-card){background-image:
       <span class="nt-menu-slot" id="nt-menu-slot" aria-hidden="true"></span>
     </div>
   </header>
+<div class="room-shell">
 
   <div class="room-meta">
     <span class="role-badge" id="role-badge">호스트</span>
@@ -8984,6 +9101,7 @@ function onYtReady(){
   ytSyncTitle();
   updateTrackUI();
   ytShieldSync();
+  try { seekPaintNow(); } catch (e0) {}     /* duration 이 막 들어왔다 — 진행바를 바로 채운다 */
   var want = YT.want;
   YT.want = null;
   if (want) { ytSeekTo(want.pos); if (want.play) ytPlay(); return; }
@@ -9785,6 +9903,7 @@ function playQueueItem(i, opts){
   queuePersist();
   renderQueue();
   ytHostPlayTrack(it, !(opts && opts.pause));
+  try { seekPaintNow(); } catch (e) {}
   /* 재생한 곡 빼기 — 틀자마자 목록에서 지운다. 재생은 그대로 이어진다 (11/30) */
   if (!(opts && opts.pause)) queueConsume(it.id);
   return true;
@@ -9843,30 +9962,53 @@ function queueAdvance(){
   return playQueueItem(n);
 }
 
-/* 호스트 · 이전/다음 곡 (전체 화면·잠금화면 버튼도 여기를 부른다) */
+/* 호스트 · 이전/다음 곡 (전체 화면·잠금화면 버튼도 여기를 부른다)
+   · 게스트가 누를 땐 조용히 삼키지 않고 한 마디 해 준다
+   · 재생목록에 없는 곡(링크·검색으로 바로 튼 곡)이면 '이전'은 0초로 되감는다
+   · 곡을 바꾸기 직전에 ytPrime 을 한 번 불러 iOS 의 제스처 허들을 넘긴다 (빌드 8) */
 function queueNext(){
-  if (S.role !== 'host') return false;
+  if (S.role !== 'host') { toast('호스트 기기에서 다음 곡을 고를 수 있어요', 1800); return false; }
   var n = queuePickNext();
-  if (n < 0) { toast('다음 곡이 없어요', 1600); return false; }
+  if (n < 0) {
+    toast(S.list.length ? '마지막 곡이에요' : '재생목록이 비어 있어요 · 곡을 담아 주세요', 1900);
+    return false;
+  }
+  ytPrimeSafe();
   return playQueueItem(n);
 }
+function ytPrimeSafe(){ try { if (isYouTube()) ytPrime(); } catch (e) {} }
+function queueRestart(){
+  if (!mediaHas()) return false;
+  ytPrimeSafe();
+  S.anchorPos = 0;
+  S.anchorHostTime = toHost(Date.now());
+  hostSeek(0);
+  setEvent('처음으로 돌아갔어요');
+  try { seekPaintNow(); } catch (e) {}
+  return true;
+}
 function queuePrev(){
-  if (S.role !== 'host') return false;
-  if (!S.list.length) { toast('재생목록이 비어 있어요', 1600); return false; }
+  if (S.role !== 'host') { toast('호스트 기기에서 이전 곡을 고를 수 있어요', 1800); return false; }
+  if (!S.list.length) {
+    if (queueRestart()) return true;
+    toast('재생목록이 비어 있어요', 1600);
+    return false;
+  }
   /* 셔플 — 방금까지 튼 곡으로 되돌아간다 */
   if (S.shuffle) {
     while (S.hist.length) {
       var back = S.hist.pop();
       var bi = queueIndexOf(back);
-      if (bi >= 0) return playQueueItem(bi);
+      if (bi >= 0) { ytPrimeSafe(); return playQueueItem(bi); }
     }
   }
   var i = S.listCur - 1;
   if (i < 0) i = 0;
   if (i === S.listCur) {                 // 첫 곡이면 처음부터 다시
-    if (mediaHas()) { hostPause(); S.anchorPos = 0; hostPlay(); }
+    if (!queueRestart()) toast('이전 곡이 없어요', 1600);
     return true;
   }
+  ytPrimeSafe();
   return playQueueItem(i);
 }
 
@@ -10025,6 +10167,7 @@ function ytHostPlayTrack(t, autoplay){
   send('yt-load', { videoId: t.id, title: S.ytTitle || '' });   // 게스트도 같은 곡으로
   lyrOnTrackChange();                            // 곡이 바뀌면 가사도 새로 찾는다
   ytMount(t.id, { autoplay: !!autoplay }).then(function(){
+    try { seekPaintNow(); } catch (e0) {}
     if (!autoplay || S.role !== 'host') {
       setEvent('다음 곡을 준비했어요 · 재생을 누르면 같이 시작해요');
       updateTransport();
@@ -10107,6 +10250,8 @@ function fsOpen(){
   try { ytPinWatch(900); } catch (eW) {}
   /* TV 리모컨 · 전체화면에서도 첫 버튼(재생)에 포커스를 잡아 둔다 */
   if (tvnNavOn()) { try { setTimeout(function(){ try { tvnAutoFocus($('fs')); } catch (e1) {} }, 0); } catch (e2) {} }
+  /* 네이티브 탭바·`···` 는 전체 화면 동안 숨는다 — 열 때 한 번 확실히 숨기고(깜박임 방지) */
+  try { if (NT.on) ntPaint(true); } catch (eN) {}
 }
 
 function closeFullscreen(){
@@ -10126,6 +10271,30 @@ function closeFullscreen(){
   } } catch (e) {}
   moveLyrToFs(false);
   lyrTick(true);
+  /* 빌드 8 — 전체 화면을 닫은 뒤 흔적을 말끔히 걷어낸다
+     · 홍긴 스크럽 상태 · 고정 타이머
+     · 유튜브 스테이지에 남은 인라인 좌표·크기
+     · 네이티브 탭바·`···` 버튼·미니 플레이어(전체 화면 동안 숨겨 둔 것들)
+     · 진행바·방 화면 스크롤 위치 */
+  try { FS.scrub = false; } catch (e0) {}
+  try { if (PIN.qa) { clearTimeout(PIN.qa); PIN.qa = 0; } } catch (e1) {}
+  try { PIN.gaveUp = false; } catch (e2) {}
+  try {
+    var stage = $('yt-stage');
+    if (stage && stage.style) {
+      stage.style.left = ''; stage.style.top = ''; stage.style.width = '';
+      stage.style.height = ''; stage.style.borderRadius = ''; stage.style.transform = '';
+    }
+    var card = $('yt-card');
+    if (card && card.classList) card.classList.remove('yt-pinning');
+    if (document.body && document.body.classList) {
+      document.body.classList.remove('yt-fs-pinning');
+      document.body.classList.remove('yt-fs-pin-raise');
+    }
+  } catch (e3) {}
+  try { ytShieldSync(); } catch (e4) {}
+  try { if (NT.on) { ntPaint(true); ntMenuSync(true); } } catch (e5) {}
+  try { seekPaintNow(); } catch (e6) {}
 }
 
 /* 가사 목록을 전체 화면으로 잠시 옮겼다가 돌려놓는다 (같은 DOM · 같은 강조 로직) */
@@ -10369,7 +10538,7 @@ function ytPinOff(){
   try { if (document.body && document.body.classList) document.body.classList.remove('yt-fs-pin-raise'); } catch (eR) {}
   /* 방 화면을 원래의 fixed 로 되돌리고, 바뀌는 사이에 흘렀을 수 있는 스크롤 위치도 돌려 놓는다 */
   try { if (document.body && document.body.classList) document.body.classList.remove('yt-fs-pinning'); } catch (e0) {}
-  var room = $('screen-room');
+  var room = roomScrollEl();
   if (room && PIN.scroll != null) { try { room.scrollTop = PIN.scroll; } catch (e1) {} }
   PIN.scroll = null;
   if (!stage) return;
@@ -10391,7 +10560,7 @@ function ytPinSync(force){
   /* .screen 은 position:fixed 라 그 자체로 stacking context 를 만든다 → 고정하는 동안만 방 화면을 absolute 로
      바꿔 안쪽 #yt-stage(z-index:92)가 #fs(90) 위로 올라올 수 있게 한다 (body.yt-fs-pinning · CSS 참고) */
   if (!PIN.on) {
-    var rm = $('screen-room');
+    var rm = roomScrollEl();
     PIN.scroll = rm ? (rm.scrollTop || 0) : null;
   }
   try { if (document.body && document.body.classList) document.body.classList.add('yt-fs-pinning'); } catch (eB) {}
@@ -15204,6 +15373,7 @@ function hostPlay(){
   send('play', { pos: pos, startAt: startAt });
   scheduleStart(pos, startAt);
   setEvent('1.2초 뒤 동시에 시작해요');
+  try { seekPaintNow(); } catch (e) {}
 }
 
 function hostPause(){
@@ -15692,6 +15862,11 @@ function ui3SkipIntro(){
 function tick(){
   var dur = mediaDuration();
   var pos = mediaHas() ? mediaPos() : 0;
+  /* duration 이 막 들어온 순간(유튜브가 늦게 알려 줄 때) 바로 진행바를 채운다 (빌드 8) */
+  if (dur !== KBT.lastDur) {
+    KBT.lastDur = dur;
+    if (dur > 0) { try { seekPaintNow(); } catch (eD) {} }
+  }
   if (!S.scrub) {
     $('seek').value = dur > 0 ? Math.round((pos / dur) * 1000) : 0;
   }
@@ -15966,14 +16141,14 @@ function ntThemeIsLight(){
 }
 
 /* 설정 화면 줄에서 메뉴 열기 — 고른 항목 id 로 resolve, 껍데기가 못 열면 -1 */
-function nativeMenuOpen(kind, rect, items){
+function nativeMenuOpen(kind, rect, items, title){
   return new Promise(function(resolve){
     if (!nativeMenuCanOpen() || !rect) { resolve(-1); return; }
     var id = 'mn' + (++NATIVE_MENU.seq) + '_' + Date.now();
     var settled = false;
     NATIVE_MENU.pending[id] = function(v){ settled = true; resolve(v); };
     var ok = ntxSend({
-      type: 'menu', mode: 'open', id: id, rect: rect,
+      type: 'menu', mode: 'open', id: id, rect: rect, title: title || '',
       vw: window.innerWidth || 0, vh: window.innerHeight || 0, items: items
     });
     if (!ok) { delete NATIVE_MENU.pending[id]; resolve(-1); return; }
@@ -16047,8 +16222,8 @@ function copyRoomCode(){
 /* 나가기 확인 시트 · 호스트는 "넘기고 나가기" / "그냥 나가기(방 삭제)" 두 가지를 고른다 */
 function showLeaveSheet(){
   if (!S.room) return;
-  /* 앱에서는 같은 확인을 애플 순정 액션시트로 띄운다 (웹은 아래 HTML 시트) */
-  if (nativeAlertAvailable()) { nativeLeaveSheet(); return; }
+  /* 앱에서는 같은 확인을 애플 순정 메뉴(빌드 8)나 액션시트로 띄운다 (웹은 아래 HTML 시트) */
+  if (nativeMenuCanOpen() || nativeAlertAvailable()) { nativeLeaveSheet(); return; }
   showLeaveSheetHTML();
 }
 
@@ -16079,10 +16254,44 @@ function showLeaveSheetHTML(){
   $('leave-overlay').classList.remove('hidden');
 }
 
-/* 앱용 나가기 확인 — HTML 시트 대신 순정 액션시트 (12/03)
-   · 호스트 넘길 기기가 있으면 '넘기고 나가기' 를 먼저, '그냥 나가기' 는 빨간 글씨, '취소' 는 굵게 */
+/* 앱용 나가기 확인 — 빌드 8부터 HTML 시트·액션시트 대신 애플 순정 풀다운 메뉴(UIMenu)
+   · 메모 앱 `···` 처럼 작고 깔끔한 메뉴가 `<` 뒤로가기 버튼(또는 `···`) 자리에서 펼쳐진다
+   · 제목은 UIMenu(title:) 머리글, 호스트 넘기기는 첫 항목, '그냥 나가기'는 빨간 글씨
+   · iOS 17.4 미만이거나 껍데기가 못 열면 예전 순정 액션시트(nativeLeaveAlert)로, 그것도 안 되면 HTML 시트로 */
 function nativeLeaveSheet(){
   var ids = (S.role === 'host') ? Object.keys(S.guests || {}) : [];
+  var isHost = S.role === 'host';
+  var title = isHost ? '이 방을 나가시겠어요?' : '이 방에서 나갈까요?';
+  S.transferTarget = ids.length ? ids[0] : null;
+
+  if (nativeMenuCanOpen()) {
+    var items = [];
+    if (isHost && ids.length) {
+      items.push({ id: 'transfer', title: '호스트 넘기고 나가기', sfSymbol: 'arrow.triangle.branch' });
+    }
+    items.push({
+      id: 'leave',
+      title: (isHost && ids.length) ? '그냥 나가기 (방 삭제)' : '방 나가기',
+      sfSymbol: 'rectangle.portrait.and.arrow.right',
+      destructive: true
+    });
+    items.push({ id: 'cancel', title: '취소', sfSymbol: 'xmark' });
+    /* `<` 뒤로가기 버튼 자리에서 펼친다 — 없으면 `···` 자리 */
+    var rect = nativeRectOf($('room-leave')) || nativeRectOf($('nt-menu-slot'));
+    nativeMenuOpen('leave', rect, items, title).then(function(id){
+      if (id === -1) { nativeLeaveAlert(title, ids); return; }   /* 껍데기가 못 열었다 — 예전 액션시트 */
+      if (!id || id === 'cancel') return;
+      if (id === 'transfer') { hostTransferLeave(); return; }
+      if (isHost) hostLeaveRoom(); else leaveRoom();
+    });
+    return;
+  }
+  nativeLeaveAlert(title, ids);
+}
+
+/* 예전 방식 — iOS 순정 확인 액션시트 (UIAlertController) */
+function nativeLeaveAlert(title, ids){
+  ids = ids || ((S.role === 'host') ? Object.keys(S.guests || {}) : []);
   var buttons = [];
   if (S.role === 'host' && ids.length) buttons.push({ title: '호스트 넘기고 나가기', style: 'default', act: 'transfer' });
   buttons.push({ title: (S.role === 'host' && ids.length) ? '그냥 나가기 (방 삭제)' : '방 나가기', style: 'destructive', act: 'leave' });
@@ -16093,8 +16302,9 @@ function nativeLeaveSheet(){
         ? '그냥 나가면 이 방이 삭제되고 연결된 기기들의 재생도 종료돼요. 호스트를 넘기면 방이 끊기지 않고 그대로 이어져요. 지금 ' + ids.length + '대가 함께 듣고 있어요.'
         : '당신이 호스트예요. 방을 나가면 이 방이 삭제되고 연결된 기기들의 재생도 종료돼요.')
     : '나가도 호스트의 재생은 계속돼요. 다시 들어오려면 같은 코드를 입력하면 돼요.';
+  if (!nativeAlertAvailable()) { showLeaveSheetHTML(); return; }
   nativeAlert({
-    title: S.role === 'host' ? '이 방을 나가시겠어요?' : '이 방에서 나갈까요?',
+    title: title || (S.role === 'host' ? '이 방을 나가시겠어요?' : '이 방에서 나갈까요?'),
     message: body, style: 'sheet', buttons: buttons
   }).then(function(i){
     if (i < 0) { showLeaveSheetHTML(); return; }   /* 앱이 응답하지 않으면 웹 시트로 */
@@ -19184,6 +19394,7 @@ function ntTabGo(tab){
   showScreen(tab);
   ntPaint(true);
   try { var sc = $('screen-' + tab); if (sc) sc.scrollTop = 0; } catch (eS) {}
+  if (tab === 'room') { try { var sh = roomScrollEl(); if (sh && sh !== $('screen-room')) sh.scrollTop = 0; } catch (eSR) {} }
 }
 
 /* ---------- 설정 화면 — 설정 시트 DOM 을 그대로 옮겨 쓴다 ---------- */
@@ -19463,7 +19674,9 @@ function ntMenuSync(force){
     ? ['room', S.room || '', S.role || '', Object.keys(S.guests || {}).length,
        (typeof THEME !== 'undefined' ? THEME.cur : ''), (LOWDATA ? LOWDATA.mode : ''),
        ntThemeIsLight() ? 'L' : 'D',
-       r.x, r.y, r.w, r.h, window.innerWidth, window.innerHeight].join('|')
+       /* 좌표는 1px 단위로만 본다 — 서브픽셀 흔들림으로 220ms 마다 다시 보내지 않게 (빌드 8) */
+       Math.round(r.x), Math.round(r.y), Math.round(r.w), Math.round(r.h),
+       window.innerWidth, window.innerHeight].join('|')
     : 'hidden';
   if (!force && sig === NTX.menuSig) return;
   NTX.menuSig = sig;
@@ -20072,6 +20285,254 @@ try {
 } catch (e) {}
 
 document.addEventListener('DOMContentLoaded', function(){ plInit(); });
+
+/* =========================================================
+   빌드 8 (12/03) — 키보드 · 스크롤 · 시크바 · 이전/다음 곡
+   ---------------------------------------------------------
+   사용자가 빌드 7 실기기에서 짚은 것들:
+   · 유튜브 검색창을 누르면 상단바(`<`·온라인·`···`)가 위로 밀려 사라지고 스크롤이 막혔다
+   · 키보드를 내리면 화면 아래가 회색 박스로 덮인 채 남았다
+   · 재생바를 손가락으로 끌어도 위치가 안 움직였다 (투명 range 의 썸을 못 잡음)
+   · 곡을 바꿔도 진행바가 비어 보이는 때가 있었다
+   · 이전·다음 곡이 안 먹는 것 같았다
+   ========================================================= */
+
+/* ---------- 방 화면 스크롤 요소 (앱은 .room-shell, 웹은 #screen-room) ---------- */
+function roomScrollEl(){
+  var room = $('screen-room');
+  if (!room) return null;
+  try {
+    if (document.documentElement.classList.contains('is-native') && room.querySelector) {
+      var sh = room.querySelector('.room-shell');
+      if (sh) return sh;
+    }
+  } catch (e) {}
+  return room;
+}
+
+/* ---------- 키보드 ---------- */
+var KBT = { h: 0, on: false, focusT: 0, hideT: 0, bound: false };
+
+function kbMeasure(){
+  var vv = window.visualViewport;
+  var inner = window.innerHeight || 0;
+  if (!vv || !inner) return 0;
+  var h = Math.round(inner - vv.height);
+  if (!isFinite(h) || h < 0) h = 0;
+  /* 절반을 넘게 줄면 키보드가 아니라 회전·주소창 변화로 본다 */
+  return (h > 60 && h < inner * 0.78) ? h : 0;
+}
+
+/* 문서 스크롤만 0 으로 — iOS 가 뷰포트를 밀어 상단바가 잘리는 현상 방지 */
+function kbResetDoc(){
+  try { window.scrollTo(0, 0); } catch (e1) {}
+  try { if (document.documentElement.scrollTop) document.documentElement.scrollTop = 0; } catch (e2) {}
+  try { if (document.body && document.body.scrollTop) document.body.scrollTop = 0; } catch (e3) {}
+}
+
+/* 키보드가 내려간 뒤 — 스크롤 위치는 그대로 두고 강제 리플로우로 합성 잔상을 지운다 (IMG_2831) */
+function kbSettle(){
+  kbResetDoc();
+  var sc = roomScrollEl();
+  if (sc) {
+    var keep = sc.scrollTop || 0;
+    try { void sc.offsetHeight; } catch (e1) {}
+    try { sc.scrollTop = keep; } catch (e2) {}
+    /* 층을 한 번 다시 만들어 달라고 해서 회색 빈칸(IOS 합성 잔상)을 없앤다 */
+    try {
+      sc.style.transform = 'translateZ(0)';
+      var done = function(){ try { sc.style.transform = ''; } catch (e3) {} };
+      if (window.requestAnimationFrame) {
+        window.requestAnimationFrame(function(){ window.requestAnimationFrame(done); });
+      } else setTimeout(done, 40);
+    } catch (e4) {}
+  }
+  try { EQ.sig = ''; eqKick(); } catch (e5) {}
+  try { if (NT.on) ntPaint(true); } catch (e6) {}
+}
+
+function kbApply(){
+  var h = kbMeasure();
+  var on = h > 60;
+  var was = KBT.on;
+  KBT.h = h;
+  KBT.on = on;
+  try {
+    var root = document.documentElement;
+    if (root.classList) root.classList.toggle('kb-on', on);
+    if (root.style && root.style.setProperty) root.style.setProperty('--kb-h', h + 'px');
+  } catch (e) {}
+  if (on) kbResetDoc();                       /* 키보드가 올라오는 동안 문서 스크롤은 늘 0 */
+  if (was && !on) {                           /* 방금 내려갔다 */
+    clearTimeout(KBT.hideT);
+    KBT.hideT = setTimeout(kbSettle, 20);
+    setTimeout(kbSettle, 260);
+  }
+}
+
+function kbBind(){
+  if (KBT.bound) return;
+  KBT.bound = true;
+  var vv = window.visualViewport;
+  if (vv && vv.addEventListener) {
+    vv.addEventListener('resize', kbApply, { passive: true });
+    vv.addEventListener('scroll', function(){ if (KBT.on) kbResetDoc(); }, { passive: true });
+  }
+  window.addEventListener('resize', kbApply, { passive: true });
+  window.addEventListener('scroll', function(){ if (KBT.on) kbResetDoc(); }, { passive: true });
+  function isField(t){
+    if (!t || !t.tagName) return false;
+    var tag = t.tagName.toLowerCase();
+    return tag === 'input' || tag === 'textarea' || tag === 'select' || !!t.isContentEditable;
+  }
+  document.addEventListener('focusin', function(e){
+    if (!isField(e.target)) return;
+    clearTimeout(KBT.focusT);
+    KBT.focusT = setTimeout(function(){ kbApply(); kbResetDoc(); }, 70);
+    setTimeout(function(){ kbApply(); kbResetDoc(); }, 330);
+  }, true);
+  document.addEventListener('focusout', function(e){
+    if (!isField(e.target)) return;
+    clearTimeout(KBT.hideT);
+    KBT.hideT = setTimeout(function(){ kbApply(); kbSettle(); }, 90);
+    setTimeout(function(){ kbApply(); kbSettle(); }, 420);
+  }, true);
+}
+
+try { kbBind(); } catch (eKB) {}
+
+/* ---------- 시크바를 손가락으로 직접 끌기 ----------
+   · 기본 UI 의 range 는 opacity:0 이라 iOS에서 썸을 잡지 못해 드래그가 막혔다
+   · 가로로 끌면 우리가 x 비율로 값을 만들고, 세로로 끌면 그대로 스크롤에 넘긴다 (touch-action:pan-y)
+   · 값이 바뀔 때마다 input, 손을 뗄 때 change 를 실제로 흘려보내 기존 hostSeek 경로를 그대로 쓴다 */
+function seekDragBind(wrapId, inputId, fsMode){
+  var wrap = $(wrapId), inp = $(inputId);
+  if (!wrap || !inp || !wrap.addEventListener) return false;
+  if (wrap.__seekBound) return true;
+  wrap.__seekBound = true;
+  var drag = null;
+
+  function ratioOf(x){
+    var r = null;
+    try { r = wrap.getBoundingClientRect(); } catch (e) { r = null; }
+    if (!r || r.width < 8) return null;
+    return Math.max(0, Math.min(1, (x - r.left) / r.width));
+  }
+  function setScrub(on){
+    try { if (fsMode) FS.scrub = !!on; else S.scrub = !!on; } catch (e) {}
+    try { EQ.sig = ''; } catch (e) {}
+  }
+  function hostOk(){
+    if (S.role !== 'host') { toast('호스트 기기에서 옮길 수 있어요', 1600); return false; }
+    if (!mediaHas()) return false;
+    return true;
+  }
+  function paintAt(x){
+    var p = ratioOf(x);
+    if (p == null) return false;
+    var v = Math.round(p * 1000);
+    if (String(inp.value) !== String(v)) {
+      try { inp.value = v; } catch (e) { return false; }
+      try { inp.dispatchEvent(new Event('input', { bubbles: true })); } catch (e2) {}
+    } else {
+      try { inp.dispatchEvent(new Event('input', { bubbles: true })); } catch (e3) {}
+    }
+    return true;
+  }
+  function begin(x, y){
+    if (!hostOk()) return false;
+    drag = { x0: x, y0: y, horiz: null };
+    setScrub(true);
+    paintAt(x);
+    try { if (inp.focus) inp.focus({ preventScroll: true }); } catch (e) { try { inp.focus(); } catch (e2) {} }
+    return true;
+  }
+  function move(x, y){
+    if (!drag) return false;
+    if (drag.horiz == null) {
+      var dx = Math.abs(x - drag.x0), dy = Math.abs(y - drag.y0);
+      if (dx < 5 && dy < 5) return true;
+      drag.horiz = dx >= dy;
+      if (!drag.horiz) { drag = null; setScrub(false); return false; }   /* 세로면 스크롤에 넘긴다 */
+    }
+    paintAt(x);
+    return true;
+  }
+  function end(){
+    if (!drag) { setScrub(false); return; }
+    drag = null;
+    try { inp.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
+    setScrub(false);
+  }
+
+  if (window.PointerEvent) {
+    wrap.addEventListener('pointerdown', function(e){
+      if (e.pointerType === 'mouse') return;          /* 마우스는 기본 드래그 그대로 */
+      var ok = begin(e.clientX, e.clientY);
+      if (ok && e.cancelable) { try { e.preventDefault(); } catch (e2) {} }
+    }, { passive: false });
+    window.addEventListener('pointermove', function(e){
+      if (!drag) return;
+      if (move(e.clientX, e.clientY) && drag && e.cancelable) { try { e.preventDefault(); } catch (e2) {} }
+    }, { passive: false });
+    window.addEventListener('pointerup', function(){ if (drag) end(); }, { passive: true });
+    window.addEventListener('pointercancel', function(){ if (drag) end(); }, { passive: true });
+  } else {
+    wrap.addEventListener('touchstart', function(e){
+      if (!e.touches || !e.touches.length) return;
+      var t = e.touches[0];
+      if (begin(t.clientX, t.clientY) && e.cancelable) { try { e.preventDefault(); } catch (e2) {} }
+    }, { passive: false });
+    window.addEventListener('touchmove', function(e){
+      if (!drag || !e.touches || !e.touches.length) return;
+      var t = e.touches[0];
+      if (move(t.clientX, t.clientY) && drag && e.cancelable) { try { e.preventDefault(); } catch (e2) {} }
+    }, { passive: false });
+    window.addEventListener('touchend', function(){ if (drag) end(); }, { passive: true });
+    window.addEventListener('touchcancel', function(){ if (drag) end(); }, { passive: true });
+  }
+  return true;
+}
+function seekDragBindAll(){
+  try { seekDragBind('seek-wrap', 'seek', false); } catch (e1) {}
+  try { seekDragBind('fs-seek-wrap', 'fs-seek', true); } catch (e2) {}
+}
+try { seekDragBindAll(); } catch (eSDB) {}
+
+/* ---------- 진행바를 곧바로 다시 그리기 ----------
+   곡이 바뀌거나 duration 이 막 들어왔을 때 다음 0.2초 tick 을 기다리지 않고
+   range 값 · EQ 파형 · 미니 플레이어 진행선을 한 번에 맞춘다 (시크바가 비어 보이던 제보) */
+function seekPaintNow(){
+  try {
+    var dur = mediaDuration();
+    var pos = mediaHas() ? mediaPos() : 0;
+    var v = dur > 0 ? Math.round(Math.max(0, Math.min(1, pos / dur)) * 1000) : 0;
+    var a = $('seek'), b = $('fs-seek');
+    if (a && !S.scrub) { if (String(a.value) !== String(v)) a.value = v; }
+    if (b && !FS.scrub) { if (String(b.value) !== String(v)) b.value = v; }
+    setTextOnce($('t-now'), fmtTime(pos));
+    setTextOnce($('t-total'), fmtTime(dur));
+    if ($('fs-now')) setTextOnce($('fs-now'), fmtTime(pos));
+    if ($('fs-total')) setTextOnce($('fs-total'), fmtTime(dur));
+  } catch (e) {}
+  try { EQ.sig = ''; EQ.kickAt = Date.now(); eqKick(); } catch (e2) {}
+  try { ntMiniPaint(); } catch (e3) {}
+}
+
+try {
+  window.SYNC_KB = { apply: kbApply, settle: kbSettle, measure: kbMeasure, roomScrollEl: roomScrollEl };
+  window.SYNC_SEEK = { paintNow: seekPaintNow, bind: seekDragBindAll };
+  /* 자동 검사용 작은 창구 — 화면을 거치지 않고 같은 함수를 직접 불러 본다 */
+  window.SYNC_TEST = {
+    leave: function(){ showLeaveSheet(); },
+    leaveNative: function(){ nativeLeaveSheet(); },
+    menuSync: function(f){ try { ntMenuSync(f); } catch (e) {} },
+    queueNext: function(){ return queueNext(); },
+    queuePrev: function(){ return queuePrev(); },
+    state: function(){ return S; },
+    menuPending: function(){ return NATIVE_MENU.pending; }
+  };
+} catch (eAPI) {}
 
 })();
 </script>

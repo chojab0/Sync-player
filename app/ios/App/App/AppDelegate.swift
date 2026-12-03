@@ -337,11 +337,14 @@ final class SyncMenu: NSObject {
     static let shared = SyncMenu()
 
     weak var bridge: CAPBridgeViewController?
-    /// 방 화면 `···` — 유리 배경 + 그 안의 버튼
-    private var host: UIVisualEffectView?
+    /// 방 화면 `···` — iOS 26 은 순정 유리 버튼(UIButton.Configuration.glass) 자체, 그 아래는 블러 래퍼
+    private var host: UIView?
     private var anchorButton: UIButton?
     /// 설정 줄에서 코드로 열 때 잠깐 세우는 투명한 버튼
     private var oneShot: UIButton?
+    /// 지금 `···` 버튼에 물려 있는 메뉴의 내용 지문 — 같은 내용이면 다시 대입하지 않는다.
+    /// (메뉴가 펼쳐진 동안 button.menu 를 갈아끼우면 고른 항목이 씹혔다 · 12/03 테마 제보)
+    private var anchorMenuKey = ""
 
     func attach(_ bridge: CAPBridgeViewController?) {
         if let b = bridge { self.bridge = b }
@@ -353,10 +356,11 @@ final class SyncMenu: NSObject {
             let mode = body["mode"] as? String ?? "open"
             let id = body["id"] as? String ?? "menu"
             let items = body["items"] as? [[String: Any]] ?? []
+            let title = body["title"] as? String ?? ""      /* 나가기 확인처럼 제목이 있는 메뉴 */
             switch mode {
-            case "anchor": self.setAnchor(id: id, body: body, items: items)
+            case "anchor": self.setAnchor(id: id, body: body, items: items, title: title)
             case "remove": self.hideAnchor()
-            default:       self.openOnce(id: id, body: body, items: items)
+            default:       self.openOnce(id: id, body: body, items: items, title: title)
             }
         }
     }
@@ -366,7 +370,7 @@ final class SyncMenu: NSObject {
     }
 
     // MARK: 방 화면 `···` 유리 버튼
-    private func setAnchor(id: String, body: [String: Any], items: [[String: Any]]) {
+    private func setAnchor(id: String, body: [String: Any], items: [[String: Any]], title: String) {
         guard body["visible"] as? Bool ?? true else { hideAnchor(); return }
         guard let frame = viewFrame(body) else { return }
         if host == nil { buildAnchor() }
@@ -374,7 +378,11 @@ final class SyncMenu: NSObject {
 
         host.isHidden = false
         host.frame = frame
-        host.layer.cornerRadius = max(10, min(frame.width, frame.height) / 2)
+        /* 예전 블러 래퍼는 둥근 모서리를 직접 줘야 한다.
+           iOS 26 유리 버튼은 capsule 구성이라 스스로 동그랗다 (누를 때도 네모로 풀리지 않는다 · 12/03 제보) */
+        if let v = host as? UIVisualEffectView {
+            v.layer.cornerRadius = max(10, min(frame.width, frame.height) / 2)
+        }
 
         let light = body["isLight"] as? Bool ?? false
         host.overrideUserInterfaceStyle = light ? .light : .dark
@@ -383,22 +391,51 @@ final class SyncMenu: NSObject {
         let symbol = body["sfSymbol"] as? String ?? "ellipsis"
         let pt = max(13, min(frame.width, frame.height) * 0.46)
         let cfg = UIImage.SymbolConfiguration(pointSize: pt, weight: .semibold)
-        button.setImage(UIImage(systemName: symbol, withConfiguration: cfg), for: .normal)
+        let icon = UIImage(systemName: symbol, withConfiguration: cfg)
+        if var c = button.configuration {
+            /* iOS 26 유리 버튼 — 구성(configuration)에 그림과 색을 넣는다 */
+            c.image = icon
+            c.baseForegroundColor = light ? UIColor.black.withAlphaComponent(0.82) : UIColor.white
+            button.configuration = c
+            button.tintColor = c.baseForegroundColor
+        } else {
+            button.setImage(icon, for: .normal)
+        }
         button.showsMenuAsPrimaryAction = true
-        button.menu = buildMenu(items, menuId: id)
+        /* 내용이 그대로면 menu 를 다시 대입하지 않는다 — 펼쳐진 메뉴의 액션이 씹히지 않게 */
+        let key = menuKey(title: title, items: items)
+        if key != anchorMenuKey {
+            anchorMenuKey = key
+            button.menu = buildMenu(items, menuId: id, title: title)
+        }
+    }
+
+    /// 메뉴 내용 지문 (제목 + 항목 전체를 정렬된 JSON 으로)
+    private func menuKey(title: String, items: [[String: Any]]) -> String {
+        if let d = try? JSONSerialization.data(withJSONObject: ["t": title, "i": items], options: [.sortedKeys]),
+           let s = String(data: d, encoding: .utf8) { return s }
+        return ""
     }
 
     private func buildAnchor() {
         guard let bridge = bridge else { return }
-        let effect: UIVisualEffect
+        /* iOS 26 — 순정 리퀴드 글래스 버튼을 그대로 쓴다.
+           UIVisualEffectView + isInteractive 는 누르는 순간 하이라이트가 사각형으로 풀려
+           동그란 버튼이 네모로 보였다 (12/03 제보). */
         if #available(iOS 26.0, *) {
-            let g = UIGlassEffect(style: .regular)   // iOS 26 순정 리퀴드 글래스
-            g.isInteractive = true
-            effect = g
-        } else {
-            effect = UIBlurEffect(style: .systemUltraThinMaterial)
+            var cfg = UIButton.Configuration.glass()
+            cfg.cornerStyle = .capsule
+            cfg.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)
+            let b = UIButton(configuration: cfg)
+            b.showsMenuAsPrimaryAction = true
+            b.isHidden = true
+            b.clipsToBounds = true
+            bridge.view.addSubview(b)
+            host = b
+            anchorButton = b
+            return
         }
-        let v = UIVisualEffectView(effect: effect)
+        let v = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterial))
         v.layer.cornerCurve = .continuous
         v.clipsToBounds = true
         v.layer.cornerRadius = 19
@@ -425,18 +462,18 @@ final class SyncMenu: NSObject {
 
     /// 페이지가 새로 뜰 때 — 이전 화면에 얹혀 있던 `···` 를 먼저 치운다
     func hide() {
-        run { self.hideAnchor() }
+        run { self.hideAnchor(); self.removeOneShot() }
     }
 
     // MARK: 코드로 열기 (설정 화면의 변경 줄)
-    private func openOnce(id: String, body: [String: Any], items: [[String: Any]]) {
+    private func openOnce(id: String, body: [String: Any], items: [[String: Any]], title: String) {
         guard let bridge = bridge, let frame = viewFrame(body) else { return }
         removeOneShot()
         let b = UIButton(type: .system)
         b.frame = frame
         b.backgroundColor = .clear
         b.showsMenuAsPrimaryAction = true
-        b.menu = buildMenu(items, menuId: id)
+        b.menu = buildMenu(items, menuId: id, title: title)
         bridge.view.addSubview(b)
         oneShot = b
 
@@ -445,9 +482,13 @@ final class SyncMenu: NSObject {
         } else {
             b.sendActions(for: .primaryActionTriggered)
         }
+        /* 펼친 뒤엔 이 버튼이 화면 터치·스크롤을 가로채지 않게 한다.
+           메뉴는 따로 창에 떠 있어서 여기서 손을 떼도 그대로 동작한다. */
+        b.isUserInteractionEnabled = false
         SyncWeb.shared.eval("window.__nativeMenuReady && window.__nativeMenuReady('\(jsQuote(id))');")
-        /* 메뉴는 따로 창에 떠서 이 버튼이 사라져도 유지된다 — 잠깐 뒤 치운다 */
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) { [weak self] in
+        /* 메뉴는 따로 창에 떠서 이 버튼이 사라져도 유지된다.
+           예전엔 2.6초 뒤 치웠는데, 그보다 오래 고르면 액션이 씹혀서 안전망(30초)만 남긴다. */
+        DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [weak self] in
             self?.removeOneShot()
         }
     }
@@ -458,7 +499,7 @@ final class SyncMenu: NSObject {
     }
 
     // MARK: 항목 → UIMenu (서브메뉴·체크·빨강·구분선)
-    private func buildMenu(_ list: [[String: Any]], menuId: String) -> UIMenu? {
+    private func buildMenu(_ list: [[String: Any]], menuId: String, title: String = "") -> UIMenu? {
         var groups: [[UIMenuElement]] = []
         var current: [UIMenuElement] = []
         for raw in list {
@@ -470,12 +511,13 @@ final class SyncMenu: NSObject {
         }
         if !current.isEmpty { groups.append(current) }
         if groups.isEmpty { return nil }
-        if groups.count == 1 { return UIMenu(title: "", children: groups[0]) }
+        /* 제목이 있으면 메뉴 맨 위에 회색 머리글로 붙는다 (UIMenu(title:) · 12/03) */
+        if groups.count == 1 { return UIMenu(title: title, children: groups[0]) }
         /* 덩어리가 둘 이상이면 inline 그룹으로 감싸 사이에 구분선이 생긴다 */
         let children: [UIMenuElement] = groups.map { group -> UIMenuElement in
             UIMenu(options: .displayInline, children: group)
         }
-        return UIMenu(title: "", children: children)
+        return UIMenu(title: title, children: children)
     }
 
     private func buildElement(_ raw: [String: Any], menuId: String) -> UIMenuElement? {
@@ -488,6 +530,7 @@ final class SyncMenu: NSObject {
             let sub = buildMenu(kids, menuId: menuId)
             return UIMenu(title: title, image: image, children: sub?.children ?? [])
         }
+
 
         let itemId = raw["id"] as? String ?? title
         var attrs: UIAction.Attributes = []
@@ -768,6 +811,32 @@ final class SyncChrome: NSObject, UITabBarControllerDelegate, WKScriptMessageHan
         NotificationCenter.default.addObserver(forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self?.layout() }
         }
+        /* 키보드가 내려간 뒤 웹뷰가 인셋·프레임을 되돌리지 못해 화면 아래가
+           회색 빈칸으로 남던 문제 (빌드 8 · 12/03 제보) */
+        NotificationCenter.default.addObserver(forName: UIResponder.keyboardWillHideNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.restoreWebGeometry()
+        }
+        NotificationCenter.default.addObserver(forName: UIResponder.keyboardDidHideNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.restoreWebGeometry(after: 0.05)
+        }
+    }
+
+    /// 키보드가 사라진 뒤 웹뷰의 스크롤 인셋·표시자·프레임을 원래대로 돌린다.
+    /// (contentInset.bottom 이 키보드 높이만큼 남으면 아래쪽에 빈 띠가 남고,
+    ///  fixed 로 붙은 상단바·바닥 시트가 밀린 채로 굳는다)
+    func restoreWebGeometry(after delay: TimeInterval = 0) {
+        let work = { [weak self] in
+            guard let self = self, let bridge = self.bridgeVC, let wv = bridge.webView else { return }
+            let sv = wv.scrollView
+            if sv.contentInset != .zero { sv.contentInset = .zero }
+            if sv.scrollIndicatorInsets != .zero { sv.scrollIndicatorInsets = .zero }
+            if sv.contentOffset != .zero { sv.contentOffset = .zero }
+            if wv.frame != bridge.view.bounds { wv.frame = bridge.view.bounds }
+            wv.setNeedsLayout()
+            wv.layoutIfNeeded()
+        }
+        if delay <= 0 { work(); return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
     func startPolling() {
