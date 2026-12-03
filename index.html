@@ -4727,23 +4727,57 @@ html.is-native .fs-bg::after{
 }
 html.is-native .fs-inner{position:relative;z-index:3}
 /* 스포티파이 Canvas/전체화면 느낌 — 선명한 풀스크린 배경 + 큼직한 표지/유튜브 16:9 + 큰 흰 원형 재생버튼 + 둥근 가사 카드 */
-html.is-native .fs-art-wrap{gap:14px;align-items:center}
-html.is-native .fs-art{width:92px;height:92px;border-radius:16px;box-shadow:0 12px 28px rgba(0,0,0,.5)}
-html.is-native #fs.has-video .fs-art-wrap{flex-direction:column;align-items:stretch;gap:10px}
-html.is-native #fs.has-video .fs-art.is-video{width:100%;height:auto;aspect-ratio:16/9;border-radius:16px}
-html.is-native .fs-info strong{font-size:18px;font-weight:800;letter-spacing:-.02em}
-html.is-native .fs-info small{font-size:12px;margin-top:2px;opacity:.78}
-html.is-native .fs-transport .fs-tbtn.main{
-  width:64px;height:64px;border-radius:999px;
-  background:#fff;color:#0a0a0c;
-  box-shadow:0 10px 28px rgba(0,0,0,.42);
-}
-html.is-native .fs-transport .fs-tbtn.main svg{width:26px;height:26px}
-html.is-native .fs-lyr{
-  border-radius:22px;
-  background:rgba(255,255,255,.08);
-  border:1px solid rgba(255,255,255,.12);
-  padding:12px 16px;
+/* 시안(무제123) 기반 앱 세로 전체화면 — 중앙 큰 표지 + 가사 한 줄 + `<< (II) >>` + 양쪽 아래 동그란 전체 가사·재생목록 버튼 */
+.fs-one-line{display:none}
+.fs-dock{display:none}
+@media (orientation:portrait){
+  html.is-native .fs-inner{justify-content:space-between;padding-bottom:calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 16px)}
+  html.is-native .fs-bar{padding:2px 0 4px}
+  html.is-native #fs-close{width:42px;height:42px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);color:#fff}
+  html.is-native .fs-cols{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:14px}
+  html.is-native .fs-left{flex:1 1 auto;justify-content:center;align-items:center;gap:16px}
+  html.is-native .fs-art-wrap{flex-direction:column;align-items:center;text-align:center;gap:12px;width:100%}
+  html.is-native .fs-art{width:min(72vw,296px);height:min(72vw,296px);border-radius:22px;box-shadow:0 22px 48px rgba(0,0,0,.58)}
+  html.is-native #fs.has-video .fs-art-wrap{flex-direction:column;align-items:center;gap:10px}
+  html.is-native #fs.has-video .fs-art.is-video{width:100%;max-width:420px;height:auto;aspect-ratio:16/9;border-radius:18px}
+  html.is-native .fs-info{width:100%;text-align:center;padding:0 12px}
+  html.is-native .fs-info strong{font-size:18px;font-weight:800;letter-spacing:-.02em}
+  html.is-native .fs-info small{font-size:12px;margin-top:3px;opacity:.76}
+  html.is-native .fs-one-line{
+    display:flex;align-items:center;justify-content:center;
+    min-height:46px;padding:0 14px;width:100%;
+    text-align:center;font-size:18px;font-weight:700;line-height:1.38;
+    letter-spacing:-.02em;color:#fff;word-break:keep-all;
+    text-shadow:0 2px 12px rgba(0,0,0,.55);
+  }
+  html.is-native .fs-one-line.dim{color:rgba(255,255,255,.52);font-size:14px;font-weight:500}
+  html.is-native .fs-controls{width:100%;gap:14px}
+  html.is-native .fs-transport{gap:32px;justify-content:center}
+  html.is-native .fs-transport #fs-back5,
+  html.is-native .fs-transport #fs-fwd5,
+  html.is-native .fs-vol{display:none}
+  html.is-native .fs-transport .fs-tbtn{width:48px;height:48px;color:#fff}
+  html.is-native .fs-transport .fs-tbtn svg{width:26px;height:26px}
+  html.is-native .fs-transport .fs-tbtn.main{
+    width:68px;height:68px;border-radius:999px;
+    background:#fff;color:#0a0a0c;box-shadow:0 12px 30px rgba(0,0,0,.45);
+  }
+  html.is-native .fs-transport .fs-tbtn.main svg{width:28px;height:28px}
+  html.is-native #fs:not(.fs-sheet-open) .fs-panel{display:none}
+  html.is-native #fs.fs-sheet-open .fs-left{display:none}
+  html.is-native #fs.fs-sheet-open .fs-panel{display:flex;flex:1 1 auto;min-height:0}
+  html.is-native .fs-dock{
+    display:flex;align-items:center;justify-content:space-between;
+    width:100%;padding-top:6px;flex:0 0 auto;
+  }
+  html.is-native .fs-dock-btn{
+    display:inline-flex;align-items:center;gap:6px;
+    height:40px;padding:0 14px;border-radius:999px;
+    background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);
+    color:rgba(255,255,255,.92);font-size:12px;font-weight:700;letter-spacing:-.01em;
+    -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  }
+  html.is-native .fs-dock-btn.on{background:#fff;color:#0a0a0c;border-color:#fff}
 }
 /* 1-b) iOS 에서 영상이 #fs 뒤로 가려질 때 방 화면을 위로 올리는 2차 방법(yt-fs-pin-raise)이 쓰인다.
    이때 방 화면(z 91)의 배경 레이어 — :before 의 흐린 표지와 :after 의 어두운 그라데이션 — 이
@@ -5561,6 +5595,7 @@ html.is-native.kb-on .screen{
             <small id="fs-sub">호스트가 고른 곡이 여기에 보여요</small>
           </div>
         </div>
+        <div class="fs-one-line dim" id="fs-one-line">가사를 불러오면 여기에 한 줄씩 떠요</div>
         <div class="fs-controls">
           <div class="fs-progress">
             <div class="seek-wrap fs-seek-wrap">
@@ -5644,6 +5679,16 @@ html.is-native.kb-on .screen{
           </div>
         </div>
       </div>
+    </div>
+    <div class="fs-dock" id="fs-dock">
+      <button class="fs-dock-btn" id="fs-btn-lyrics" type="button">
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 7h14M5 12h10M5 17h12"/></svg>
+        전체 가사
+      </button>
+      <button class="fs-dock-btn" id="fs-btn-queue" type="button">
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h12M4 12h12M4 18h8M17 14v6M20 17h-6"/></svg>
+        재생목록
+      </button>
     </div>
   </div>
 </div>
@@ -10300,7 +10345,12 @@ function fsOpen(){
   if (!el) return;
   FS.open = true;
   el.classList.remove('hidden');
+  el.classList.remove('fs-sheet-open');
   el.classList.add('show');
+  try {
+    if ($('fs-btn-lyrics')) $('fs-btn-lyrics').classList.remove('on');
+    if ($('fs-btn-queue')) $('fs-btn-queue').classList.remove('on');
+  } catch (eD0) {}
   el.setAttribute('aria-hidden', 'false');
   /* 어떤 이유로든 전체화면이 어둡게 깔리지 않게 — 남아 있는 어두운 흔적을 걷어낸다 (12/03 제보) */
   try {
@@ -10396,7 +10446,14 @@ function fsSetView(name){
   for (var i = 0; i < views.length; i++) views[i].hidden = views[i].id !== 'fs-view-' + FS.view;
   var btns = document.querySelectorAll('#fs .fs-tabs button');
   for (var j = 0; j < btns.length; j++) btns[j].classList.toggle('on', btns[j].getAttribute('data-fsview') === FS.view);
+  try {
+    var fsRoot = $('fs');
+    var shOn = !!(fsRoot && fsRoot.classList.contains('fs-sheet-open'));
+    if ($('fs-btn-lyrics')) $('fs-btn-lyrics').classList.toggle('on', shOn && FS.view === 'lyrics');
+    if ($('fs-btn-queue')) $('fs-btn-queue').classList.toggle('on', shOn && FS.view === 'queue');
+  } catch (eB) {}
   renderFs();
+  fsOneLinePaint();
   if (FS.view === 'queue') renderFsQueue();
   if (FS.view === 'link') renderFsLink();
   if (FS.view === 'lyrics') lyrTick(true);
@@ -12412,8 +12469,28 @@ function lyrBgTick(pos){
 }
 
 /* 현재 재생 시간에 맞는 소절 강조 + 가운데로 부드럽게 스크롤 */
+function fsOneLinePaint(idx){
+  var el = $('fs-one-line');
+  if (!el) return;
+  if (!LYR.lines || !LYR.lines.length) {
+    el.textContent = mediaHas() ? '가사를 찾는 중이거나 가사가 없어요' : '가사를 불러오면 여기에 한 줄씩 떠요';
+    el.classList.add('dim');
+    return;
+  }
+  var i = (typeof idx === 'number' && idx >= 0) ? idx : (LYR.cur >= 0 ? LYR.cur : 0);
+  var line = LYR.lines[i];
+  var txt = line ? String(line.text || '').trim() : '';
+  if (!txt) {
+    el.textContent = '♪';
+    el.classList.add('dim');
+  } else {
+    el.textContent = txt;
+    el.classList.remove('dim');
+  }
+}
+
 function lyrTick(force){
-  if (!LYR.lines.length) return;
+  if (!LYR.lines.length) { fsOneLinePaint(-1); return; }
   var list = $('lyr-lines');
   if (!list) return;
   /* 가사 위치는 부드럽게 보간한 값을 쓴다 — 유튜브 계단 현상 제거 (11/29) */
@@ -12450,6 +12527,7 @@ function lyrTick(force){
   }
   var prev = (LYR.cur >= 0 && list.children[LYR.cur]) ? list.children[LYR.cur] : null;
   LYR.cur = idx;
+  try { fsOneLinePaint(idx); } catch (eOL) {}
   var nodes = list.children;
   for (i = 0; i < nodes.length; i++) {
     if (!nodes[i].classList) continue;
@@ -20290,6 +20368,20 @@ function ntInit(){
     ntPaint(true);
   });
   if ($('nset-close')) $('nset-close').addEventListener('click', function(){ ntSettingsClose(); });
+  if ($('fs-btn-lyrics')) $('fs-btn-lyrics').addEventListener('click', function(){
+    var fs = $('fs');
+    if (!fs) return;
+    var open = fs.classList.contains('fs-sheet-open') && FS.view === 'lyrics';
+    fs.classList.toggle('fs-sheet-open', !open);
+    fsSetView('lyrics');
+  });
+  if ($('fs-btn-queue')) $('fs-btn-queue').addEventListener('click', function(){
+    var fs = $('fs');
+    if (!fs) return;
+    var open = fs.classList.contains('fs-sheet-open') && FS.view === 'queue';
+    fs.classList.toggle('fs-sheet-open', !open);
+    fsSetView('queue');
+  });
   if ($('nlib-go')) $('nlib-go').addEventListener('click', function(){
     showScreen('room'); ntPaint(true);
   });
