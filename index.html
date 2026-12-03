@@ -4799,7 +4799,12 @@ body.fs-open #screen-room .topbar{visibility:hidden!important;pointer-events:non
   html.is-native #fs.fs-land-hide .fs-panel{display:none}
   html.is-native .fs-tabs{display:none}
   html.is-native .fs-lyr-state{display:none}
-  html.is-native .fs-lyr{background:transparent;border:none;padding:0}
+  html.is-native .fs-lyr{
+    background:transparent;border:none;padding:0;
+    -webkit-mask-image:linear-gradient(180deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+    mask-image:linear-gradient(180deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  }
+  html.is-native .fs-lyr::before,html.is-native .fs-lyr::after{display:none!important}
   html.is-native .fs-lyr .lyr-lines{padding-top:16%;padding-bottom:24%;text-align:left}
   /* 오른쪽 아래 세로 동그란 버튼 + 왼쪽 아래 재생바/컨트롤 + 닫기 버튼 — 2초 뒤 자동 숨김, 터치 시 복귀 */
   html.is-native .fs-dock,
@@ -9343,6 +9348,7 @@ function ytKillCaptions(force){
     if (typeof p.setOption === 'function') {
       try { p.setOption('captions', 'track', {}); } catch (e3) {}
       try { p.setOption('captions', 'reload', true); } catch (e3b) {}
+      try { p.setOption('captions', 'fontSize', -1); } catch (e3c) {}
       try { p.setOption('cc', 'track', {}); } catch (e4) {}
     }
     if (typeof p.unloadModule === 'function') {
