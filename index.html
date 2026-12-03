@@ -6117,6 +6117,11 @@ html.is-native.kb-on .screen{
           <button type="button" data-lowdata="always" aria-pressed="false">항상 켜기</button>
           <button type="button" data-lowdata="off" aria-pressed="false">끄기</button>
         </div>
+      </div>
+      <div class="set-block">
+        <p class="set-label">앱</p>
+        <button class="ghost-btn" id="set-reload" type="button" style="width:100%;height:42px;font-weight:700;border-radius:12px">앱 새로고침 (재시작)</button>
+        </div>
         <p class="set-hint" id="set-lowdata-hint">셀룰러에서는 유튜브를 가장 낮은 화질(144p)로 틀고, 검색 그림도 작게 불러와요</p>
       </div>
       <div class="set-foot">
@@ -16435,15 +16440,22 @@ function ntRoomMenuItems(){
     { id: 'theme', title: '색상 테마', sfSymbol: 'paintpalette', children: ntThemeMenuItems() },
     { id: 'lowdata', title: '저데이터 모드', sfSymbol: 'antenna.radiowaves.left.and.right', children: ntLowdataMenuItems() },
     { id: 'settings', title: '설정 열기', sfSymbol: 'gearshape' },
+    { id: 'reload', title: '앱 새로고침', sfSymbol: 'arrow.clockwise' },
     { separator: true },
     { id: 'leave', title: '방 나가기', sfSymbol: 'rectangle.portrait.and.arrow.right', destructive: true }
   ];
+}
+function syncHardReload(){
+  try { toast('새로 불러오는 중…', 1200); } catch (e) {}
+  try { location.replace(location.origin + location.pathname + '?r=' + Date.now()); }
+  catch (e2) { try { location.reload(); } catch (e3) {} }
 }
 function ntRoomMenuPick(id){
   if (!id) return;
   if (id === 'code') { copyRoomCode(); return; }
   if (id === 'share') { openShareSheet(); return; }
   if (id === 'settings') { if (NT.on) ntSettingsOpen(); else openSettingsSheet(); return; }
+  if (id === 'reload') { syncHardReload(); return; }
   if (id === 'leave') { showLeaveSheet(); return; }
   if (id.indexOf('theme:') === 0) { themeSet(id.slice(6)); try { ntMenuSync(true); } catch (e1) {} return; }
   if (id.indexOf('lowdata:') === 0) { lowDataSet(id.slice(8)); try { ntMenuSync(true); } catch (e2) {} return; }
@@ -17719,6 +17731,7 @@ function initUI(){
   if ($('btn-settings')) $('btn-settings').addEventListener('click', openSettingsSheet);
   if ($('fs-settings')) $('fs-settings').addEventListener('click', openSettingsSheet);
   if ($('set-close')) $('set-close').addEventListener('click', closeSettingsSheet);
+  if ($('set-reload')) $('set-reload').addEventListener('click', syncHardReload);
   if ($('set-backdrop')) $('set-backdrop').addEventListener('click', closeSettingsSheet);
 
   /* ---------- 내 설정 (12/02) ---------- */
