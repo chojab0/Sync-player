@@ -5165,6 +5165,7 @@ html.is-native.kb-on .screen{
 
 <!-- ───────── room ───────── -->
 <section id="screen-room" class="screen">
+  <div class="room-shell">
   <header class="topbar">
     <button class="icon-btn" id="room-leave" aria-label="나가기">
       <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5.5 8.5 12 15 18.5"/></svg>
@@ -5182,7 +5183,6 @@ html.is-native.kb-on .screen{
       <span class="nt-menu-slot" id="nt-menu-slot" aria-hidden="true"></span>
     </div>
   </header>
-<div class="room-shell">
 
   <div class="room-meta">
     <span class="role-badge" id="role-badge">호스트</span>
@@ -20029,6 +20029,16 @@ function ntInit(){
 
   /* 앱 v3 — 네이티브 브리지 · 화면 묶음 · 백그라운드 복구 · 방 세그먼트 */
   try { ntxBindNative(); } catch (eN0) {}
+  /* 빌드 8 — 방 상단바를 스크롤 영역 밖으로 꺼낸다
+     (안에 있으면 iOS 가 합성 스크롤 레이어에 붙여 그려 스크롤할 때 같이 밀린다 · IMG_2827)
+     웹은 예전 구조 그대로 둔다 — PC·TV 에서 방 상단바가 본문 폭(max-width)에 맞춰 정렬된다 */
+  try {
+    var rmr = $('screen-room');
+    if (rmr && rmr.querySelector) {
+      var rtb = rmr.querySelector('.topbar');
+      if (rtb && rtb.parentNode !== rmr) rmr.insertBefore(rtb, rmr.firstChild);
+    }
+  } catch (eN5) {}
   try { ntxBindUI(); } catch (eN1) {}
   try { ntMenuRowsBind(); } catch (eN4) {}
   try { bgWatch(); } catch (eN2) {}
