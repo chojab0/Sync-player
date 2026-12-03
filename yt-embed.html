@@ -123,8 +123,24 @@
     run(d);
   }, false);
 
+  function killCaptions(){
+    if (!player) return;
+    try {
+      if (player.setOption) {
+        try { player.setOption('captions', 'track', {}); } catch (e1) {}
+        try { player.setOption('captions', 'fontSize', -1); } catch (e2) {}
+        try { player.setOption('cc', 'track', {}); } catch (e3) {}
+      }
+      if (player.unloadModule) {
+        try { player.unloadModule('captions'); } catch (e4) {}
+        try { player.unloadModule('cc'); } catch (e5) {}
+      }
+    } catch (e) {}
+  }
+
   function onReady(){
     ready = true;
+    killCaptions();
     send('ready', meta() || null);
     sendMeta(true);
     sendTick();
@@ -151,9 +167,15 @@
       },
       events: {
         onReady: onReady,
+        onApiChange: function(){ killCaptions(); },
         onStateChange: function(e){
           send('state', { st: (e && typeof e.data === 'number') ? e.data : -1 });
-          if (e && e.data === 1) { sendMeta(false); sendTick(); }
+          if (e && e.data === 1) {
+            killCaptions();
+            setTimeout(killCaptions, 900);
+            sendMeta(false);
+            sendTick();
+          }
         },
         onError: function(e){
           var code = (e && typeof e.data === 'number') ? e.data : 0;
