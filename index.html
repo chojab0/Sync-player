@@ -4765,6 +4765,8 @@ body.fs-open #screen-room .topbar{visibility:hidden!important;pointer-events:non
   }
   html.is-native body.yt-fs-pinning #yt-stage.yt-fs-pin #yt-player,
   html.is-native body.yt-fs-pinning #yt-stage.yt-fs-pin iframe{
+    position:fixed!important;left:0!important;top:0!important;
+    width:100vw!important;height:100vh!important;margin:0!important;padding:0!important;
     -webkit-mask-image:linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
     mask-image:linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
   }
@@ -9260,6 +9262,7 @@ function ytMount(videoId, opts){
       var vars = {
         playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3,
         cc_load_policy: 0,
+        cc_lang_pref: 'none',
         controls: 0, disablekb: 1, fs: 0, origin: /^https?:/.test(location.origin) ? location.origin : ''
       };
       /* 저사양 TV: 처음부터 낮은 화질(240p)로 달라고 힌트를 넣는다 */
@@ -9339,6 +9342,7 @@ function ytKillCaptions(force){
   try {
     if (typeof p.setOption === 'function') {
       try { p.setOption('captions', 'track', {}); } catch (e3) {}
+      try { p.setOption('captions', 'reload', true); } catch (e3b) {}
       try { p.setOption('cc', 'track', {}); } catch (e4) {}
     }
     if (typeof p.unloadModule === 'function') {
@@ -9371,7 +9375,7 @@ function onYtState(e){
   var st = e && e.data;
   S.ytState = typeof st === 'number' ? st : -1;
   if (st === 1 || st === 3) { S.ytIdleSince = 0; S.ytEndSeen = 0; }
-  if (st === 1) { hideYtCover(); ytApplyQuality(); ytKillCaptions(); }
+  if (st === 1) { hideYtCover(); ytApplyQuality(); ytKillCaptions(true); setTimeout(function(){ ytKillCaptions(true); }, 1100); }
   /* 영상이 실제로 재생되면 60fps 가사 루프를 확실히 켠다 (11/29)
      검수 미리보기처럼 S.playing 이 아직 false 인 채로 유튜브만 재생되는 경우가 있다 */
   if (st === 1) { ytSmoothReset(); lyrLoopOn(true); }
