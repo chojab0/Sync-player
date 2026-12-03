@@ -15837,9 +15837,56 @@ function enterRoom(role, room, opts){
   });
 }
 
+/* =========================================================
+   앱 확인창 — 애플 순정 UIAlertController (12/03)
+   ---------------------------------------------------------
+   · 앱 껍데기(AppDelegate)가 nativeUI {type:'alert'} 를 받아 iOS 순정 팝업을 띄우고,
+     고른 버튼 번호를 window.__nativeAlertResult(id, index) 로 돌려준다
+   · 웹(브라우저)에서는 지금처럼 HTML 시트를 쓴다 — 부르는 쪽은 nativeAlertAvailable() 로 갈라진다
+   ========================================================= */
+var NATIVE_ALERT = { seq: 0, pending: {} };
+function nativeAlertAvailable(){
+  try {
+    return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.nativeUI
+      && document.documentElement.classList.contains('is-native'));
+  } catch (e) { return false; }
+}
+function nativeAlert(opts){
+  return new Promise(function(resolve){
+    if (!nativeAlertAvailable()) { resolve(-1); return; }
+    var id = 'al' + (++NATIVE_ALERT.seq) + '_' + Date.now();
+    NATIVE_ALERT.pending[id] = resolve;
+    var buttons = (opts.buttons || []).map(function(b){
+      return { title: String(b.title || ''), style: b.style || 'default' };
+    });
+    try {
+      window.webkit.messageHandlers.nativeUI.postMessage({
+        type: 'alert', id: id, title: String(opts.title || ''), message: String(opts.message || ''),
+        style: opts.style === 'alert' ? 'alert' : 'sheet', buttons: buttons
+      });
+    } catch (e) { delete NATIVE_ALERT.pending[id]; resolve(-1); return; }
+    /* 응답이 없는 껍데기(예전 앱)라면 8초 뒤에 포기하고 웹 시트로 넘긴다 */
+    setTimeout(function(){
+      if (NATIVE_ALERT.pending[id]) { delete NATIVE_ALERT.pending[id]; resolve(-1); }
+    }, 8000);
+  });
+}
+window.__nativeAlertResult = function(id, idx){
+  var f = NATIVE_ALERT.pending[id];
+  if (!f) return;
+  delete NATIVE_ALERT.pending[id];
+  try { f(parseInt(idx, 10)); } catch (e) {}
+};
+
 /* 나가기 확인 시트 · 호스트는 "넘기고 나가기" / "그냥 나가기(방 삭제)" 두 가지를 고른다 */
 function showLeaveSheet(){
   if (!S.room) return;
+  /* 앱에서는 같은 확인을 애플 순정 액션시트로 띄운다 (웹은 아래 HTML 시트) */
+  if (nativeAlertAvailable()) { nativeLeaveSheet(); return; }
+  showLeaveSheetHTML();
+}
+
+function showLeaveSheetHTML(){
   var title = $('leave-title'), body = $('leave-body');
   if (S.role === 'host') {
     var ids = Object.keys(S.guests);
@@ -15864,6 +15911,32 @@ function showLeaveSheet(){
     if (cb) cb.textContent = '방 나가기';
   }
   $('leave-overlay').classList.remove('hidden');
+}
+
+/* 앱용 나가기 확인 — HTML 시트 대신 순정 액션시트 (12/03)
+   · 호스트 넘길 기기가 있으면 '넘기고 나가기' 를 먼저, '그냥 나가기' 는 빨간 글씨, '취소' 는 굵게 */
+function nativeLeaveSheet(){
+  var ids = (S.role === 'host') ? Object.keys(S.guests || {}) : [];
+  var buttons = [];
+  if (S.role === 'host' && ids.length) buttons.push({ title: '호스트 넘기고 나가기', style: 'default', act: 'transfer' });
+  buttons.push({ title: (S.role === 'host' && ids.length) ? '그냥 나가기 (방 삭제)' : '방 나가기', style: 'destructive', act: 'leave' });
+  buttons.push({ title: '취소', style: 'cancel', act: 'cancel' });
+  S.transferTarget = ids.length ? ids[0] : null;
+  var body = S.role === 'host'
+    ? (ids.length
+        ? '그냥 나가면 이 방이 삭제되고 연결된 기기들의 재생도 종료돼요. 호스트를 넘기면 방이 끊기지 않고 그대로 이어져요. 지금 ' + ids.length + '대가 함께 듣고 있어요.'
+        : '당신이 호스트예요. 방을 나가면 이 방이 삭제되고 연결된 기기들의 재생도 종료돼요.')
+    : '나가도 호스트의 재생은 계속돼요. 다시 들어오려면 같은 코드를 입력하면 돼요.';
+  nativeAlert({
+    title: S.role === 'host' ? '이 방을 나가시겠어요?' : '이 방에서 나갈까요?',
+    message: body, style: 'sheet', buttons: buttons
+  }).then(function(i){
+    if (i < 0) { showLeaveSheetHTML(); return; }   /* 앱이 응답하지 않으면 웹 시트로 */
+    var pick = buttons[i];
+    if (!pick || pick.act === 'cancel') return;
+    if (pick.act === 'transfer') { hostTransferLeave(); return; }
+    if (S.role === 'host') hostLeaveRoom(); else leaveRoom();
+  });
 }
 
 function togglePickGroup(on){

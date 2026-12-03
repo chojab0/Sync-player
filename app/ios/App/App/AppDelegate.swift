@@ -4,6 +4,7 @@ import WebKit
 import AVFoundation
 import MediaPlayer
 import AudioToolbox
+import Network
 
 /// 아이폰 앱(WKWebView)에서는 env(safe-area-inset-*) 이 0 으로 오는 경우가 있어
 /// 방 화면 헤더가 상태바·다이나믹 아일랜드 밑으로 들어간다 (12/02 스크린샷 제보).
@@ -86,6 +87,39 @@ final class SyncWeb {
             guard let wv = self?.webView else { return }
             wv.evaluateJavaScript(js, completionHandler: nil)
         }
+    }
+}
+
+/// 셀룰러 감지 (12/03) — iOS WKWebView 에는 navigator.connection 이 없다
+///  · NWPathMonitor 로 '지금 회선이 셀룰러뿐인가'를 보고,
+///    바뀔 때마다 window.__setNetCellular(true/false) 로 웹에 알린다
+///  · 웹의 저데이터 모드(auto)가 이 값을 읽어 유튜브 화질을 144p 로 낮춘다
+final class SyncNetwork {
+    static let shared = SyncNetwork()
+    private let monitor = NWPathMonitor()
+    private let queue = DispatchQueue(label: "app.sync.network")
+    private(set) var cellular = false
+    private var started = false
+
+    func start() {
+        guard !started else { return }
+        started = true
+        monitor.pathUpdateHandler = { [weak self] path in
+            guard let self = self else { return }
+            let cell = path.usesInterfaceType(.cellular)
+                && !path.usesInterfaceType(.wifi)
+                && !path.usesInterfaceType(.wiredEthernet)
+            DispatchQueue.main.async {
+                self.cellular = cell
+                self.push()
+            }
+        }
+        monitor.start(queue: queue)
+    }
+
+    /// 지금 상태를 웹으로 밀어 준다 (페이지가 새로 뜰 때마다 다시 부른다)
+    func push() {
+        SyncWeb.shared.eval("window.__setNetCellular && window.__setNetCellular(\(cellular ? "true" : "false"));")
     }
 }
 
@@ -479,8 +513,16 @@ final class SyncChrome: NSObject, UITabBarControllerDelegate, WKScriptMessageHan
             window.__nativeMini = true;
             window.__nativeHaptic = true;
             window.__nativeTabBarInset = \(Int(stripHeight));
+            window.__netCellular = \(SyncNetwork.shared.cellular ? "true" : "false");
             """, injectionTime: .atDocumentStart, forMainFrameOnly: true)
         uc.addUserScript(boot)
+
+        /* 페이지가 뜰 때마다 셀룰러 상태를 한 번 더 밀어 준다 (문서 시작 스크립트를 놓친 경우 대비) */
+        uc.addUserScript(WKUserScript(source: """
+            window.addEventListener('load', function(){
+              setTimeout(function(){ try { window.__setNetCellular && window.__setNetCellular(\(SyncNetwork.shared.cellular ? "true" : "false")); } catch (e) {} }, 300);
+            });
+            """, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
 
         buildTabs(on: bridge)
         buildMini(on: bridge)
@@ -636,6 +678,9 @@ final class SyncChrome: NSObject, UITabBarControllerDelegate, WKScriptMessageHan
         case "ready":
             SyncAudio.shared.start()
             SyncWeb.shared.eval("window.nativeTabBarInset && window.nativeTabBarInset(\(Int(stripHeight)))")
+            SyncNetwork.shared.push()
+        case "alert":
+            presentAlert(body)
         case "mini":
             applyMini(body)
         case "now":
@@ -691,6 +736,42 @@ final class SyncChrome: NSObject, UITabBarControllerDelegate, WKScriptMessageHan
         if let m = mini { m.isHidden = !(on && miniShown) }
         SyncWeb.shared.eval("document.documentElement.style.setProperty('--nt-inset','\(on ? Int(stripHeight) : 0)px')")
     }
+
+    // MARK: 확인 창 — 애플 순정 팝업 (12/03)
+    /// 웹이 nativeUI {type:'alert', id, title, message, style:'alert'|'sheet', buttons:[{title, style}]} 를 보내면
+    /// UIAlertController 로 띄우고, 고른 버튼 번호를 window.__nativeAlertResult(id, index) 로 돌려준다.
+    /// · 버튼 색: cancel → 취소(굵게), destructive → 빨강, 그 외 기본
+    /// · 아이패드·가로에서는 actionSheet 는 popover 기준점이 필요해 화면 아래를 잡아 준다
+    private func presentAlert(_ body: [String: Any]) {
+        let id = (body["id"] as? String ?? "").replacingOccurrences(of: "'", with: "")
+        let title = body["title"] as? String
+        let message = body["message"] as? String
+        let sheet = (body["style"] as? String) == "sheet"
+        let items = body["buttons"] as? [[String: Any]] ?? []
+        let alert = UIAlertController(title: title, message: message,
+                                      preferredStyle: sheet ? .actionSheet : .alert)
+        for (i, b) in items.enumerated() {
+            let t = b["title"] as? String ?? "확인"
+            let st = b["style"] as? String ?? "default"
+            var style: UIAlertAction.Style = .default
+            if st == "cancel" { style = .cancel } else if st == "destructive" { style = .destructive }
+            alert.addAction(UIAlertAction(title: t, style: style) { _ in
+                SyncHaptics.shared.tick()
+                SyncWeb.shared.eval("window.__nativeAlertResult && window.__nativeAlertResult('\(id)', \(i));")
+            })
+        }
+        DispatchQueue.main.async { [weak self] in
+            var top = self?.window?.rootViewController
+            while let p = top?.presentedViewController { top = p }
+            guard let host = top else { return }
+            if let pop = alert.popoverPresentationController, let v = host.view {
+                pop.sourceView = v
+                pop.sourceRect = CGRect(x: v.bounds.midX, y: v.bounds.maxY - 30, width: 1, height: 1)
+                pop.permittedArrowDirections = []
+            }
+            host.present(alert, animated: true)
+        }
+    }
 }
 
 @UIApplicationMain
@@ -702,6 +783,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         SafeAreaInjector.shared.window = window
         /* 백그라운드에서도 소리가 이어지게 — 오디오 세션·잠금화면 컨트롤 (12/02 밤) */
         SyncAudio.shared.start()
+        /* 셀룰러 감지 — 웹의 저데이터 모드가 이 값을 쓴다 (12/03) */
+        SyncNetwork.shared.start()
         SyncChrome.shared.attach(window: window)
         /* 화면을 돌리면 안전 영역이 달라진다 (가로에서는 위아래가 0, 양옆이 생긴다) */
         NotificationCenter.default.addObserver(forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main) { _ in
@@ -740,6 +823,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         SyncChrome.shared.startPolling()
         SyncHaptics.shared.prepare()          // 앱으로 돌아올 때마다 Taptic 엔진을 다시 대기시킨다 (12/03)
         SyncAudio.shared.reactivate()
+        SyncNetwork.shared.start()
+        SyncNetwork.shared.push()             // 회선이 바뀐 채로 돌아왔을 수 있다
     }
 
     func applicationWillTerminate(_ application: UIApplication) {
