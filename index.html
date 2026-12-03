@@ -4754,7 +4754,19 @@ body.fs-open #screen-room .topbar{visibility:hidden!important;pointer-events:non
   html.is-native body.yt-fs-pinning #yt-stage.yt-fs-pin{
     position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;
     width:100vw!important;height:100vh!important;margin:0!important;padding:0!important;
-    border-radius:0!important;transform:none!important;
+    border-radius:0!important;transform:none!important;background:transparent!important;
+  }
+  /* 정사각형/4:3 유튜브 영상 좌우 검은 여백을 표지 색감 블러로 자연스럽게 채운다 */
+  html.is-native body.yt-fs-pinning #yt-stage.yt-fs-pin::before{
+    content:"";position:fixed;inset:-44px;z-index:0;pointer-events:none;
+    background-image:var(--yt-bg, none);background-size:cover;background-position:center;
+    -webkit-filter:blur(44px) saturate(1.45) brightness(.66);
+    filter:blur(44px) saturate(1.45) brightness(.66);
+  }
+  html.is-native body.yt-fs-pinning #yt-stage.yt-fs-pin #yt-player,
+  html.is-native body.yt-fs-pinning #yt-stage.yt-fs-pin iframe{
+    -webkit-mask-image:linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+    mask-image:linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
   }
   html.is-native .fs-art-wrap{width:100%;align-items:flex-start;text-align:left;gap:4px}
   html.is-native .fs-info{width:100%;text-align:left;padding:0;text-shadow:0 2px 10px rgba(0,0,0,.75)}
@@ -4768,12 +4780,12 @@ body.fs-open #screen-room .topbar{visibility:hidden!important;pointer-events:non
   html.is-native .fs-transport .fs-tbtn{width:36px;height:36px;color:#fff;background:rgba(0,0,0,.36);border-radius:999px}
   html.is-native .fs-transport .fs-tbtn.main{width:48px;height:48px;border-radius:999px;background:#fff;color:#0a0a0c}
   html.is-native .fs-transport .fs-tbtn.main svg{width:20px;height:20px}
-  /* 오른쪽 블러 영역 + 가사/재생목록 */
+  /* 오른쪽 블러 영역 + 가사/재생목록 (시인성을 위해 36px 진한 블러 + 어두운 유리 반투명) */
   html.is-native .fs-panel{
     position:fixed;top:0;right:0;bottom:0;width:44%;z-index:3;
     padding:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 44px) calc(var(--safe-right, env(safe-area-inset-right, 0px)) + 74px) calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 14px) 26px;
-    background:rgba(8,9,12,.52);
-    -webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);
+    background:rgba(8,10,14,.68);
+    -webkit-backdrop-filter:blur(36px) saturate(1.35);backdrop-filter:blur(36px) saturate(1.35);
     -webkit-mask-image:linear-gradient(90deg, transparent 0%, #000 18%);
     mask-image:linear-gradient(90deg, transparent 0%, #000 18%);
     border:none;border-radius:0;
@@ -10604,8 +10616,16 @@ function renderFs(){
   }
   var bg = $('fs-bg');
   if (bg) {
-    if (art && FS.bgKey !== art) { bg.style.backgroundImage = 'url("' + art + '")'; FS.bgKey = art; }
-    else if (!art && FS.bgKey) { bg.style.backgroundImage = 'none'; FS.bgKey = ''; }
+    if (art && FS.bgKey !== art) {
+      bg.style.backgroundImage = 'url("' + art + '")';
+      try { document.documentElement.style.setProperty('--yt-bg', 'url("' + art + '")'); } catch (eYB) {}
+      FS.bgKey = art;
+    }
+    else if (!art && FS.bgKey) {
+      bg.style.backgroundImage = 'none';
+      try { document.documentElement.style.setProperty('--yt-bg', 'none'); } catch (eYB2) {}
+      FS.bgKey = '';
+    }
   }
   if ($('fs-play')) $('fs-play').classList.toggle('playing', S.playing);
   if ($('fs-lyr-empty')) $('fs-lyr-empty').hidden = LYR.lines.length > 0;
