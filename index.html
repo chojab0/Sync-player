@@ -4729,9 +4729,21 @@ html.is-native .fs-lyr .lyr-lines{padding-top:26%;padding-bottom:30%}
   html.is-native .fs-left{flex:0 0 54%;justify-content:flex-end;align-items:flex-start;gap:8px;position:relative;z-index:4;padding-bottom:2px}
   /* 음원일 땐 배경 #fs-bg 가 이미 전체화면 표지이므로 중복 네모 표지는 숨기고, 유튜브일 땐 영상을 전체화면 배경으로 꽉 채운다 */
   html.is-native .fs-art:not(.is-video){display:none}
+  /* 유튜브 영상일 땐 #yt-stage(z-index:92) 를 정중앙 100vw×100vh 풀스크린으로 깔고,
+     #fs 를 z-index:93 + 투명 배경으로 그 위에 올려 < · 블러 가사 · 동그란 버튼들이 영상 위로 올라오게 한다 */
+  html.is-native #fs.has-video{z-index:93;background:transparent!important;pointer-events:none}
+  html.is-native #fs.has-video .fs-bg{display:none}
+  html.is-native #fs.has-video #fs-close,
+  html.is-native #fs.has-video .fs-left,
+  html.is-native #fs.has-video .fs-panel,
+  html.is-native #fs.has-video .fs-dock{pointer-events:auto}
   html.is-native #fs.has-video .fs-art.is-video{
-    position:fixed;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;
-    border-radius:0;z-index:1;box-shadow:none;pointer-events:auto;
+    position:fixed;left:0;top:0;width:100vw;height:100vh;max-width:none;max-height:none;
+    border-radius:0;z-index:1;box-shadow:none;pointer-events:none;
+  }
+  html.is-native body.yt-fs-pinning #yt-stage.yt-fs-pin{
+    left:0!important;top:0!important;width:100vw!important;height:100vh!important;
+    border-radius:0!important;
   }
   html.is-native .fs-art-wrap{width:100%;align-items:flex-start;text-align:left;gap:4px}
   html.is-native .fs-info{width:100%;text-align:left;padding:0;text-shadow:0 2px 10px rgba(0,0,0,.75)}
