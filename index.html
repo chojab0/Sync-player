@@ -4495,7 +4495,8 @@ html.is-native .ni-foot .ni-room{height:28px;padding:0 12px;border-radius:999px;
   display:flex;flex-direction:column;gap:0;padding:0;width:100%;max-width:540px;
   max-height:calc(100vh - var(--safe-top, env(safe-area-inset-top, 0px)) - var(--safe-bottom, env(safe-area-inset-bottom, 0px)) - 20px);
   max-height:calc(100dvh - var(--safe-top, env(safe-area-inset-top, 0px)) - var(--safe-bottom, env(safe-area-inset-bottom, 0px)) - 20px);
-  background:rgba(23,23,26,.97);border:1px solid rgba(255,255,255,.09);border-radius:26px;
+  /* 3% 비침도 없게 불투명하게 — 뒤 화면 글자가 비쳐 두 겹처럼 보이던 마지막 원인 (12/03) */
+  background:#17171a;border:1px solid rgba(255,255,255,.09);border-radius:26px;
   box-shadow:0 28px 70px -34px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.06);
   overflow:hidden;-webkit-backdrop-filter:none;backdrop-filter:none;
 }
@@ -4846,8 +4847,10 @@ html.is-native .sheet-btn:active,
 html.is-native .ghost-btn:active,
 html.is-native .seg-btn:active,
 html.is-native .pick-row:active{background:var(--nt-btn-on)}
-/* 확인 시트 — 불투명 카드색이라 어떤 배경 위에서도 글자가 선명하다 */
-html.is-native .sheet-group{background:var(--nt-glass-solid);border-color:var(--nt-line)}
+/* 확인 시트 — 불투명 카드색이라 어떤 배경 위에서도 글자가 선명하고 뒤가 비쳐 겹쳐 보이지 않는다 */
+html.is-native .sheet-group{background:#141518;border-color:var(--nt-line)}
+html.is-native[data-theme="light"] .sheet-group{background:#f7f7fa;border-color:rgba(0,0,0,.06)}
+html.is-native[data-theme="aero"] .sheet-group{background:#eefaff;border-color:rgba(255,255,255,.8)}
 html.is-native .upd-card{background:var(--nt-glass-solid)}
 
 /* ---------- 방 화면 — 위 여백은 topbar 하나만 앉고 간다 ----------
