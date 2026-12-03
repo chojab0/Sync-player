@@ -4719,18 +4719,19 @@ html.is-native .fs{
 }
 html.is-native .fs-bg{
   -webkit-filter:none!important;filter:none!important;
-  transform:none!important;opacity:.56;
-  background-size:cover;background-position:50% 35%;
+  transform:none!important;opacity:.88;
+  background-size:cover;background-position:50% 30%;
 }
 html.is-native .fs-bg::after{
-  background:linear-gradient(180deg,rgba(0,0,0,.34) 0%,rgba(0,0,0,.58) 44%,rgba(0,0,0,.92) 74%,#000 100%);
+  background:linear-gradient(180deg,rgba(0,0,0,.18) 0%,rgba(0,0,0,.36) 38%,rgba(0,0,0,.86) 68%,#000 100%);
 }
 html.is-native .fs-inner{position:relative;z-index:3}
-/* 스포티파이 Canvas/전체화면 느낌 — 작은 썸네일+제목, 큰 흰 원형 재생버튼, 둥근 가사 카드 (빌드 10) */
-html.is-native .fs-art-wrap{gap:13px;align-items:center}
-html.is-native .fs-art{width:54px;height:54px;border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.45)}
-html.is-native .fs-art.is-video{border-radius:12px}
-html.is-native .fs-info strong{font-size:17px;font-weight:800;letter-spacing:-.02em}
+/* 스포티파이 Canvas/전체화면 느낌 — 선명한 풀스크린 배경 + 큼직한 표지/유튜브 16:9 + 큰 흰 원형 재생버튼 + 둥근 가사 카드 */
+html.is-native .fs-art-wrap{gap:14px;align-items:center}
+html.is-native .fs-art{width:92px;height:92px;border-radius:16px;box-shadow:0 12px 28px rgba(0,0,0,.5)}
+html.is-native #fs.has-video .fs-art-wrap{flex-direction:column;align-items:stretch;gap:10px}
+html.is-native #fs.has-video .fs-art.is-video{width:100%;height:auto;aspect-ratio:16/9;border-radius:16px}
+html.is-native .fs-info strong{font-size:18px;font-weight:800;letter-spacing:-.02em}
 html.is-native .fs-info small{font-size:12px;margin-top:2px;opacity:.78}
 html.is-native .fs-transport .fs-tbtn.main{
   width:64px;height:64px;border-radius:999px;
