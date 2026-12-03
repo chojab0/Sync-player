@@ -5018,7 +5018,6 @@ html.is-native.nt-menu-open[data-theme="aero"] .set-menu-row svg{color:rgba(4,40
    · 상단바 배경은 테마별로 '완전 불투명' — 반투명 그라데이션 끝으로 내용이 비치던 것도 없앤다 */
 html.is-native #screen-room{
   --room-topbar-h:0px;            /* 위 여백은 이제 상단바가 직접 차지한다 (예전 값 쓰는 규칙 호환용) */
-  display:flex!important;
   flex-direction:column;
   overflow:hidden!important;
   -webkit-overflow-scrolling:auto!important;
@@ -5026,6 +5025,7 @@ html.is-native #screen-room{
   overscroll-behavior-y:none;
   isolation:isolate;
 }
+html.is-native #screen-room.active{display:flex!important}
 html.is-native #screen-room .topbar{
   position:relative!important;
   top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;
