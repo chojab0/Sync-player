@@ -4789,12 +4789,23 @@ body.fs-open #screen-room .topbar{visibility:hidden!important;pointer-events:non
     -webkit-mask-image:linear-gradient(90deg, transparent 0%, #000 18%);
     mask-image:linear-gradient(90deg, transparent 0%, #000 18%);
     border:none;border-radius:0;
+    transition:padding-right .28s ease;
+  }
+  html.is-native #fs.fs-idle .fs-panel{
+    padding-right:calc(var(--safe-right, env(safe-area-inset-right, 0px)) + 16px);
   }
   html.is-native #fs.fs-land-hide .fs-panel{display:none}
   html.is-native .fs-tabs{display:none}
   html.is-native .fs-lyr-state{display:none}
   html.is-native .fs-lyr{background:transparent;border:none;padding:0}
   html.is-native .fs-lyr .lyr-lines{padding-top:16%;padding-bottom:24%;text-align:left}
+  /* 오른쪽 아래 세로 동그란 버튼(가사 · 재생목록) — 2초 뒤 자동 숨김, 터치 시 복귀 */
+  html.is-native .fs-dock,
+  html.is-native .fs-lyr-tools{transition:opacity .28s ease, transform .28s ease}
+  html.is-native #fs.fs-idle .fs-dock,
+  html.is-native #fs.fs-idle .fs-lyr-tools{
+    opacity:0;pointer-events:none;transform:translateX(12px);
+  }
   /* 오른쪽 아래 세로 동그란 버튼(가사 · 재생목록) */
   html.is-native .fs-dock{
     display:flex;flex-direction:column;gap:10px;
@@ -10457,6 +10468,18 @@ function ensureYtPlaying(){
    ========================================================= */
 var FS = { open: false, view: 'lyrics', movedLyr: false, bgKey: '', key: '', titleSig: '', titleAnim: null };
 
+var FS_IDLE_T = 0;
+function fsIdleKick(){
+  var fs = $('fs');
+  if (!fs || !FS.open) return;
+  fs.classList.remove('fs-idle');
+  clearTimeout(FS_IDLE_T);
+  FS_IDLE_T = setTimeout(function(){
+    if (!FS.open) return;
+    var el = $('fs');
+    if (el) el.classList.add('fs-idle');
+  }, 2000);
+}
 function fsOpen(){
   var el = $('fs');
   if (!el) return;
@@ -10464,6 +10487,8 @@ function fsOpen(){
   try { if (document.body && document.body.classList) document.body.classList.add('fs-open'); } catch (eFO) {}
   el.classList.remove('hidden');
   el.classList.remove('fs-sheet-open');
+  el.classList.remove('fs-idle');
+  fsIdleKick();
   el.classList.add('show');
   try {
     if ($('fs-btn-lyrics')) $('fs-btn-lyrics').classList.remove('on');
@@ -20516,7 +20541,11 @@ function ntInit(){
     ntPaint(true);
   });
   if ($('nset-close')) $('nset-close').addEventListener('click', function(){ ntSettingsClose(); });
+  document.addEventListener('pointerdown', function(){
+    if (FS.open) fsIdleKick();
+  }, { passive: true, capture: true });
   if ($('fs-btn-lyrics')) $('fs-btn-lyrics').addEventListener('click', function(){
+    fsIdleKick();
     var fs = $('fs');
     if (!fs) return;
     if (window.matchMedia && window.matchMedia('(max-height:540px) and (orientation:landscape)').matches) {
@@ -20530,6 +20559,7 @@ function ntInit(){
     fsSetView('lyrics');
   });
   if ($('fs-btn-queue')) $('fs-btn-queue').addEventListener('click', function(){
+    fsIdleKick();
     var fs = $('fs');
     if (!fs) return;
     if (window.matchMedia && window.matchMedia('(max-height:540px) and (orientation:landscape)').matches) {
