@@ -5154,6 +5154,10 @@ html.is-native #screen-room{
   isolation:isolate;
 }
 html.is-native #screen-room.active{display:flex!important}
+/* 방에 들어간 상태에서 보관함·설정 탭을 열 때 #screen-room 을 display:none 으로 만들면 iOS WKWebView 가 유튜브 iframe 재생을 중지시킨다 → 뒤로 숨기기만 한다 */
+html.is-native body.nt-in-room #screen-room:not(.active){
+  display:flex!important;visibility:hidden!important;pointer-events:none!important;z-index:0!important;
+}
 html.is-native #screen-room .topbar{
   position:relative!important;
   top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;
@@ -19654,8 +19658,15 @@ function ntTabGo(tab){
 }
 
 /* ---------- 설정 화면 — 설정 시트 DOM 을 그대로 옮겨 쓴다 ---------- */
+function ntSyncInRoom(){
+  try {
+    var has = !!(S && S.room);
+    if (document.body && document.body.classList) document.body.classList.toggle('nt-in-room', has);
+  } catch (e) {}
+}
 function ntSettingsOpen(){
   if (!NT.on) return false;
+  ntSyncInRoom();
   if (FS.open) { try { closeFullscreen(); } catch (eC) {} }
   try {
     lyrStylePaint(); themePaint(); fontWghtPaint(); setPrefLoad(); setPrefPaint();
@@ -19786,6 +19797,7 @@ function ntLibPaint(){
 /* ---------- 화면·껍데기 맞추기 (200ms) ---------- */
 function ntPaint(force){
   if (!NT.on) return;
+  ntSyncInRoom();
   var now = Date.now();
   if (!force && now - NT.paintAt < 200) return;
   /* 가사 싱크 시트가 떠 있는 동안은 껍데기 계산을 건너뛴다 (12/03)
