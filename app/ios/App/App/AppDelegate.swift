@@ -842,8 +842,8 @@ final class SyncChrome: NSObject, UITabBarControllerDelegate, WKScriptMessageHan
         if let t = tabC?.view { bridge.view.bringSubviewToFront(t) }
         SyncHaptics.shared.prepare()
 
-        // 이미 떠 있는 문서에도 지금 값을 넣어 준다
-        SyncWeb.shared.eval("window.__nativeTabBar = true; window.__nativeMini = true; window.__nativeHaptic = true; window.__nativeMenu = '\(menuCapability)'; window.nativeTabBarInset && window.nativeTabBarInset(\(Int(stripHeight)))")
+        // 이미 떠 있는 문서에도 지금 값을 넣어 준다 + 뒤늦게 붙었을 때도 즉시 재바인딩 (빌드 10)
+        SyncWeb.shared.eval("window.__nativeTabBar = true; window.__nativeMini = true; window.__nativeHaptic = true; window.__nativeMenu = '\(menuCapability)'; window.nativeTabBarInset && window.nativeTabBarInset(\(Int(stripHeight))); window.__ntxRebind && window.__ntxRebind();")
         NotificationCenter.default.addObserver(forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self?.layout() }
         }
@@ -882,11 +882,11 @@ final class SyncChrome: NSObject, UITabBarControllerDelegate, WKScriptMessageHan
         attach(window: window)
         guard pollTimer == nil, !installed else { return }
         ticks = 0
-        pollTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] t in
+        pollTimer = Timer.scheduledTimer(withTimeInterval: 0.15, repeats: true) { [weak self] t in
             guard let self = self else { t.invalidate(); return }
             self.ticks += 1
             self.attach(window: self.window)
-            if self.installed || self.ticks >= 24 { t.invalidate(); self.pollTimer = nil }
+            if self.installed || self.ticks >= 48 { t.invalidate(); self.pollTimer = nil }
         }
     }
 

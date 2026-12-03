@@ -4711,13 +4711,31 @@ html.is-native .fs{
 }
 html.is-native .fs-bg{
   -webkit-filter:none!important;filter:none!important;
-  transform:none!important;opacity:.26;
-  background-size:cover;background-position:50% 40%;
+  transform:none!important;opacity:.56;
+  background-size:cover;background-position:50% 35%;
 }
 html.is-native .fs-bg::after{
-  background:linear-gradient(180deg,rgba(0,0,0,.52) 0%,rgba(0,0,0,.84) 52%,#000 100%);
+  background:linear-gradient(180deg,rgba(0,0,0,.34) 0%,rgba(0,0,0,.58) 44%,rgba(0,0,0,.92) 74%,#000 100%);
 }
 html.is-native .fs-inner{position:relative;z-index:3}
+/* 스포티파이 Canvas/전체화면 느낌 — 작은 썸네일+제목, 큰 흰 원형 재생버튼, 둥근 가사 카드 (빌드 10) */
+html.is-native .fs-art-wrap{gap:13px;align-items:center}
+html.is-native .fs-art{width:54px;height:54px;border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.45)}
+html.is-native .fs-art.is-video{border-radius:12px}
+html.is-native .fs-info strong{font-size:17px;font-weight:800;letter-spacing:-.02em}
+html.is-native .fs-info small{font-size:12px;margin-top:2px;opacity:.78}
+html.is-native .fs-transport .fs-tbtn.main{
+  width:64px;height:64px;border-radius:999px;
+  background:#fff;color:#0a0a0c;
+  box-shadow:0 10px 28px rgba(0,0,0,.42);
+}
+html.is-native .fs-transport .fs-tbtn.main svg{width:26px;height:26px}
+html.is-native .fs-lyr{
+  border-radius:22px;
+  background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.12);
+  padding:12px 16px;
+}
 /* 1-b) iOS 에서 영상이 #fs 뒤로 가려질 때 방 화면을 위로 올리는 2차 방법(yt-fs-pin-raise)이 쓰인다.
    이때 방 화면(z 91)의 배경 레이어 — :before 의 흐린 표지와 :after 의 어두운 그라데이션 — 이
    화면 전체를 덮어 전체화면이 20% 밝기로 깔렸다 (12/03 녹화의 진짜 원인).
@@ -5051,7 +5069,7 @@ html.is-native #screen-room .room-shell{
   overflow-y:auto;
   -webkit-overflow-scrolling:touch;
   overscroll-behavior-y:contain;
-  padding:12px 18px calc(var(--nt-h, 56px) + 96px)!important;
+  padding:20px 18px calc(var(--nt-h, 56px) + 96px)!important;
 }
 html.is-native.native-tabbar #screen-room .room-shell{
   padding-bottom:calc(var(--nt-inset, 96px) + 78px)!important;
@@ -5178,7 +5196,7 @@ html.is-native.kb-on .screen{
     </button>
     <button class="upd-link" id="btn-upd" type="button">
       <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11"/><path d="M7.8 10.4 12 14.6l4.2-4.2"/><path d="M4.5 18.5h15"/></svg>
-      v2.5 업데이트 내역
+      v2.6 업데이트 내역
     </button>
   </div>
 </section>
@@ -5963,7 +5981,7 @@ html.is-native.kb-on .screen{
         <p class="set-hint" id="set-lowdata-hint">셀룰러에서는 유튜브를 가장 낮은 화질(144p)로 틀고, 검색 그림도 작게 불러와요</p>
       </div>
       <div class="set-foot">
-        <button class="set-upd-btn" id="set-upd" type="button">v2.5 업데이트 내역 보기</button>
+        <button class="set-upd-btn" id="set-upd" type="button">v2.6 업데이트 내역 보기</button>
       </div>
     </div>
   </div>
@@ -6012,16 +6030,15 @@ html.is-native.kb-on .screen{
           <span class="upd-core">SYNC</span>
         </div>
         <div class="upd-hero-txt">
-          <strong class="upd-ver" id="upd-ver">v2.5</strong>
-          <span class="upd-tag" id="upd-tag">조용한 업데이트, 알맹이는 꽉 찼어요</span>
+          <strong class="upd-ver" id="upd-ver">v2.6</strong>
+          <span class="upd-tag" id="upd-tag">앱 긴급 복구 · 스포티파이풍 전체화면 리뉴얼</span>
         </div>
       </div>
       <p class="upd-label">바뀐 점</p>
       <ul class="upd-list" id="upd-list">
-        <li><b>가사 싱크 &amp; 스크롤</b><span>줄이든 단어든 글자든, 노래가 부르는 그 순간에 맞춰요. 위아래로 흔들리던 스크롤도 이제 잠잠해요.</span></li>
-        <li><b>5초 앞/뒤 · 앱 아이콘</b><span>이전·다음 곡 옆에 ±5초. 이모지 대신 진짜 앱 아이콘으로 바꿔서 손에 익는 느낌이에요.</span></li>
-        <li><b>영단어 채움 &amp; 백보컬 모션</b><span>영단어도 마지막 글자까지 차오르고, 백보컬은 나오는 순간에만 살짝 떠요. 안 나올 땐 조용히 접혀 있고요.</span></li>
-        <li><b>검수함 수정 &amp; 새 설정 4종</b><span>검수함에서 바로 고치고 0.05초 단위로 밀고 당겨요. 닉네임·단어 커짐·백보컬 가사·진동까지, 취향대로.</span></li>
+        <li><b>앱 긴급 복구</b><span>하단 탭바, 우상단 <code>···</code> 순정 메뉴, 처음 인트로 애니메이션, 유튜브 검색·방 연결이 바로 살아났어요.</span></li>
+        <li><b>스포티파이풍 전체화면</b><span>커버 배경 위 작은 썸네일·큰 흰 재생 버튼·둥근 가사 카드로 전체화면 플레이어를 새롭게 다듬었어요.</span></li>
+        <li><b>상단 여백 · 저데이터 모드</b><span>방 화면 상단바 아래 앨범아트가 잘리던 여백을 고쳤고, 셀룰러에선 144p 저데이터로 자동 재생돼요.</span></li>
       </ul>
       <p class="upd-note">버튼 누를 때 오는 짧은 진동은 설정에서 끌 수 있어요. (아이폰 iOS 18+ · 갤럭시)</p>
       <div class="upd-more-wrap">
@@ -6358,7 +6375,7 @@ function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
    · 홈 화면의 'v2.5 업데이트 내역' 버튼으로 언제든 다시 연다
    · '더 알아보기'는 시트를 닫지 않고 카드 안에서 펼쳐진다
    ========================================================= */
-var UPD = { ver: '2.5', key: 'sync.seenVer', open: false, more: false, timer: 0 };
+var UPD = { ver: '2.6', key: 'sync.seenVer', open: false, more: false, timer: 0 };
 
 function updSeen(){
   try { return String(window.localStorage.getItem(UPD.key) || '') === UPD.ver; } catch (e) { return true; }
@@ -16066,17 +16083,17 @@ function enterRoom(role, room, opts){
   $('host-pill').className = 'status-pill host-pill';
   S.clientId = (role === 'host' ? 'h' : 'g') + rnd(6);
   showScreen('room');
-  renderSourceUI();
-  updateTrackUI();
-  $('room-code-label').textContent = room;
-  $('role-badge').textContent = role === 'host' ? '호스트 · 기준 기기' : '게스트';
-  $('role-badge').className = 'role-badge' + (role === 'guest' ? ' guest' : '');
-  $('btn-play').classList.toggle('guest-dim', role === 'guest');
-  $('seek').disabled = (role === 'guest');
-  history.replaceState(null, '', '#room=' + room);
-  updateTransport();
-  updateSyncUI();
-  updatePeers();
+  try { renderSourceUI(); } catch (eRS) {}
+  try { updateTrackUI(); } catch (eUT) {}
+  try { $('room-code-label').textContent = room; } catch (eRC) {}
+  try { $('role-badge').textContent = role === 'host' ? '호스트 · 기준 기기' : '게스트'; } catch (eRB1) {}
+  try { $('role-badge').className = 'role-badge' + (role === 'guest' ? ' guest' : ''); } catch (eRB2) {}
+  try { $('btn-play').classList.toggle('guest-dim', role === 'guest'); } catch (eBP) {}
+  try { $('seek').disabled = (role === 'guest'); } catch (eSK) {}
+  try { history.replaceState(null, '', '#room=' + room); } catch (eHS) {}
+  try { updateTransport(); } catch (eTR) {}
+  try { updateSyncUI(); } catch (eSY) {}
+  try { updatePeers(); } catch (ePR) {}
   S.lastTick = 0;
   setStatus('conn', '연결 중');
   setEvent(role === 'host' ? '방을 만들고 있어요…' : '방에 접속하고 있어요…');
@@ -18808,7 +18825,9 @@ function ui3IntroStart(){
     if (!standalone && window.matchMedia) {
       try { standalone = window.matchMedia('(display-mode: standalone)').matches; } catch (eM) {}
     }
-    if (standalone) delay = 280;
+    var isCap = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    if (isCap) delay = 780;        /* Capacitor SplashScreen(700ms) 이 걷힌 직후 0초부터 시작 (빌드 10) */
+    else if (standalone) delay = 280;
   } catch (eD) {}
   function go(){
     if (!i2 || (i2.classList && i2.classList.contains('i2-run'))) return;
@@ -19991,6 +20010,7 @@ function ntxBindNative(){
   NTX.nat = !!window.__nativeTabBar;
   if (window.__nativeHaptic) NTX.hap = true;
   if (!NTX.nat) return;
+  NTX.menuDown = 0; NTX.menuAlive = 0; NTX.chromeAck = 0; NTX.watchAt = 0;
   try { document.documentElement.classList.add('native-tabbar'); } catch (e) {}
   var inset = +window.__nativeTabBarInset || 0;
   NTX.inset = inset || 96;
@@ -20000,6 +20020,14 @@ function ntxBindNative(){
   NTX.tab = ''; NTX.chrome = null; NTX.sig = ''; NTX.now = '';
   ntNativePush();
 }
+window.__ntxRebind = function(){
+  try {
+    if (!NT.on) return;
+    ntxBindNative();
+    ntMenuSync(true);
+    ntPaint(true);
+  } catch (e) {}
+};
 
 /* 네이티브 → 웹 */
 window.nativeSwitchTab = function(tab){
