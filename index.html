@@ -1203,7 +1203,9 @@ html.tv-lite .lyr-inter i{animation:none;opacity:.6}
 }
 .sheet-wrap.hidden{display:none}
 .sheet-backdrop{position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:fadeIn .22s ease both}
-.sheet{position:relative;width:100%;max-width:420px;display:flex;flex-direction:column;gap:8px;animation:sheetUp .34s cubic-bezier(.22,.61,.36,1) both}
+.sheet{position:relative;z-index:2;width:100%;max-width:420px;display:flex;flex-direction:column;gap:8px;animation:sheetUp .34s cubic-bezier(.22,.61,.36,1)}
+/* animation-fill-mode: both 를 쓰면 iOS 에서 0% 프레임(opacity:0)에 묶여
+   시트 본문이 통째로 안 보이는 일이 있었다 (12/03 방 나가기 확인창 제보) → 끝나면 원래 상태로 */
 .sheet-group{
   background:rgba(44,44,46,.86);border:1px solid rgba(255,255,255,.1);border-radius:18px;overflow:hidden;
   backdrop-filter:blur(26px) saturate(140%);-webkit-backdrop-filter:blur(26px) saturate(140%);
@@ -1248,7 +1250,7 @@ html.tv-lite .lyr-inter i{animation:none;opacity:.6}
   backdrop-filter:blur(30px) saturate(140%);-webkit-backdrop-filter:blur(30px) saturate(140%);
   box-shadow:0 30px 70px rgba(0,0,0,.62), inset 0 1px 0 rgba(255,255,255,.06);
   max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overflow:hidden;
-  animation:sheetUp .34s cubic-bezier(.22,.61,.36,1) both;
+  animation:sheetUp .34s cubic-bezier(.22,.61,.36,1);
 }
 .upd-card::-webkit-scrollbar{display:none}
 /* 내용(body)만 스크롤되고 '확인'은 항상 아래에 붙어 있다 — 눕힌 폰에서도 확인을 찾아 헤매지 않게 */
@@ -2402,6 +2404,15 @@ html[data-theme="light"] .qr-box{box-shadow:0 8px 22px rgba(0,0,0,.14);border:1p
 .set-input::placeholder{color:var(--dim2);font-weight:400}
 .set-input:focus{outline:none;border-color:rgba(var(--mint-rgb),.5);background:rgba(255,255,255,.085)}
 .set-hint{margin:-2px 0 0;font-size:10.5px;font-weight:400;line-height:1.5;letter-spacing:-.01em;color:var(--dim2);text-transform:none}
+.set-hint.on{color:rgba(var(--mint-rgb),.95)}
+/* 저데이터 모드 표시 — 유튜브 카드 머리에 작게 (12/03) */
+.yt-low{
+  flex:0 0 auto;height:18px;padding:0 7px;border-radius:6px;white-space:nowrap;
+  font-size:9.5px;font-weight:800;letter-spacing:-.01em;line-height:18px;
+  color:rgba(var(--mint-rgb),.98);background:rgba(var(--mint-rgb),.13);
+  border:1px solid rgba(var(--mint-rgb),.30);
+}
+.yt-low[hidden]{display:none}
 /* 설정 맨 아래 — 업데이트 내역 (조용한 보조 버튼) */
 .set-foot{margin-top:2px;padding-top:15px;border-top:1px solid rgba(255,255,255,.07)}
 .set-upd-btn{
@@ -4559,6 +4570,25 @@ html.is-native .ni-foot .ni-room{height:28px;padding:0 12px;border-radius:999px;
 #beat-overlay .tap-anon{margin-top:8px;height:38px}
 #beat-overlay .tap-msg{margin:8px 0 0}
 #beat-overlay .tap-admin{margin-top:8px}
+/* 12/03(2) — 시트 안쪽 이중 겹침·잔상 제거
+   ---------------------------------------------------------
+   · html.is-native 의 리퀴드 글래스(backdrop-filter)가 스크롤 컨테이너 안 .tap-big 에 걸리면
+     iOS WKWebView 가 시트 내용을 두 겹으로 그려 헤더·되돌리기·전체 가사가 잔상처럼 겹쳤다
+     (12/03 15:28 제보 영상 — 968bf7d 에서 .tap-big 에 blur 를 넣은 뒤 생김)
+   · 시트 안에서는 블러를 전부 끈다 — 뒤에 비칠 것이 시트 자신뿐이라 보이는 차이도 없다
+   · 스크롤 컨테이너의 레이어 승격과 옛 모멘텀 스크롤 경로도 걷어낸다 (타일에 옛 내용이 남는 원인) */
+#beat-overlay,
+#beat-overlay *,
+#beat-overlay *::before,
+#beat-overlay *::after{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+#beat-overlay .tap-scroll,
+#beat-overlay .tap-line-list{
+  transform:none!important;will-change:auto!important;filter:none!important;
+  -webkit-overflow-scrolling:auto;
+}
+#beat-overlay .tap-pad-line{will-change:auto}
 /* 가사 수정 중 — 시트를 위에 붙이고 적용 줄을 아래에 붙인다 */
 body.tap-edit #beat-overlay .tap-sheet{align-self:flex-start}
 body.tap-edit #beat-overlay .tap-mid,
@@ -4742,6 +4772,98 @@ html.is-native .mode-btn:active{background:rgba(255,255,255,.17)}
 html.is-native .mode-btn.guest:active{background:rgba(255,255,255,.15)}
 html.is-native[data-theme="light"] .mode-btn .mode-text strong,
 html.is-native[data-theme="aero"] .mode-btn .mode-text strong{color:var(--nt-ink)}
+
+/* =========================================================
+   앱(native) — iOS 합성 사고 정리 · 순정 유리 버튼 (12/03)
+   ---------------------------------------------------------
+   · iOS WKWebView 에서 backdrop-filter 가 겹치면 그 안의 글자·버튼이 아예 안 그려졌다.
+     방 나가기 확인창(까만 화면만), 내 파일 세그먼트(빈 칸), 전체 가사(빈 카드),
+     재생·이전·다음 버튼(사라짐), 유튜브 검색 결과(빈 상자), 가사 싱크 시트(두 겹 잔상)이
+     모두 같은 원인이었다 → 앱에서는 블러를 전부 끈다.
+   · 대신 iOS 26 리퀴드 글라스에 가장 가까운 '중립 투명 유리'를
+     반투명 흰색 + 가는 테두리 + 안쪽 하이라이트 + 부드러운 그림자로 흉내 낸다 (진짜 블러 없이).
+   · 배경이 이미 어두운 표지 블러라서 블러를 빼도 보이는 차이가 거의 없다.
+   ========================================================= */
+html.is-native *,
+html.is-native *::before,
+html.is-native *::after{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html.is-native{
+  --nt-btn-bg:rgba(255,255,255,.10);
+  --nt-btn-line:rgba(255,255,255,.14);
+  --nt-btn-hi:rgba(255,255,255,.26);
+  --nt-btn-on:rgba(255,255,255,.20);
+}
+html.is-native[data-theme="light"]{
+  --nt-btn-bg:rgba(255,255,255,.72);--nt-btn-line:rgba(0,0,0,.07);
+  --nt-btn-hi:rgba(255,255,255,.92);--nt-btn-on:rgba(0,0,0,.07);
+}
+html.is-native[data-theme="aero"]{
+  --nt-btn-bg:rgba(255,255,255,.58);--nt-btn-line:rgba(255,255,255,.75);
+  --nt-btn-hi:rgba(255,255,255,.95);--nt-btn-on:rgba(4,40,52,.10);
+}
+/* 버튼 — 한 가지 유리 질감으로 통일 */
+html.is-native .sheet-btn,
+html.is-native .ghost-btn,
+html.is-native .icon-btn,
+html.is-native .seg-btn,
+html.is-native .pick-row,
+html.is-native .sheet-pick .pick-row,
+html.is-native .tap-btn,
+html.is-native .tt-btn,
+html.is-native .tt-ghost,
+html.is-native .tap-anon,
+html.is-native .adm-tab,
+html.is-native .yt-act,
+html.is-native .set-seg button,
+html.is-native .theme-bar button,
+html.is-native .fallback{
+  background:var(--nt-btn-bg);
+  border:1px solid var(--nt-btn-line);
+  box-shadow:inset 0 1px 0 var(--nt-btn-hi),0 10px 22px -20px rgba(0,0,0,.85);
+}
+html.is-native .seg-btn.on,
+html.is-native .tt-btn.on,
+html.is-native .pick-row.sel,
+html.is-native .set-seg button[aria-pressed="true"],
+html.is-native .adm-tab.on,
+html.is-native .theme-bar button[aria-pressed="true"],
+html.is-native .theme-bar button.on{
+  background:var(--nt-btn-on);border-color:var(--nt-btn-line);
+  box-shadow:inset 0 1px 0 var(--nt-btn-hi);color:var(--nt-ink);
+}
+/* 한 화면에 하나뿐인 주 버튼은 유리에 색만 얹는다 */
+html.is-native .sheet-btn.primary{
+  background:rgba(245,245,247,.97);color:#0a0a0c;border-color:transparent;
+  box-shadow:0 14px 30px -22px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.9);
+}
+html.is-native[data-theme="light"] .sheet-btn.primary{background:#1c1c1e;color:#fff}
+html.is-native .sheet-btn.danger{color:#ff453a}
+/* 제출하기처럼 흰 바탕의 주 버튼은 유리 대신 그대로 또렷하게 */
+html.is-native .tap-submit{background:rgba(245,245,247,.97);color:#0a0a0c;border-color:transparent}
+html.is-native .sheet-btn:active,
+html.is-native .ghost-btn:active,
+html.is-native .seg-btn:active,
+html.is-native .pick-row:active{background:var(--nt-btn-on)}
+/* 확인 시트 — 불투명 카드색이라 어떤 배경 위에서도 글자가 선명하다 */
+html.is-native .sheet-group{background:var(--nt-glass-solid);border-color:var(--nt-line)}
+html.is-native .upd-card{background:var(--nt-glass-solid)}
+
+/* ---------- 방 화면 — 위 여백은 topbar 하나만 앉고 간다 ----------
+   화면(screen)과 topbar 가 각자 안전영역을 더하면 스크롤 최상단에 빈 띠가 생겼다 (12/03 제보) */
+html.is-native #screen-room{padding-top:0!important;overscroll-behavior-y:none}
+html.is-native #screen-room .topbar{
+  padding-top:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 4px)!important;
+  top:0!important;
+  background:linear-gradient(180deg,#050506 0%,rgba(5,5,6,.94) 74%,rgba(5,5,6,0) 100%);
+}
+html.is-native[data-theme="light"] #screen-room .topbar{
+  background:linear-gradient(180deg,#f8f8fb 0%,rgba(248,248,251,.94) 74%,rgba(248,248,251,0) 100%);
+}
+/* 방 카드 — 블러 대신 거의 불투명한 카드색 (글자가 안 그려지던 문제) */
+html.is-native #screen-room .room-cols .card{background-color:var(--nt-glass-solid)}
+html.is-native #screen-room .room-cols .card:not(.player-card){background-image:none}
 </style>
 
 </head>
@@ -4978,6 +5100,7 @@ html.is-native[data-theme="aero"] .mode-btn .mode-text strong{color:var(--nt-ink
   <div class="card yt-card" id="yt-card">
     <div class="yt-head" id="yt-head">
       <span class="yt-head-title">유튜브</span>
+      <span class="yt-low" id="yt-low-badge" hidden>저데이터 · 144p</span>
       <span class="yt-head-now" id="yt-now">유튜브 영상</span>
       <button class="yt-fold" id="btn-yt-fold" type="button" aria-expanded="true" aria-label="유튜브 영상 접기">▾</button>
     </div>
@@ -5616,6 +5739,15 @@ html.is-native[data-theme="aero"] .mode-btn .mode-text strong{color:var(--nt-ink
           <button type="button" data-haptic="on" aria-pressed="true">켜기</button>
           <button type="button" data-haptic="off" aria-pressed="false">끄기</button>
         </div>
+      </div>
+      <div class="set-block">
+        <p class="set-label">저데이터 모드</p>
+        <div class="lyr-style set-seg" role="group" aria-label="저데이터 모드">
+          <button type="button" data-lowdata="auto" aria-pressed="true">셀룰러일 때 자동</button>
+          <button type="button" data-lowdata="always" aria-pressed="false">항상 켜기</button>
+          <button type="button" data-lowdata="off" aria-pressed="false">끄기</button>
+        </div>
+        <p class="set-hint" id="set-lowdata-hint">셀룰러에서는 유튜브를 가장 낮은 화질(144p)로 틀고, 검색 그림도 작게 불러와요</p>
       </div>
       <div class="set-foot">
         <button class="set-upd-btn" id="set-upd" type="button">v2.5 업데이트 내역 보기</button>
@@ -8357,21 +8489,101 @@ YtBridgePlayer.prototype.destroy = function(){
    유튜브 iframe 안의 디코딩·합성은 우리가 못 줄이니, 화질을 낮게 잡아
    대역폭·GPU 부담을 먼저 덜어 준다. 240p('small') → 안 되면 360p('medium').
    ========================================================= */
-var YT_LOW_Q = 'small', YT_LOW_Q2 = 'medium';
+var YT_LOW_Q = 'tiny', YT_LOW_Q2 = 'small';
+/* =========================================================
+   저데이터 모드 (12/03) — 셀룰러에서 노래를 들을 수 있게
+   ---------------------------------------------------------
+   · 끄기 / 셀룰러일 때 자동(기본) / 항상 켜기  (sync.lowData)
+   · 켜지면 유튜브를 가장 낮은 화질(144p tiny)로 먼저 요청하고, 그 화질이 없는 영상은
+     240p(small)로 내린다 · 검색 그림도 작은 것(default)을 쓴다
+   · iOS WKWebView 에는 navigator.connection 이 없다 → 네이티브가
+     window.__setNetCellular(true/false) 로 알려 준다 (AppDelegate 의 NWPathMonitor)
+   ========================================================= */
+var LOWDATA = { key: 'sync.lowData', mode: 'auto', cell: false };
+try { var _ldm = localStorage.getItem('sync.lowData'); if (_ldm === 'always' || _ldm === 'off' || _ldm === 'auto') LOWDATA.mode = _ldm; } catch (e0) {}
+function lowDataCellular(){
+  if (LOWDATA.cell) return true;
+  try { if (window.__netCellular === true) return true; } catch (e1) {}
+  try {
+    var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (c) {
+      if (c.saveData === true) return true;
+      if (String(c.type || '') === 'cellular') return true;
+    }
+  } catch (e2) {}
+  return false;
+}
+function lowDataOn(){
+  if (LOWDATA.mode === 'off') return false;
+  if (LOWDATA.mode === 'always') return true;
+  return lowDataCellular();          /* auto */
+}
+function lowDataPaint(){
+  var on = lowDataOn();
+  try { setPrefSeg('data-lowdata', function(v){ return v === LOWDATA.mode; }); } catch (e0) {}
+  var badge = $('yt-low-badge');
+  if (badge) {
+    badge.hidden = !on;
+    var q = (YT.q === YT_LOW_Q2 || YT.q === 'small') ? '240p' : '144p';
+    var txt = '저데이터 · ' + q;
+    if (badge.textContent !== txt) badge.textContent = txt;
+  }
+  var hint = $('set-lowdata-hint');
+  if (hint) {
+    var h = on
+      ? (LOWDATA.mode === 'always' ? '지금 켜져 있어요 · 유튜브를 144p 로 틀고 그림도 작게 불러와요'
+                                   : '셀룰러라 지금 켜져 있어요 · 유튜브를 144p 로 틀고 그림도 작게 불러와요')
+      : (LOWDATA.mode === 'off' ? '저데이터 모드를 쓰지 않아요 · 유튜브는 기본 화질'
+                                : '와이파이에서는 기본 화질, 셀룰러에서만 자동으로 아껴요');
+    if (hint.textContent !== h) hint.textContent = h;
+    hint.classList.toggle('on', on);
+  }
+}
+function lowDataSet(mode, quiet){
+  LOWDATA.mode = (mode === 'always' || mode === 'off') ? mode : 'auto';
+  try { localStorage.setItem('sync.lowData', LOWDATA.mode); } catch (e) {}
+  lowDataPaint();
+  try { ytApplyQuality(); } catch (e2) {}
+  try {
+    if (!quiet) toast(LOWDATA.mode === 'always' ? '저데이터 모드 · 항상 켜기'
+                  : LOWDATA.mode === 'off' ? '저데이터 모드 · 끄기' : '저데이터 모드 · 셀룰러일 때 자동', 1600);
+  } catch (e3) {}
+}
+/* 네이티브(셀룰러 감지)가 부르는 창구 — 상태가 바뀌면 바로 화질을 다시 잡는다 */
+window.__setNetCellular = function(isCell){
+  var v = !!isCell;
+  try { window.__netCellular = v; } catch (e0) {}
+  if (LOWDATA.cell === v) { lowDataPaint(); return; }
+  LOWDATA.cell = v;
+  lowDataPaint();
+  try { ytApplyQuality(); } catch (e) {}
+};
 function ytLowQuality(){
   var root = document.documentElement;
   var cls = (root && root.className) ? String(root.className) : '';
-  return (typeof TV_LITE !== 'undefined' && TV_LITE) || /(^|\s)tv-lite(\s|$)/.test(cls);
+  if (typeof TV_LITE !== 'undefined' && TV_LITE) return true;
+  if (/(^|\s)tv-lite(\s|$)/.test(cls)) return true;
+  return lowDataOn();
 }
-/* 재생이 시작된 뒤에만 실제로 먹는다 · 플레이어가 아직 cue 상태면 조용히 무시된다 */
+/* 재생이 시작된 뒤에만 실제로 먹는다 · 플레이어가 아직 cue 상태면 조용히 무시된다
+   · tiny(144p)를 못 쓰는 영상은 small(240p)로 내린다 */
 function ytApplyQuality(){
-  if (!YT.player || !YT.ready) return false;
-  if (!ytLowQuality()) return false;
-  var ok = false;
-  try { YT.player.setPlaybackQuality(YT_LOW_Q); ok = true; } catch (e) { ok = false; }
-  YT.q = YT_LOW_Q;
+  if (!YT.player || !YT.ready) { lowDataPaint(); return false; }
+  if (!ytLowQuality()) { lowDataPaint(); return false; }
+  var ok = false, q = YT_LOW_Q;
+  try {
+    YT.player.setPlaybackQuality(q);
+    ok = true;
+    var now = '';
+    try { now = YT.player.getPlaybackQuality ? String(YT.player.getPlaybackQuality() || '') : ''; } catch (e0) {}
+    if (q === YT_LOW_Q && now && now !== 'tiny') { q = YT_LOW_Q2; try { YT.player.setPlaybackQuality(q); } catch (e1) {} }
+  } catch (e) { ok = false; }
+  YT.q = q;
+  lowDataPaint();
   return ok;
 }
+/* 예전 이름 그대로 쓰는 곳이 있어 남겨 둔다 */
+function ytQualityLabel(){ return ytLowQuality() ? (YT.q === YT_LOW_Q2 ? '240p' : '144p') : ''; }
 
 /* youtube.com/watch?v= · youtu.be/ · /shorts/ · /embed/ · /live/ · m.youtube.com/ 에서 11자리 ID만 뽑는다 */
 function parseYouTubeId(input){
@@ -9155,7 +9367,7 @@ function renderSearchResults(items, q){
     inQ = queueIndexOf(it.id) >= 0;
     sub = [it.ch, it.dur ? fmtTime(it.dur) : ''].filter(Boolean).join(' · ');
     html += '<li class="yt-item" data-v="' + it.id + '">' +
-      '<img class="yt-thumb" src="https://i.ytimg.com/vi/' + it.id + '/mqdefault.jpg" alt="" loading="lazy"' +
+      '<img class="yt-thumb" src="https://i.ytimg.com/vi/' + it.id + '/' + (ytLowQuality() ? 'default' : 'mqdefault') + '.jpg" alt="" loading="lazy"' +
       ' data-alt="' + escHtml(it.thumb || '') + '" onerror="this.onerror=null;if(this.dataset.alt)this.src=this.dataset.alt">' +
       '<span class="yt-meta"><strong>' + escHtml(it.title || ('유튜브 영상 · ' + it.id)) + '</strong>' +
       '<small>' + escHtml(sub || '유튜브 영상') + '</small></span>' +
@@ -13579,9 +13791,17 @@ function tapPadPush(px){
      탭할 때는 바뀐 줄의 .cur/.done/.bg/.sel 클래스와 상태 글자만 건드린다
    · 스크롤도 지금 줄이 실제로 바뀔 때만, scrollIntoView 대신 목록의 scrollTop 으로 */
 var TAP_LS = { key: '', rows: [], st: [], cur: -2 };
+/* 목록을 통째로 다시 만들지 결정하는 열쇠 — 간주 개수는 넣지 않는다 (12/03)
+   · 간주는 tapGapSync 가 가사 줄을 건드리지 않고 제자리에 끼우고 뺀다 */
 function tapListKey(){
   return TAP.lines.length + '|' + TAP.mode + '|' + (TAP.tune ? 1 : 0) + '|' +
-         TAP.gaps.length + '|' + (TAP.raw || '').length + '|' + TAP.track + '|' + (TAP.items.length) + '|' + (TAP.rev || 0);
+          (TAP.raw || '').length + '|' + TAP.track + '|' + (TAP.items.length) + '|' + (TAP.rev || 0);
+}
+/* 간주 줄의 신원 — 배열 순서가 바뀌어도(간주를 앞 시각에 끼우면 정렬된다) 같은 줄로 알아본다 */
+var TAP_GID = 0;
+function tapGapKey(g){
+  if (g._k == null) g._k = ++TAP_GID;
+  return String(g._k);
 }
 /* 줄 상태를 한 번 도는 것으료 모은다 — tapLineDone/Any 를 줄마다 부르면 칸×줄 번복 조회가 된다 */
 function tapLineStats(){
@@ -13608,22 +13828,10 @@ function tapLineStats(){
   return out;
 }
 function tapListBuild(box){
-  var html = '', L, g, gapHtml;
-  for (L = 0; L <= TAP.lines.length; L++) {
-    /* 이 줄 앞에 끼워 넣은 간주 */
-    gapHtml = '';
-    for (g = 0; g < TAP.gaps.length; g++) {
-      /* 마지막 줄 아래(at >= 줄 수) 간주도 맨 끝에 보이게 (11/29) */
-      if (L >= TAP.lines.length ? TAP.gaps[g].at < L : TAP.gaps[g].at !== L) continue;
-      gapHtml += '<div class="tap-line-row gap">' +
-        '<span class="tap-line-no">♪</span>' +
-        '<span class="tap-line-tx">간주 중</span>' +
-        '<span class="tap-line-st">' + escHtml(lrcStamp(TAP.gaps[g].t)) + '</span>' +
-        '<button type="button" class="tap-gap-del" data-gap-del="' + g + '" aria-label="간주 삭제">✕</button></div>';
-    }
-    if (L >= TAP.lines.length) { html += gapHtml; break; }
+  var html = '', L;
+  for (L = 0; L < TAP.lines.length; L++) {
     var bgLine = !!(TAP.bg && TAP.bg[L]);
-    html += gapHtml + '<button class="tap-line-row" data-line="' + L + '" type="button">' +
+    html += '<button class="tap-line-row" data-line="' + L + '" type="button">' +
       (TAP.tune ? '<span class="tap-sel-box" aria-hidden="true"></span>' : '') +
       '<span class="tap-line-no">' + (L + 1) + '</span>' +
       '<span class="tap-line-tx">' + escHtml(TAP.lines[L]) + '</span>' +
@@ -13639,6 +13847,64 @@ function tapListBuild(box){
     if (dl != null) rows[parseInt(dl, 10)] = el;
   }
   TAP_LS = { key: tapListKey(), rows: rows, st: [], cur: -2 };
+  tapGapSync(box);              /* 간주 줄은 가사 줄을 다 만든 뒤 제자리에 끼운다 */
+}
+
+/* ---------- 간주 줄만 제자리에서 맞춘다 (12/03) ----------
+   · 예전: + 간주 / ✕ 마다 box.innerHTML 로 가사 50～100줄을 통째로 다시 그렸다
+     → iOS WKWebView 의 스크롤 컨테이너(-webkit-overflow-scrolling:touch)가 내용을 잃고
+       목록이 비거나 잔상으로 겹쳐 보였다 (제보: "간주 추가하면 목록에 있는 가사들이 없어지고")
+   · 지금: 기존 가사 줄 DOM 은 그대로 두고 간주 행(.gap)만 끼우고·고치고·뺀다
+     · TAP_LS.cur 는 건드리지 않는다 → 간주 하나 넣었다고 목록이 지금 줄로 튀지 않는다
+     · 스크롤 위치(box.scrollTop)도 넣기 전 값으로 되돌려 놓는다 */
+function tapGapSync(box){
+  if (!box) return;
+  var st = box.scrollTop, rows = TAP_LS.rows || [], live = {}, i, L, g, el, key, ref, want = {};
+  var kids = box.children;
+  for (i = 0; i < kids.length; i++) {
+    el = kids[i];
+    if (!el.classList || !el.classList.contains('gap')) continue;
+    key = el.getAttribute('data-gap-k');
+    if (key) live[key] = el;
+  }
+  /* 줄 앞 순서대로 — 마지막 줄 아래(at >= 줄 수) 간주는 맨 끝 (11/29) */
+  for (L = 0; L <= TAP.lines.length; L++) {
+    for (i = 0; i < TAP.gaps.length; i++) {
+      g = TAP.gaps[i];
+      if (L >= TAP.lines.length ? g.at < L : g.at !== L) continue;
+      key = tapGapKey(g);
+      want[key] = 1;
+      el = live[key];
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'tap-line-row gap';
+        el.setAttribute('data-gap-k', key);
+        el.innerHTML = '<span class="tap-line-no">♪</span>' +
+          '<span class="tap-line-tx">간주 중</span>' +
+          '<span class="tap-line-st"></span>' +
+          '<button type="button" class="tap-gap-del" aria-label="간주 삭제">✕</button>';
+      }
+      /* 시각·삭제 번호는 바뀐 것만 고친다 */
+      var stEl = el.querySelector('.tap-line-st');
+      var txt = lrcStamp(g.t) || '';
+      if (stEl && stEl.textContent !== txt) stEl.textContent = txt;
+      var del = el.querySelector('.tap-gap-del');
+      if (del && del.getAttribute('data-gap-del') !== String(i)) del.setAttribute('data-gap-del', String(i));
+      /* 자리 맞추기 — 이미 제자리에 있으면 DOM 을 만지지 않는다 */
+      ref = (L < rows.length) ? (rows[L] || null) : null;
+      if (ref === el) continue;
+      if (el.parentNode !== box || el.nextSibling !== ref) box.insertBefore(el, ref);
+    }
+  }
+  /* 없어진 간주 줄만 걷어낸다 */
+  kids = box.children;
+  for (i = kids.length - 1; i >= 0; i--) {
+    el = kids[i];
+    if (!el.classList || !el.classList.contains('gap')) continue;
+    key = el.getAttribute('data-gap-k');
+    if (!key || !want[key]) box.removeChild(el);
+  }
+  if (box.scrollTop !== st) box.scrollTop = st;
 }
 function tapListPaint(){
   var box = $('tap-line-list');
@@ -13651,6 +13917,7 @@ function tapListPaint(){
   box.hidden = false;
   var key = tapListKey();
   if (key !== TAP_LS.key || TAP_LS.rows.length !== TAP.lines.length) tapListBuild(box);
+  else tapGapSync(box);          /* 간주만 바뀌었을 때 — 가사 줄은 그대로 두고 간주 행만 맞춘다 */
   var cur = tapCurLineNo(), stats = tapLineStats(), L, el, done, any, bgLine, sel, sig, cl, txt, stEl, chip;
   for (L = 0; L < TAP.lines.length; L++) {
     el = TAP_LS.rows[L];
@@ -14813,7 +15080,7 @@ function admCloseUI(){
 var MEDIA = { bound: false, key: '' };
 
 function coverUrl(){
-  if (isYouTube() && S.ytId) return ytThumbUrl(S.ytId, 'hqdefault');
+  if (isYouTube() && S.ytId) return ytThumbUrl(S.ytId, ytLowQuality() ? 'mqdefault' : 'hqdefault');
   return '';
 }
 /* 유튜브 썸네일 주소 — maxres(1280×720) 가 없으면 error 리스너가 hq 로 내린다 */
@@ -16767,13 +17034,15 @@ function initUI(){
   /* ---------- 내 설정 (12/02) ---------- */
   setPrefLoad();
   setPrefPaint();
+  try { lowDataPaint(); } catch (eLD) {}
   hapticInit();
   (function(){
     var groups = [
       ['data-wordpop', function(v){ setPrefWordPop(v === 'on'); }],
       ['data-bgexpand', function(v){ setPrefBgExpand(v); }],
       ['data-haptic', function(v){ setPrefHaptic(v === 'on'); }],
-      ['data-uistyle', function(v){ setPrefUiStyle(v); }]
+      ['data-uistyle', function(v){ setPrefUiStyle(v); }],
+      ['data-lowdata', function(v){ lowDataSet(v); }]
     ], gi, g, btns, bi;
     for (gi = 0; gi < groups.length; gi++) {
       g = groups[gi];
