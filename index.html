@@ -4226,7 +4226,9 @@ html.is-native .nset-slot .sheet-group{border-radius:22px}
 /* ---------- 앱 v7 (12/03) · 애플 순정 UIMenu (`···` 풀다운 메뉴) ----------
    방 화면 오른쪽 위에 웹이 자리만 잡아 두고(투명), 껍데기가 그 위에 순정 유리 `···` 버튼을 얹는다.
    → 웹 버튼은 `···` 자리와 겹치지 않게 숨긴다(공유 · 설정은 메뉴 안으로 들어감).
-   웹(브라우저)과 예전 앱 껍데기에서는 .nt-menu 가 붙지 않아 지금 모습 그대로다. */
+   웹(브라우저)과 예전 앱 껍데기에서는 .nt-menu 가 붙지 않아 지금 모습 그대로다.
+   빌드 9 — 껍데기가 `···` 를 실제로 올리지 못하면(신호 없음) JS 가 .nt-menu 를 떼어
+   공유 · 설정 버튼을 되살린다. .nt-menu-live 는 '껍데기가 올렸다'는 표시일 뿐이다. */
 .nt-menu-slot{display:none}
 html.is-native.nt-menu #screen-room .top-right .nt-menu-slot{display:block;flex:0 0 auto;width:38px;height:38px}
 html.is-native.nt-menu #screen-room .top-right .top-share,
@@ -4970,27 +4972,61 @@ html.is-native.nt-menu-open[data-theme="aero"] .set-block[data-ntmenu] > .set-me
 html.is-native.nt-menu-open[data-theme="aero"] .set-menu-row .smr-v{color:rgba(4,40,52,.55)}
 html.is-native.nt-menu-open[data-theme="aero"] .set-menu-row svg{color:rgba(4,40,52,.32)}
 
-/* ② 방 화면 — 스크롤은 .room-shell 이 맡고, 상단바는 화면에 못 박는다
-   · 화면(screen) 자체가 스크롤하면 iOS 가 합성 스크롤 레이어에 fixed 자손을 붙여 그려
-     상단바가 같이 밀리고 `···` 좌표도 흔들린다 (WebKit bug · IMG_2827)
-   · 그래서 방 화면은 스크롤하지 않고(overflow:hidden), 안쪽 .room-shell 만 스크롤한다
-   · 상단바는 화면에 fixed — 키보드가 올라오든 스크롤하든 위로 사라지지 않는다 */
+/* ② 방 화면 — 상단바와 스크롤 영역을 flex 한 줄로 나눠 앉힌다 (빌드 9 · 12/03)
+   · 예전엔 상단바를 position:fixed 로 띄우고 .room-shell 위에 겹쳐 두었다. 그런데
+     `-webkit-overflow-scrolling:touch` 스크롤 레이어(iOS 합성 레이어)가 fixed 자손보다
+     위에 그려지는 WebKit 버그 때문에, 스크롤하면 앨범아트·카드가 상단바 '위로' 비쳐 보였다
+     (`<`·`· 연결 중` 뒤로 카드가 그대로 겹침 · 22:09 녹화).
+   · 이제 `#screen-room` 은 flex 컬럼이고, 상단바는 형제 flex 아이템(flex:0 0 auto),
+     본문은 .room-shell(flex:1, min-height:0, overflow-y:auto) 하나만 스크롤한다.
+     → 본문이 상단바 '아래 영역' 밖으로 나갈 수 없어 겹침 자체가 생기지 않는다
+       (fixed·합성 레이어·z-index 싸움에 기대지 않는다)
+   · 상단바 배경은 테마별로 '완전 불투명' — 반투명 그라데이션 끝으로 내용이 비치던 것도 없앤다 */
 html.is-native #screen-room{
-  --room-topbar-h:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 56px);
+  --room-topbar-h:0px;            /* 위 여백은 이제 상단바가 직접 차지한다 (예전 값 쓰는 규칙 호환용) */
   display:flex!important;
   flex-direction:column;
   overflow:hidden!important;
   -webkit-overflow-scrolling:auto!important;
   padding:0!important;
   overscroll-behavior-y:none;
+  isolation:isolate;
 }
 html.is-native #screen-room .topbar{
-  position:fixed!important;
-  top:0!important;left:0!important;right:0!important;
+  position:relative!important;
+  top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;
+  flex:0 0 auto!important;
   z-index:30;
+  height:auto!important;
+  min-height:0!important;
   margin:0!important;
-  padding:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 4px) 18px 9px!important;
-  min-height:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 44px);
+  padding:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 6px) 18px 10px!important;
+  background-color:#050506!important;
+  background-image:linear-gradient(180deg,#050506 0%,#050506 100%)!important;
+  border-bottom:1px solid rgba(255,255,255,.055);
+  box-shadow:0 8px 18px -14px rgba(0,0,0,.9);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+html.is-native[data-theme="light"] #screen-room .topbar{
+  background-color:#f4f5f8!important;
+  background-image:linear-gradient(180deg,#f4f5f8 0%,#f4f5f8 100%)!important;
+  border-bottom-color:rgba(0,0,0,.06);
+  box-shadow:0 8px 18px -14px rgba(0,0,0,.22);
+}
+html.is-native[data-theme="aero"] #screen-room .topbar{
+  background-color:#8fdcf4!important;
+  background-image:linear-gradient(180deg,#8fdcf4 0%,#8fdcf4 100%)!important;
+  border-bottom-color:rgba(4,40,52,.10);
+  box-shadow:0 8px 18px -14px rgba(0,40,60,.3);
+}
+html.is-native[data-theme="neon"] #screen-room .topbar{
+  background-color:#03070b!important;
+  background-image:linear-gradient(180deg,#03070b 0%,#03070b 100%)!important;
+  border-bottom-color:rgba(155,93,229,.16);
+}
+html.is-native[data-theme="cover"] #screen-room .topbar{
+  background-color:#000!important;
+  background-image:linear-gradient(180deg,#000 0%,#000 100%)!important;
 }
 html.is-native #screen-room .room-shell{
   flex:1 1 auto;
@@ -4999,7 +5035,7 @@ html.is-native #screen-room .room-shell{
   overflow-y:auto;
   -webkit-overflow-scrolling:touch;
   overscroll-behavior-y:contain;
-  padding:var(--room-topbar-h) 18px calc(var(--nt-h, 56px) + 96px)!important;
+  padding:12px 18px calc(var(--nt-h, 56px) + 96px)!important;
 }
 html.is-native.native-tabbar #screen-room .room-shell{
   padding-bottom:calc(var(--nt-inset, 96px) + 78px)!important;
@@ -19573,25 +19609,33 @@ function ntPaint(force){
   }
   if (hideBottom && !FS.open) root.classList.remove('fs-on');
 
-  ntIslandPill();
+  /* 빌드 9 — 그리기는 단계별로 격리한다.
+     (22:09 제보) 한 단계가 예외를 던지면 아래 ntNativePush·ntMenuSync 까지 통째로 건너뛰어
+     탭바·`···` 가 '숨김' 상태로 굳었다. 이제 무슨 일이 있어도 네이티브에 상태를 밀어 준다. */
+  try { ntIslandPill(); } catch (eNP) {}
   /* 앱 v3 — 방에 없으면 알약을 띄우지 않고, 있으면 앨범아트·위젯을 맞춘다 */
-  var niEl = $('ni');
-  if (niEl && niEl.classList) niEl.classList.toggle('off', !S.room);
-  ntIslandArt();
-  if (NT.pinned) ntIslandWidget();
-  ntRoomHero();
-  ntHomeList();
+  try {
+    var niEl = $('ni');
+    if (niEl && niEl.classList) niEl.classList.toggle('off', !S.room);
+    ntIslandArt();
+    if (NT.pinned) ntIslandWidget();
+  } catch (eNA) {}
+  try { ntRoomHero(); } catch (eNR) {}
+  try { ntHomeList(); } catch (eNL) {}
   /* 첫 탭 라벨 — 방에 있으면 '지금 재생' */
-  var htab = $('nt-home');
-  if (htab) {
-    var hsp = htab.querySelector('span'), htxt = S.room ? '지금 재생' : '홈';
-    if (hsp && hsp.textContent !== htxt) hsp.textContent = htxt;
-  }
-  ntNativePush();
+  try {
+    var htab = $('nt-home');
+    if (htab) {
+      var hsp = htab.querySelector('span'), htxt = S.room ? '지금 재생' : '홈';
+      if (hsp && hsp.textContent !== htxt) hsp.textContent = htxt;
+    }
+  } catch (eHT) {}
+  try { ntNativePush(); } catch (eNPC) {}
   try { ntMenuSync(); } catch (eM) {}
-  var miniOn = ntMiniPaint();
+  var miniOn = false;
+  try { miniOn = ntMiniPaint(); } catch (eMP) { miniOn = false; }
   if (NT.miniOn !== miniOn) { NT.miniOn = miniOn; root.classList.toggle('has-mini', !!miniOn); }
-  ntLibPaint();
+  try { ntLibPaint(); } catch (eLP) {}
 
   /* 곡이 바뀌면 · 기기가 늘거나 줄면 아일랜드가 톡 펼쳐진다 */
   var tSig = (S.room || '') + '|' + (mediaHas() ? 1 : 0) + '|' + (isYouTube() ? ('y' + (S.ytId || '') + S.ytTitle) : (S.fileName || ''));
@@ -19610,7 +19654,8 @@ function ntPaint(force){
    · 네이티브(iOS) 브리지 — UITabBar · 미니 플레이어 · 진동 · 지금 재생
    · 유튜브가 백그라운드에서 멈추면 되살리기
    ========================================================= */
-var NTX = { nat: false, hap: false, inset: 0, sig: '', now: '', chrome: null, tab: '', theme: '', menuSig: '' };
+var NTX = { nat: false, hap: false, inset: 0, sig: '', now: '', chrome: null, tab: '', theme: '', menuSig: '',
+            chromeAck: 0, chromeOn: null, chromeAckAt: 0, watchAt: 0, menuAck: 0, menuAckAt: 0 };
 
 /* 네이티브로 보내기 — iOS 는 window.webkit.messageHandlers.nativeUI */
 function ntxSend(obj){
@@ -19628,9 +19673,17 @@ function ntOverlayOpen(){
     for (var i = 0; i < list.length; i++) {
       var el = list[i];
       if (!el || !el.classList || el.classList.contains('hidden')) continue;
+      if (el.hidden) continue;
+      /* 화면 안에 옮겨 담아 둔 시트(설정 화면의 .set-sheet 등)는 그 화면이 active 일 때만 오버레이로 친다.
+         (빌드 9) 예전엔 비활성 화면(.screen) 안의 시트를 '떠 있는 것'으로 오인해
+         탭바·미니 플레이어·`···` 를 통째로 숨길 수 있었다 */
+      var host = el.closest ? el.closest('.screen') : null;
+      if (host && !host.classList.contains('active')) continue;
       /* position:fixed 인 시트는 offsetParent 가 null 이라, 실제로 그려지는지로 본다 */
       var cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      if (cs.pointerEvents === 'none') continue;          /* 눌리지도 않는 장식 레이어 */
+      if (parseFloat(cs.opacity || '1') < 0.05) continue; /* 투명하게 남아 있는 잔해 */
       var r = el.getBoundingClientRect();
       if (r.width > 1 && r.height > 1) return true;
     }
@@ -19659,16 +19712,23 @@ function ntThemePush(){
   } catch (e) {}
 }
 
-/* ---------- 방 `···` : 껍데기가 얹는 순정 유리 버튼 (빌드 7) ----------
-   웹은 자리(#nt-menu-slot)만 잡고, 껍데기가 그 위에 UIGlassEffect `···` 버튼을 얹는다.
-   자리가 바뀌거나(회전) 테마·저데이터·방 상태가 바뀔 때만 보낸다 — 220ms 마다 도는 계산에 메시지를 쌓지 않는다. */
+/* ---------- 방 `···` : 웹은 자리(#nt-menu-slot)만 잡고 껍데기가 그 위에 순정 유리 버튼을 얹는다
+   자리가 바뀌거나(회전) 테마·저데이터·방 상태가 바뀔 때만 보낸다 — 220ms 마다 도는 계산에 메시지를 쌓지 않는다.
+   빌드 9 — 껍데기가 '정말 올렸다'고 신호(__nativeMenuShown)를 보내기 전까지는 시험 상태로 본다.
+   1.4초 동안 신호가 없으면 HTML 공유·설정 버튼을 되살린다 — 버튼이 통째로 사라지지 않게. */
 function ntMenuSync(force){
   if (!NT.on) return;
   if (!nativeMenuAvailable()) return;
   var root = document.documentElement;
-  if (root.classList && !root.classList.contains('nt-menu')) root.classList.add('nt-menu');
+  /* force 로 부를 때(테마 변경·전체화면 닫기 등)는 껍데기에 한 번 더 기회를 준다 */
+  if (force) { NTX.menuDown = 0; NTX.menuAlive = 0; }
   var show = (NT.screen === 'room') && !!S.room && !FS.open && !TAP.open && !ntOverlayOpen();
-  var r = show ? nativeRectOf($('nt-menu-slot')) : null;
+  var want = !!show && !NTX.menuDown;
+  if (root.classList) {
+    if (want) { if (!root.classList.contains('nt-menu')) root.classList.add('nt-menu'); }
+    else if (NTX.menuDown) { root.classList.remove('nt-menu'); }
+  }
+  var r = want ? nativeRectOf($('nt-menu-slot')) : null;
   ntMenuRowPaint();
   var sig = r
     ? ['room', S.room || '', S.role || '', Object.keys(S.guests || {}).length,
@@ -19687,6 +19747,64 @@ function ntMenuSync(force){
     vw: window.innerWidth || 0, vh: window.innerHeight || 0,
     items: ntRoomMenuItems()
   });
+  if (r) ntMenuWatch();
+}
+
+/* 껍데기가 `···` 를 못 올렸으면 HTML 버튼으로 돌아간다 */
+function ntMenuWatch(){
+  if (NTX.menuAlive || NTX.menuWatchT) return;
+  NTX.menuWatchT = setTimeout(function(){
+    NTX.menuWatchT = 0;
+    try {
+      if (NTX.menuAlive) return;
+      NTX.menuDown = 1;
+      NTX.menuSig = '';
+      document.documentElement.classList.remove('nt-menu');
+      ntMenuSync();                 /* visible:false 를 보내 껍데기 버튼도 치운다 */
+    } catch (e) {}
+  }, 1400);
+}
+
+/* ---------- 껍데기 생존 신호 (빌드 9) ----------
+   네이티브가 “`···` 버튼을 실제로 올렸다” / “탭바를 실제로 켰다”고 알려 준다.
+   · `···` 신호가 1.4초 동안 없으면 HTML 공유 · 설정 버튼을 되살린다
+   · 탭바 신호가 2.6초 동안 없으면 웹 탭바(#native-bottom)로 돌아간다 */
+window.__nativeMenuShown = function(on){
+  try {
+    var up = !(on === false || on === 0 || on === 'false');
+    NTX.menuAlive = 1;
+    NTX.menuOn = up;
+    NTX.menuAckAt = Date.now();
+    if (NTX.menuWatchT) { try { clearTimeout(NTX.menuWatchT); } catch (e0) {} NTX.menuWatchT = 0; }
+    var root = document.documentElement;
+    if (up) { NTX.menuDown = 0; root.classList.add('nt-menu'); root.classList.add('nt-menu-live'); }
+    else root.classList.remove('nt-menu-live');
+  } catch (e) {}
+};
+window.__nativeChromeShown = function(on){
+  try {
+    NTX.chromeAck = 1;
+    NTX.chromeOn = !(on === false || on === 0 || on === 'false');
+    NTX.chromeAckAt = Date.now();
+    var root = document.documentElement;
+    root.classList.add('native-tabbar');
+    root.classList.remove('nt-chrome-fallback');
+    if (NTX.inset) { try { root.style.setProperty('--nt-inset', NTX.inset + 'px'); } catch (e1) {} }
+  } catch (e) {}
+};
+/* 껍데기가 탭바를 켜지 못한 채면 웹 탭바로 폴백 (탭바가 아예 없는 화면 방지) */
+function ntChromeWatch(){
+  if (!NTX.nat || NTX.chromeAck || NTX.watchAt) return;
+  NTX.watchAt = Date.now();
+  setTimeout(function(){
+    try {
+      if (NTX.chromeAck) return;
+      var root = document.documentElement;
+      root.classList.remove('native-tabbar');
+      root.classList.add('nt-chrome-fallback');
+      if (NT.on) ntPaint(true);
+    } catch (e) {}
+  }, 2600);
 }
 
 /* 설정 화면의 '색상 테마 · 다크 ›' 줄에 지금 값을 맞춘다 */
@@ -19846,6 +19964,7 @@ function ntNativePush(){
   var chrome = (!!NT.screen && NT.screen !== 'intro' && !FS.open && !overlay &&
                 !((window.innerWidth - window.innerHeight) > 0 && NT.screen === 'room'));
   if (NTX.chrome !== chrome) { NTX.chrome = chrome; ntxSend({ type: 'chrome', visible: chrome }); }
+  ntChromeWatch();
   var tab = (NT.screen === 'room') ? 'room' : NT.tab;
   if (NTX.tab !== tab) { NTX.tab = tab; ntxSend({ type: 'tab', tab: tab }); }
 }

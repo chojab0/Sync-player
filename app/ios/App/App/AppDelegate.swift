@@ -345,6 +345,8 @@ final class SyncMenu: NSObject {
     /// 지금 `···` 버튼에 물려 있는 메뉴의 내용 지문 — 같은 내용이면 다시 대입하지 않는다.
     /// (메뉴가 펼쳐진 동안 button.menu 를 갈아끼우면 고른 항목이 씹혔다 · 12/03 테마 제보)
     private var anchorMenuKey = ""
+    /// 웹에 마지막으로 알린 '올라와 있음' 상태 (같은 값을울리 보내지 않는다)
+    private var lastAck = false
 
     func attach(_ bridge: CAPBridgeViewController?) {
         if let b = bridge { self.bridge = b }
@@ -372,17 +374,22 @@ final class SyncMenu: NSObject {
     // MARK: 방 화면 `···` 유리 버튼
     private func setAnchor(id: String, body: [String: Any], items: [[String: Any]], title: String) {
         guard body["visible"] as? Bool ?? true else { hideAnchor(); return }
-        guard let frame = viewFrame(body) else { return }
+        guard let frame = viewFrame(body) else {
+            /* 좌표를 못 잡았다 — 버튼을 숨긴 채로 웹에 알린다(웹은 HTML 버튼을 그대로 쓴다) */
+            hideAnchor()
+            return
+        }
         if host == nil { buildAnchor() }
         guard let host = host, let button = anchorButton else { return }
 
         host.isHidden = false
         host.frame = frame
-        /* 예전 블러 래퍼는 둥근 모서리를 직접 줘야 한다.
-           iOS 26 유리 버튼은 capsule 구성이라 스스로 동그랗다 (누를 때도 네모로 풀리지 않는다 · 12/03 제보) */
-        if let v = host as? UIVisualEffectView {
-            v.layer.cornerRadius = max(10, min(frame.width, frame.height) / 2)
-        }
+        /* 둥근 모서리는 '상자'가 직접 자른다 — 유리 하이라이트가 네모로 풀려도 동그랗게 남는다 */
+        host.layer.cornerRadius = max(10, min(frame.width, frame.height) / 2)
+        host.layer.cornerCurve = .circular
+        host.clipsToBounds = true
+        /* WKWebView 안쪽 스크롤 뷰가 다시 얹히면 버튼이 뒤로 가려진다 — 매번 맨 앞으로 올린다 (빌드 9) */
+        if let sv = host.superview { sv.bringSubviewToFront(host) }
 
         let light = body["isLight"] as? Bool ?? false
         host.overrideUserInterfaceStyle = light ? .light : .dark
@@ -408,6 +415,18 @@ final class SyncMenu: NSObject {
             anchorMenuKey = key
             button.menu = buildMenu(items, menuId: id, title: title)
         }
+        ackShown(true)
+    }
+
+    /// 웹에 '`···` 를 실제로 올렸는지' 알린다 (빌드 9)
+    /// — 웹은 이 신호가 1.4초 동안 없으면 HTML 공유·설정 버튼을 되살린다.
+    private func ackShown(_ on: Bool) {
+        let shown = on && host != nil && host?.isHidden == false
+            && (host?.frame.width ?? 0) > 1 && (host?.frame.height ?? 0) > 1
+            && host?.window != nil
+        if shown == lastAck { return }
+        lastAck = shown
+        SyncWeb.shared.eval("window.__nativeMenuShown && window.__nativeMenuShown(\(shown ? "true" : "false"));")
     }
 
     /// 메뉴 내용 지문 (제목 + 항목 전체를 정렬된 JSON 으로)
@@ -419,46 +438,62 @@ final class SyncMenu: NSObject {
 
     private func buildAnchor() {
         guard let bridge = bridge else { return }
-        /* iOS 26 — 순정 리퀴드 글래스 버튼을 그대로 쓴다.
+        /* 프레임을 직접 잡는 '상자'(UIView)를 먼저 만들고, 그림·유리는 그 안에 채운다.
+           (빌드 8 은 iOS 26 유리 버튼 자체에 frame 을 줘서 그렸는데, 그 버튼이 화면에 안 나오는
+            기기가 있었다 — 22:09 제보로 `···` 가 통째로 사라짐. 상자는 평범한 UIView 라
+            프레임만으로 반드시 자리를잡고, 안쪽 유리 버튼은 상자를 꽉 채우게 붙인다) */
+        let box = UIView(frame: CGRect(x: 0, y: 0, width: 38, height: 38))
+        box.backgroundColor = .clear
+        box.translatesAutoresizingMaskIntoConstraints = true
+        box.autoresizingMask = []
+        box.clipsToBounds = true
+        box.layer.cornerCurve = .circular
+        box.layer.cornerRadius = 19
+        box.isHidden = true
+        box.isUserInteractionEnabled = true
+        bridge.view.addSubview(box)
+        bridge.view.bringSubviewToFront(box)
+
+        /* iOS 26 — 순정 리퀴드 글래스 버튼.
            UIVisualEffectView + isInteractive 는 누르는 순간 하이라이트가 사각형으로 풀려
-           동그란 버튼이 네모로 보였다 (12/03 제보). */
+           동그란 버튼이 보였다 (12/03 제보) → 상자가 잘라 동그랗게 유지한다. */
         if #available(iOS 26.0, *) {
             var cfg = UIButton.Configuration.glass()
             cfg.cornerStyle = .capsule
             cfg.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)
             let b = UIButton(configuration: cfg)
+            b.frame = box.bounds
+            b.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            b.translatesAutoresizingMaskIntoConstraints = true
             b.showsMenuAsPrimaryAction = true
-            b.isHidden = true
-            b.clipsToBounds = true
-            bridge.view.addSubview(b)
-            host = b
+            b.backgroundColor = .clear
+            box.addSubview(b)
+            host = box
             anchorButton = b
             return
         }
         let v = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterial))
-        v.layer.cornerCurve = .continuous
+        v.frame = box.bounds
+        v.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         v.clipsToBounds = true
-        v.layer.cornerRadius = 19
-        v.isHidden = true
 
         let b = UIButton(type: .system)
-        b.translatesAutoresizingMaskIntoConstraints = false
+        b.frame = v.contentView.bounds
+        b.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         b.showsMenuAsPrimaryAction = true
         v.contentView.addSubview(b)
-        NSLayoutConstraint.activate([
-            b.leadingAnchor.constraint(equalTo: v.contentView.leadingAnchor),
-            b.trailingAnchor.constraint(equalTo: v.contentView.trailingAnchor),
-            b.topAnchor.constraint(equalTo: v.contentView.topAnchor),
-            b.bottomAnchor.constraint(equalTo: v.contentView.bottomAnchor)
-        ])
-        bridge.view.addSubview(v)
-        host = v
+        box.addSubview(v)
+        host = box
         anchorButton = b
     }
 
     private func hideAnchor() {
         host?.isHidden = true
+        ackShown(false)
     }
+
+    /// 웹이 층을 다시 올릴 수 있게 `···` 상자를 보여 준다 (빌드 9)
+    func hostView() -> UIView? { return host }
 
     /// 페이지가 새로 뜰 때 — 이전 화면에 얹혀 있던 `···` 를 먼저 치운다
     func hide() {
@@ -804,6 +839,7 @@ final class SyncChrome: NSObject, UITabBarControllerDelegate, WKScriptMessageHan
         buildTabs(on: bridge)
         buildMini(on: bridge)
         layout()
+        if let t = tabC?.view { bridge.view.bringSubviewToFront(t) }
         SyncHaptics.shared.prepare()
 
         // 이미 떠 있는 문서에도 지금 값을 넣어 준다
@@ -832,7 +868,9 @@ final class SyncChrome: NSObject, UITabBarControllerDelegate, WKScriptMessageHan
             if sv.verticalScrollIndicatorInsets != .zero { sv.verticalScrollIndicatorInsets = .zero }
             if sv.horizontalScrollIndicatorInsets != .zero { sv.horizontalScrollIndicatorInsets = .zero }
             if sv.contentOffset != .zero { sv.contentOffset = .zero }
-            if wv.frame != bridge.view.bounds { wv.frame = bridge.view.bounds }
+            /* Capacitor 는 bridge.view 가 곰 웹뷰인 빌드도 있다 — 그때는 부모의 크기를 따른다 (빌드 9) */
+            let target = wv.superview?.bounds ?? bridge.view.bounds
+            if target.width > 2, target.height > 2, wv.frame != target { wv.frame = target }
             wv.setNeedsLayout()
             wv.layoutIfNeeded()
         }
@@ -907,9 +945,11 @@ final class SyncChrome: NSObject, UITabBarControllerDelegate, WKScriptMessageHan
     private var layingOut = false
     func layout() {
         guard let bridge = bridgeVC, let tabC = tabC, !layingOut else { return }
+        let b = bridge.view.bounds
+        /* 화면 크기를 아직 모를 때(부트 직후) 계산하면 탭바가 화면 밖 좌표로 굳는다 (빌드 9) */
+        guard b.width > 2, b.height > 2 else { return }
         layingOut = true
         defer { layingOut = false }
-        let b = bridge.view.bounds
         let safeBottom = bridge.view.safeAreaInsets.bottom
         /* 탭바가 실제로 차지하는 높이를 잰다 — 예전엔 96 + safeBottom 으로 박아 둬서
            미니 플레이어가 탭바 위 96pt 허공에 떠 있었다 (12/03 제보)
@@ -939,6 +979,11 @@ final class SyncChrome: NSObject, UITabBarControllerDelegate, WKScriptMessageHan
             m.frame = CGRect(x: (b.width - w) / 2, y: y, width: w, height: h)
         }
         SyncWeb.shared.eval("document.documentElement.style.setProperty('--nt-inset','\(Int(strip))px')")
+        /* 탭바·미니 플레이어는 늘 웹뷰 '위'에 있어야 한다 — WKWebView 가 내부 스크롤 뷰를 다시 얹으면
+           자식 순서가 뒤집혀 통째로 가려질 수 있다 (빌드 9 · 22:09 '탭바 실종' 제보) */
+        bridge.view.bringSubviewToFront(tabC.view)
+        if let m = mini, !m.isHidden { bridge.view.bringSubviewToFront(m) }
+        if #available(iOS 14.0, *) { if let h = SyncMenu.shared.hostView(), !h.isHidden { bridge.view.bringSubviewToFront(h) } }
     }
 
     // MARK: 탭 선택
@@ -1042,7 +1087,23 @@ final class SyncChrome: NSObject, UITabBarControllerDelegate, WKScriptMessageHan
         tabC?.view.isHidden = !on
         tabC?.view.isUserInteractionEnabled = on
         if let m = mini { m.isHidden = !(on && miniShown) }
+        /* 자리·층을 다시 잡는다 — 화면을 돌리거나 웹뷰가 자리를 바꾼 뒤에도
+           탭바가 엉뚱한 곳에 가 있거나 웹뷰 뒤로 가려지지 않게 (빌드 9) */
+        if on { layout() }
         SyncWeb.shared.eval("document.documentElement.style.setProperty('--nt-inset','\(on ? Int(stripHeight) : 0)px')")
+        SyncWeb.shared.eval("window.__nativeChromeShown && window.__nativeChromeShown(\(on ? "true" : "false"));")
+    }
+
+    /// 웹 상태를 모를 때를 대비한 재정렬 (빌드 9) — 화면 복귀·회전·페이지 재로드 뒤에 부른다
+    func reassert() {
+        attach(window: window)
+        layout()
+        if chromeVisible {
+            tabC?.view.isHidden = false
+            tabC?.view.isUserInteractionEnabled = true
+            if let m = mini { m.isHidden = !miniShown }
+        }
+        if #available(iOS 14.0, *) { if let h = SyncMenu.shared.hostView(), !h.isHidden { h.superview?.bringSubviewToFront(h) } }
     }
 
     // MARK: 확인 창 — 애플 순정 팝업 (12/03)
@@ -1129,6 +1190,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         SyncChrome.shared.window = window
         SyncChrome.shared.attach(window: window)
         SyncChrome.shared.startPolling()
+        SyncChrome.shared.reassert()          /* 탭바·`···` 자리와 층을 다시 올린다 (빌드 9) */
         SyncHaptics.shared.prepare()          // 앱으로 돌아올 때마다 Taptic 엔진을 다시 대기시킨다 (12/03)
         SyncAudio.shared.reactivate()
         SyncNetwork.shared.start()
