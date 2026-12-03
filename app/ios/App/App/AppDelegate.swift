@@ -392,7 +392,7 @@ final class SyncMenu: NSObject {
         let pt = max(13, min(frame.width, frame.height) * 0.46)
         let cfg = UIImage.SymbolConfiguration(pointSize: pt, weight: .semibold)
         let icon = UIImage(systemName: symbol, withConfiguration: cfg)
-        if var c = button.configuration {
+        if #available(iOS 15.0, *), var c = button.configuration {
             /* iOS 26 유리 버튼 — 구성(configuration)에 그림과 색을 넣는다 */
             c.image = icon
             c.baseForegroundColor = light ? UIColor.black.withAlphaComponent(0.82) : UIColor.white
@@ -829,7 +829,8 @@ final class SyncChrome: NSObject, UITabBarControllerDelegate, WKScriptMessageHan
             guard let self = self, let bridge = self.bridgeVC, let wv = bridge.webView else { return }
             let sv = wv.scrollView
             if sv.contentInset != .zero { sv.contentInset = .zero }
-            if sv.scrollIndicatorInsets != .zero { sv.scrollIndicatorInsets = .zero }
+            if sv.verticalScrollIndicatorInsets != .zero { sv.verticalScrollIndicatorInsets = .zero }
+            if sv.horizontalScrollIndicatorInsets != .zero { sv.horizontalScrollIndicatorInsets = .zero }
             if sv.contentOffset != .zero { sv.contentOffset = .zero }
             if wv.frame != bridge.view.bounds { wv.frame = bridge.view.bounds }
             wv.setNeedsLayout()
