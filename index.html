@@ -4711,13 +4711,37 @@ html.is-native .fs-tabs button{height:36px;border-radius:12px;font-size:12px}
 html.is-native .fs-lyr{border-radius:18px}
 html.is-native #fs-view-lyrics{padding-bottom:54px}
 html.is-native .fs-lyr .lyr-lines{padding-top:26%;padding-bottom:30%}
-/* 가로 — 세로 공간이 없으니 위아래 숨을 줄인다 */
+/* 가로 — 왼쪽 큰 표지/16:9 유튜브 + << (II) >>, 오른쪽 어두운 유리 가사 패널로 선명한 대비 확보 */
 @media (max-height:540px) and (orientation:landscape){
-  html.is-native .fs-inner{padding-top:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 6px);padding-bottom:calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 8px)}
-  html.is-native .fs-bar{padding:0 0 4px}
-  html.is-native .fs-art{width:64px;height:64px;border-radius:14px}
-  html.is-native .fs-cols{gap:10px}
-  html.is-native .fs-info strong{font-size:16px}
+  html.is-native .fs-inner{padding-top:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 8px);padding-bottom:calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 10px);gap:8px}
+  html.is-native .fs-bar{padding:0 0 2px}
+  html.is-native #fs-close{width:38px;height:38px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);color:#fff}
+  html.is-native .fs-cols{display:flex;flex-direction:row;align-items:stretch;gap:18px;flex:1 1 auto;min-height:0}
+  html.is-native .fs-left{flex:0 0 44%;justify-content:center;align-items:center;gap:10px}
+  html.is-native .fs-art-wrap{flex-direction:column;align-items:center;text-align:center;gap:6px;width:100%}
+  html.is-native .fs-art{width:min(38vh,164px);height:min(38vh,164px);border-radius:18px;box-shadow:0 14px 32px rgba(0,0,0,.55)}
+  html.is-native #fs.has-video .fs-art-wrap{flex-direction:column;align-items:center;gap:6px}
+  html.is-native #fs.has-video .fs-art.is-video{width:100%;max-width:300px;height:auto;aspect-ratio:16/9;border-radius:14px}
+  html.is-native .fs-info{width:100%;text-align:center;padding:0 4px}
+  html.is-native .fs-info strong{font-size:15px;font-weight:800}
+  html.is-native .fs-info small{font-size:11px;opacity:.78}
+  html.is-native .fs-controls{width:100%;gap:8px}
+  html.is-native .fs-transport{gap:22px;justify-content:center}
+  html.is-native .fs-transport #fs-back5,
+  html.is-native .fs-transport #fs-fwd5,
+  html.is-native .fs-vol{display:none}
+  html.is-native .fs-transport .fs-tbtn{width:40px;height:40px;color:#fff}
+  html.is-native .fs-transport .fs-tbtn.main{width:54px;height:54px;border-radius:999px;background:#fff;color:#0a0a0c}
+  html.is-native .fs-transport .fs-tbtn.main svg{width:22px;height:22px}
+  html.is-native .fs-panel{
+    flex:1 1 auto;min-width:0;min-height:0;
+    background:rgba(12,12,16,.74);border:1px solid rgba(255,255,255,.16);
+    border-radius:20px;padding:10px 12px;
+  }
+  html.is-native .fs-tabs button{color:rgba(255,255,255,.78);background:rgba(255,255,255,.08)}
+  html.is-native .fs-tabs button.on{background:#fff;color:#0a0a0c}
+  html.is-native .fs-lyr-state{color:rgba(255,255,255,.72)}
+  html.is-native .fs-lyr{background:transparent;border:none;padding:4px 6px}
   html.is-native .fs-lyr .lyr-lines{padding-top:18%;padding-bottom:22%}
 }
 
