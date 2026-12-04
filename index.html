@@ -5288,6 +5288,76 @@ html.is-native.kb-on .screen{
 }
 
 /* =========================================================
+   12/04 긴급 수정 — 설정 잘림 · 탭 이동 뒤 영상 잔류 · 세그먼트 글자 · 표지색
+   ---------------------------------------------------------
+   ① 설정 화면을 '한 장짜리 스크롤'로 바꾼다.
+      안쪽 스크롤 상자(.set-body)의 높이를 flex 로 계산하던 구조는 iOS 에서
+      상자가 화면 가운데의 짧은 띠로 잡혀 위아래가 칼로 자른 듯 보였다(실기기 녹화).
+      이제 높이 계산에 기대지 않고 화면(#screen-settings)이 스크롤을 맡는다 → 잘릴 띠 자체가 없다.
+   ② 세그먼트(가사 | 재생목록 | 방 관리) 선택 알약은 불투명 + 확실히 대비되는 글자색으로.
+      반투명 배경 위 흰 글자는 iOS 합성에서 글자가 배경에 먹혀 빈칸처럼 보였다.
+   ③ 표지색 테마에서 방·설정 화면이 불투명 검정으로 덮여 표지색이 안 보이던 문제.
+      cover 테마에서는 화면 판을 비워 body 의 표지색 그라데이션이 비치게 한다.
+   ④ 안전망 — 전체 화면이 아닐 때는 #yt-stage 가 절대 화면에 붙어 떠 있을 수 없다.
+   ========================================================= */
+
+/* ① 설정 : 한 장짜리 스크롤 */
+html.is-native #screen-settings.active{display:block}
+html.is-native #screen-settings{
+  overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:contain;
+}
+html.is-native #screen-settings > .nlib-head{padding:0 2px 0;margin:0 0 12px}
+html.is-native #screen-settings .nset-slot{
+  display:block;flex:0 0 auto;min-height:0;height:auto;width:auto;padding:0 0 2px;
+}
+html.is-native #screen-settings .nset-slot .set-sheet{
+  display:block;flex:0 0 auto;min-height:0;max-height:none;height:auto;
+  overflow:visible;animation:none;
+}
+html.is-native #screen-settings .nset-slot .set-body{
+  display:block;flex:0 0 auto;min-height:0;max-height:none;height:auto;
+  overflow:visible;border-radius:0;padding:0 0 6px;
+}
+/* 화면이 스크롤돼도 닫기 버튼은 오른쪽 위 제자리에 */
+html.is-native #screen-settings .nset-close{position:fixed}
+
+/* ② 세그먼트 — 선택 알약은 불투명, 글자는 그 위에 또렷하게 */
+html.is-native .rm-seg{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.08)}
+html.is-native .rm-seg button{position:relative;z-index:1;color:rgba(255,255,255,.62);-webkit-text-fill-color:rgba(255,255,255,.62)}
+html.is-native .rm-seg button.on{
+  z-index:2;background:#f3f4f6;color:#101114;-webkit-text-fill-color:#101114;
+  box-shadow:none;
+}
+html.is-native[data-theme="light"] .rm-seg{background:rgba(0,0,0,.06);border-color:rgba(0,0,0,.1)}
+html.is-native[data-theme="light"] .rm-seg button{color:rgba(0,0,0,.55);-webkit-text-fill-color:rgba(0,0,0,.55)}
+html.is-native[data-theme="aero"] .rm-seg button{color:rgba(4,40,52,.7);-webkit-text-fill-color:rgba(4,40,52,.7)}
+
+/* ③ 표지색 테마 — 화면 판을 비우고 body 에 표지색 그라데이션을 직접 깐다
+   (앱 껍데기 규칙이 body 를 #000 · 배경없음으로 굳혀 두어, 표지색을 골라도 화면이 늘 검정이던 문제) */
+html.is-native[data-theme="cover"].has-cover-tint body{
+  background-color:#050509;
+  background-image:
+    radial-gradient(120% 92% at 50% -22%,var(--cover-a,rgba(56,44,84,.62)),transparent 70%),
+    radial-gradient(110% 88% at 50% 120%,var(--cover-b,rgba(22,52,70,.55)),transparent 72%),
+    radial-gradient(80% 60% at 12% 58%,var(--cover-glow,rgba(70,60,110,.18)),transparent 74%),
+    linear-gradient(180deg,#07070b,#000);
+}
+html.is-native[data-theme="cover"] #screen-room,
+html.is-native[data-theme="cover"] #screen-settings{background:transparent}
+html.is-native[data-theme="cover"].has-cover-tint #screen-room:after{
+  background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.34) 48%,rgba(0,0,0,.66) 82%);
+}
+
+/* ④ 안전망 — 전체 화면이 아닌 동안에는 유튜브 영상이 fixed 로 떠 있을 수 없다 */
+body:not(.fs-open) #yt-stage.yt-fs-pin{
+  position:relative!important;left:auto!important;top:auto!important;
+  width:100%!important;height:auto!important;aspect-ratio:16/9;z-index:auto!important;
+  border-radius:16px!important;transform:none!important;
+}
+
+/* =========================================================
    13. 게스트 참여 2차 인증 (12/04)
    ---------------------------------------------------------
    · 호스트가 켜면 게스트는 4자리 방 코드 뒤에 6자리 인증 코드를 한 번 더 넣는다
@@ -6904,6 +6974,16 @@ function styMaybeSoon(){
 function showScreen(name){
   var all = document.querySelectorAll('.screen');
   var el = $('screen-' + name);
+  /* 12/04 — 방 화면을 벗어나면 전체 화면·유튜브 고정 흔적을 즉시 걷어낸다
+     (전체 화면을 시스템 제스처·회전으로 닫거나 하단 탭으로 바로 이동했을 때
+      body.yt-fs-pinning / .yt-fs-pin-raise 가 남아 영상만 새 화면 위에 떠 있던 실기기 제보) */
+  if (name !== 'room') {
+    try {
+      if (typeof FS !== 'undefined' && FS && FS.open) closeFullscreen();
+      else ytPinOff();
+    } catch (eX) {}
+    try { document.body.classList.remove('yt-fs-pin-raise'); } catch (eX2) {}
+  }
   for (var i = 0; i < all.length; i++) {
     if (all[i] === el) continue;
     all[i].classList.remove('active');
@@ -6927,6 +7007,9 @@ function showScreen(name){
   if (tvnNavOn()) {
     try { setTimeout(function(){ try { tvnAutoFocus(); } catch (e1) {} }, 0); } catch (e2) {}
   }
+  /* 12/04 — 표지색 테마는 화면을 옴길 때마다 색을 다시 맞춘다
+     (전체 화면·회전 뒤에 색이 풀려 기본색으로 돌아가던 문제) */
+  try { if (THEME && THEME.cur === 'cover') themeCoverUpdate(); } catch (eCv) {}
 }
 
 function toast(text, ms){
@@ -11130,6 +11213,10 @@ function ytPinSync(force){
   var stage = $('yt-stage'), art = $('fs-art');
   if (!stage || !art) return false;
   if (!ytPinWanted()) { ytPinOff(); return false; }
+  /* 12/04 — 방 화면이 활성 상태가 아니면 영상을 붙잡지 않는다
+     (설정·재생목록 탭 위로 영상만 떠오르던 제보의 방지책) */
+  var rmEl = $('screen-room');
+  if (rmEl && rmEl.classList && !rmEl.classList.contains('active')) { ytPinOff(); return false; }
   /* .screen 은 position:fixed 라 그 자체로 stacking context 를 만든다 → 고정하는 동안만 방 화면을 absolute 로
      바꿔 안쪽 #yt-stage(z-index:92)가 #fs(90) 위로 올라올 수 있게 한다 (body.yt-fs-pinning · CSS 참고) */
   if (!PIN.on) {
@@ -11809,7 +11896,9 @@ function themeCoverUpdate(){
   var art = '';
   try { art = coverUrl() || ''; } catch (e) { art = ''; }
   if (!art || typeof Image !== 'function' || typeof document.createElement !== 'function') return;
-  /* 12/04 — 같은 표지면 다시 뽑지 않는다 (updateTrackUI 가 자주 부른다) */
+  /* 12/04 — 같은 표지면 다시 뽑지 않는다 (updateTrackUI 가 자주 부른다)
+     · 예전엔 시도하기 전에 COVERPAL.img 를 찍어 두어, 한 번 로드가 실패하면(CORS·네트워크·
+       로딩 중) 그 곡은 영원히 다시 뽑지 않아 색이 기본값에 머물렀다 → 실패하면 되돌려 다음 기회에 다시 시도 */
   if (COVERPAL.img === art) return;
   COVERPAL.img = art;
   try {
@@ -11825,11 +11914,15 @@ function themeCoverUpdate(){
         var d = g.getImageData(0, 0, 24, 24).data;
         var cols = themeCoverColors(d);
         if (cols) themeCoverApply(cols);
-      } catch (e) { /* CORS 로 픽셀을 못 읽으면 감성 팔레트 유지 */ }
+        else COVERPAL.img = '';
+      } catch (e) {
+        /* CORS 로 픽셀을 못 읽으면 감성 팔레트 유지 — 단, 다음에 한 번 더 시도한다 */
+        COVERPAL.img = '';
+      }
     };
-    img.onerror = function(){};
+    img.onerror = function(){ COVERPAL.img = ''; };
     img.src = art;
-  } catch (e) {}
+  } catch (e) { COVERPAL.img = ''; }
 }
 /* 둠칫둠칫 — 표지색 테마에서 재생 중일 때만 (TV 는 끔) */
 function themeBeat(){
@@ -20842,6 +20935,15 @@ function ntPaint(force){
 
   var act = document.querySelector ? document.querySelector('.screen.active') : null;
   var scr = act ? String(act.id || '').replace(/^screen-/, '') : 'home';
+  /* 12/04 — 전체 화면이 아닌데 유튜브 고정 흔적이 남아 있으면 즉시 걷어낸다
+     (녹화: 전체 화면·회전·탭 이동 뒤 영상만 다른 화면 위에 떠 있던 문제) */
+  try {
+    var bd = document.body;
+    if (bd && bd.classList) {
+      var pinLeft = bd.classList.contains('yt-fs-pinning') || bd.classList.contains('yt-fs-pin-raise');
+      if (pinLeft && (!FS.open || scr !== 'room')) ytPinOff();
+    }
+  } catch (ePin) {}
   if (scr !== NT.screen) {
     if (NT.screen) NT.prevScreen = NT.screen;
     NT.screen = scr;
