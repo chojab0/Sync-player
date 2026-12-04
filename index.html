@@ -2293,6 +2293,11 @@ html[data-theme="cover"].has-cover-tint .primary-btn:not(:disabled):active{
   background:var(--cover-accent,#34f5a5);filter:brightness(.94);
 }
 html[data-theme="cover"].pulse .theme-glow{animation:themePulse .5s ease-in-out infinite alternate}
+/* 12/04 — 큰 전면 글로우를 매 박자 scale 하면 프레임마다 다시 래스터화되어
+   그 위의 블러 카드까지 통째로 다시 그려진다 (화면 전체가 깜박이는 제보의 한 원인).
+   큰 레이어는 투명도만 숨쉬게 하고, 크기가 변하는 둠칫은 작은 표지(.fs-art)에만 남긴다. */
+html.is-native[data-theme="cover"].pulse .theme-glow{animation:themePulseFade .5s ease-in-out infinite alternate;will-change:opacity}
+@keyframes themePulseFade{from{opacity:.56}to{opacity:.86}}
 html[data-theme="cover"].pulse .fs-art,html[data-theme="cover"].pulse .fs-art-img{animation:coverBeat .5s ease-in-out infinite alternate}
 @keyframes themePulse{from{opacity:.6;transform:scale(1)}to{opacity:1;transform:scale(1.05)}}
 @keyframes coverBeat{from{transform:scale(1);filter:brightness(1)}to{transform:scale(1.03);filter:brightness(1.12)}}
@@ -3709,9 +3714,13 @@ body:not(.ui-classic) .key{border-radius:18px}
   body:not(.ui-classic) .i2-rule,
   body:not(.ui-classic) #screen-intro .intro-bottom,
   body:not(.ui-classic) .intro-skip{animation:none !important}
-  body:not(.ui-classic) .i2-amb{opacity:.3;transform:none}
+  body:not(.ui-classic) .i2-amb{opacity:.34;transform:none}
+  /* 12/04 — 예전에는 여기서 원 다섯 개를 opacity:0 으로 숨겼다. 그래서 iOS '동작 줄이기'를
+     켠 기기에서는 뒤의 앰비언트 원 하나만 남고 다섯 개가 영영 나오지 않았다 (제보).
+     움직이지 않을 뿐, 마지막 장면(원 하나 + 뒤의 넷)은 그대로 보여 준다. */
   body:not(.ui-classic) .i2-d,
-  body:not(.ui-classic) .i2-d::after{opacity:0}
+  body:not(.ui-classic) .i2-d::after{opacity:1}
+  body:not(.ui-classic) .i2-d{transform:translate(calc(-50% + var(--x)),-50%) scale(1)}
   body:not(.ui-classic) .i2-feats{opacity:0}
   body:not(.ui-classic) .i2-brand{opacity:1;transform:none}
   body:not(.ui-classic) .i2-f span{transform:none;opacity:1}
@@ -3719,6 +3728,18 @@ body:not(.ui-classic) .key{border-radius:18px}
   body:not(.ui-classic) #screen-intro .intro-bottom,
   body:not(.ui-classic) .intro-skip{opacity:1;transform:none}
 }
+/* 원 다섯 개가 애니메이션으로 나오지 못한 경우의 마지막 보루 (12/04)
+   · ui3IntroStart 의 감시가 .i2-static 을 붙이면, 다섯 개를 최종 자리에 그대로 보여 준다
+   · 움직임 줄이기 설정에서 보이는 모습과 같다 */
+body:not(.ui-classic) #screen-intro.i2-static .intro2 .i2-d{
+  animation:none !important;opacity:1 !important;
+  transform:translate(calc(-50% + var(--x)),-50%) scale(1) !important;
+}
+body:not(.ui-classic) #screen-intro.i2-static .intro2 .i2-amb{animation:none !important;opacity:.34;transform:none}
+body:not(.ui-classic) #screen-intro.i2-static .intro2 .i2-feats{animation:none !important;opacity:0}
+body:not(.ui-classic) #screen-intro.i2-static .intro2 .i2-feats span{opacity:0}
+body:not(.ui-classic) #screen-intro.i2-static .intro2 .i2-brand{animation:none !important;opacity:1;transform:none}
+body:not(.ui-classic) #screen-intro.i2-static .intro2 .i2-rule{animation:none !important;width:132px}
 
 /* =========================================================
    10. 재생바 — 파형이 곧 재생 현황 (12/02 사용자 요청)
@@ -5265,6 +5286,64 @@ html.is-native.kb-on #screen-room .room-shell{
 html.is-native.kb-on .screen{
   padding-bottom:calc(var(--kb-h, 0px) + 28px)!important;
 }
+
+/* =========================================================
+   13. 게스트 참여 2차 인증 (12/04)
+   ---------------------------------------------------------
+   · 호스트가 켜면 게스트는 4자리 방 코드 뒤에 6자리 인증 코드를 한 번 더 넣는다
+   · 6자리 코드는 호스트 기기 화면에만 보이고, 중계 서버로 나가지 않는다
+   · 켜고 끄기는 방 관리 카드와 설정 시트 두 곳에서 같은 data-auth2 로 묶는다
+   ========================================================= */
+.auth-card{display:none;padding:15px 16px 14px}
+.auth-card.show{display:block}
+.auth-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.auth-head strong{font-size:12.5px;font-weight:600;letter-spacing:-.012em;color:#e5e5ea}
+.auth-body{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.auth-body[hidden]{display:none}
+.auth-code{
+  display:block;text-align:center;padding:13px 6px 12px;border-radius:16px;
+  background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);
+  font-size:29px;font-weight:700;line-height:1;letter-spacing:.3em;text-indent:.3em;
+  font-variant-numeric:tabular-nums;color:#fff;
+  -webkit-user-select:all;user-select:all;cursor:pointer;
+}
+.auth-code:active{background:rgba(255,255,255,.1)}
+.auth-actions{display:flex;align-items:center;gap:10px}
+.auth-actions .ghost-btn{flex:0 0 auto;padding:6px 12px;font-size:11px}
+.auth-hint{margin:0;flex:1 1 auto;font-size:10.5px;line-height:1.45;letter-spacing:-.01em;color:var(--dim2)}
+.auth-wait{margin:0;font-size:10.5px;font-weight:650;line-height:1.45;letter-spacing:-.01em;color:rgba(var(--mint-rgb),.92)}
+.auth-wait[hidden]{display:none}
+.auth-off{margin:10px 0 0;font-size:10.5px;line-height:1.5;letter-spacing:-.01em;color:var(--dim2)}
+.auth-off[hidden]{display:none}
+.auth-field{padding:0 16px 16px}
+.auth-input{
+  width:100%;height:60px;border-radius:16px;text-align:center;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.13);
+  font-size:25px;font-weight:700;line-height:1;letter-spacing:.36em;text-indent:.36em;
+  color:#fff;font-variant-numeric:tabular-nums;outline:none;-webkit-appearance:none;appearance:none;
+}
+.auth-input::placeholder{color:rgba(255,255,255,.2);letter-spacing:.24em;text-indent:.24em}
+.auth-input:focus{border-color:rgba(var(--mint-rgb),.5);box-shadow:0 0 0 3px rgba(var(--mint-rgb),.12)}
+.auth-err{margin:9px 0 0;text-align:center;font-size:11.5px;font-weight:600;letter-spacing:-.01em;color:#ff6a5e}
+.auth-err[hidden]{display:none}
+html[data-theme="light"] .auth-head strong,html[data-theme="aero"] .auth-head strong{color:var(--ink)}
+html[data-theme="light"] .auth-code,html[data-theme="aero"] .auth-code{background:var(--ink-soft);border-color:var(--ink-line);color:var(--ink)}
+html[data-theme="light"] .auth-input,html[data-theme="aero"] .auth-input{background:var(--ink-soft);border-color:var(--ink-line);color:var(--ink)}
+html[data-theme="light"] .auth-input::placeholder,html[data-theme="aero"] .auth-input::placeholder{color:var(--ink);opacity:.28}
+html[data-theme="cover"] .auth-code{background:rgba(0,0,0,.26);border-color:var(--cover-glass,rgba(255,255,255,.12));color:var(--txt,#f5f5f7)}
+body:not(.ui-classic) .auth-card{
+  padding:15px 16px;border-radius:22px;
+  background:var(--u3-surf);border-color:var(--u3-line);box-shadow:none;
+}
+body:not(.ui-classic) .auth-head strong{font-size:9.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--u3-eyebrow)}
+body:not(.ui-classic) .auth-code{background:var(--u3-surf2);border-color:var(--u3-line);color:var(--u3-ink)}
+html.is-native #screen-room #auth-card{
+  background:var(--nt-glass);border:1px solid var(--nt-line);box-shadow:var(--nt-shadow);border-radius:22px;
+  -webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);
+}
+/* 앱은 탭별로 카드를 가른다 — 인증 카드는 '방 관리' 탭에서만 */
+html.is-native #screen-room.rm-lyrics #auth-card,
+html.is-native #screen-room.rm-list #auth-card{display:none}
 </style>
 
 </head>
@@ -5685,6 +5764,26 @@ html.is-native.kb-on .screen{
   <div class="card peers-card" id="peers-card">
     <div class="peers-head"><strong>연결된 기기 <b id="peer-count">1/5</b>대</strong><span id="peer-cap">최대 5대</span></div>
     <ul class="peer-list" id="peer-list"></ul>
+  </div>
+
+  <!-- 게스트 참여 2차 인증 — 호스트만 보인다 (12/04) -->
+  <div class="card auth-card" id="auth-card">
+    <div class="auth-head">
+      <strong>게스트 참여 2차 인증</strong>
+      <div class="lyr-style set-seg" role="group" aria-label="게스트 참여 2차 인증">
+        <button type="button" data-auth2="on" aria-pressed="false">켜기</button>
+        <button type="button" data-auth2="off" aria-pressed="true">끄기</button>
+      </div>
+    </div>
+    <div class="auth-body" id="auth-body" hidden>
+      <div class="auth-code" id="auth-code" role="button" tabindex="0" aria-label="6자리 인증 코드 · 누르면 복사">000000</div>
+      <div class="auth-actions">
+        <button class="ghost-btn" id="auth-new" type="button">새 코드</button>
+        <p class="auth-hint">게스트에게 이 6자리 코드를 알려주세요 · 누르면 복사</p>
+      </div>
+      <p class="auth-wait" id="auth-wait" hidden></p>
+    </div>
+    <p class="auth-off" id="auth-off">꺼져 있어요 · 4자리 방 코드만으로 참여해요</p>
   </div>
 
   <div class="card sync-card">
@@ -6160,6 +6259,15 @@ html.is-native.kb-on .screen{
           <button type="button" data-haptic="off" aria-pressed="false">끄기</button>
         </div>
       </div>
+      <div class="set-block">
+        <p class="set-label">게스트 참여 2차 인증</p>
+        <div class="lyr-style set-seg" role="group" aria-label="게스트 참여 2차 인증">
+          <button type="button" data-auth2="on" aria-pressed="false">켜기</button>
+          <button type="button" data-auth2="off" aria-pressed="true">끄기</button>
+        </div>
+        <p class="set-hint">켜면 게스트가 4자리 방 코드를 넣은 뒤 호스트 화면의 6자리 인증 코드까지 입력해야 들어와요 · 이 기기가 방을 열 때 적용돼요</p>
+        <p class="set-hint" id="set-auth2-code" hidden></p>
+      </div>
       <div class="set-block" data-ntmenu="lowdata">
         <p class="set-label">저데이터 모드</p>
         <button class="set-menu-row" type="button" data-ntmenu-row="lowdata" aria-haspopup="menu">
@@ -6183,6 +6291,27 @@ html.is-native.kb-on .screen{
         <button class="set-upd-btn" id="set-upd" type="button">v2.6 업데이트 내역 보기</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- ───────── 게스트 참여 2차 인증 · 6자리 코드 입력 (12/04) ───────── -->
+<div class="sheet-wrap hidden" id="auth-overlay">
+  <div class="sheet-backdrop" id="auth-backdrop"></div>
+  <div class="sheet auth-sheet" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <div class="sheet-group">
+      <div class="sheet-copy">
+        <strong id="auth-title">참여 인증</strong>
+        <p id="auth-desc">이 방은 2차 인증을 켰어요.<br>호스트 기기에 표시된 6자리 인증 코드를 입력해 주세요.</p>
+      </div>
+      <div class="auth-field">
+        <input class="auth-input" id="auth-input" type="text" inputmode="numeric" pattern="[0-9]*"
+               maxlength="6" autocomplete="one-time-code" autocapitalize="off" spellcheck="false"
+               placeholder="······" aria-label="6자리 인증 코드">
+        <p class="auth-err" id="auth-err" hidden></p>
+      </div>
+    </div>
+    <button class="sheet-btn primary" id="auth-submit" type="button" disabled>인증하고 참여하기</button>
+    <button class="sheet-btn" id="auth-cancel" type="button">취소</button>
   </div>
 </div>
 
@@ -7127,6 +7256,16 @@ function onMessage(raw){
   if (S.role === 'guest' && m.role === 'host') markHost();
   if (S.role === 'host' && m.role === 'guest') {
     if (S.turned[m.from] && m.type !== 'hello') return;   // 돌려보낸 기기의 잔여 신호는 무시
+    /* 2차 인증 (12/04) — 인증을 통과하지 않은 기기는 게스트로 받지 않는다.
+       hello 에는 인증 요구로, auth-submit 에는 코드 대조로만 답한다. */
+    if (!auth2Allowed(m.from)) {
+      if (m.type === 'hello') onHello(m);
+      else if (m.type === 'auth-submit') onAuthSubmit(m);
+      else if (m.type === 'presence-req') send('presence', { hostId: S.clientId }, { to: m.from });
+      else if (m.type === 'ping') send('pong', { t1: m.t1, t2: Date.now(), t3: Date.now() }, { to: m.from });
+      else if (m.type === 'bye') onBye(m);
+      return;
+    }
     if (m.type === 'hello') {
       pruneGuests();
       if (!S.guests[m.from] && Object.keys(S.guests).length >= CFG.maxGuests) {
@@ -7147,6 +7286,10 @@ function onMessage(raw){
   switch (m.type) {
     case 'hello':        onHello(m); break;
     case 'welcome':      onWelcome(m); break;
+    case 'auth-challenge': if (S.role === 'guest') onAuthChallenge(m); break;
+    case 'auth-submit':  if (S.role === 'host') onAuthSubmit(m); break;
+    case 'auth-result':  if (S.role === 'guest') onAuthResult(m); break;
+    case 'auth-off':     if (S.role === 'guest') onAuthOff(m); break;
     case 'hb':           onHeartbeat(m); break;
     case 'play':         if (S.role === 'guest') { markHost(); applyState({ playing: true, anchorPos: m.pos || 0, anchorHostTime: m.startAt || 0 }); } break;
     case 'pause':        if (S.role === 'guest') { markHost(); pauseAt(m.pos || 0); } break;
@@ -7259,19 +7402,22 @@ function hideRoomNotice(){
 function updateHostPill(){
   var el = $('host-pill');
   if (!el) return;
-  if (S.role !== 'guest') { el.className = 'status-pill host-pill'; return; }
+  /* 12/04 — updatePeers 가 0.6초마다 부른다. 같은 클래스명을 매번 다시 대입하면
+     알약의 점멸 애니메이션이 리셋된다 → 실제로 바뀔 때만 쓴다 */
+  function setCls(c){ if (el.className !== c) el.className = c; }
+  if (S.role !== 'guest') { setCls('status-pill host-pill'); return; }
   var label = el.querySelector('span');
   if (S.roomClosed) {                       // 방이 닫혔으면 호스트도 오프라인으로
-    el.className = 'status-pill host-pill off show';
+    setCls('status-pill host-pill off show');
     if (label) label.textContent = '방 닫힘';
   } else if (S.hostOnline) {
-    el.className = 'status-pill host-pill on show';
+    setCls('status-pill host-pill on show');
     if (label) label.textContent = '호스트 연결됨';
   } else if (S.probeTimer) {
-    el.className = 'status-pill host-pill conn show';
+    setCls('status-pill host-pill conn show');
     if (label) label.textContent = '호스트 확인 중';
   } else {
-    el.className = 'status-pill host-pill off show';
+    setCls('status-pill host-pill off show');
     if (label) label.textContent = '호스트 응답 없음';
   }
 }
@@ -7279,6 +7425,8 @@ function updateHostPill(){
 function onHello(m){
   if (S.role === 'host') {
     if (m.role !== 'guest') return;
+    /* 2차 인증이 켜져 있고 아직 통과하지 못한 기기면 welcome 대신 6자리 코드를 청한다 */
+    if (!auth2Allowed(m.from)) { auth2Challenge(m.from); return; }
     if (!S.guests[m.from]) S.guests[m.from] = { last: Date.now(), rtt: null, drift: null, offset: null, synced: false };
     S.guests[m.from].last = Date.now();
     sendWelcome(m.from);
@@ -7370,6 +7518,12 @@ function onReport(m){
 function onBye(m){
   if (S.role === 'host' && S.guests[m.from]) {
     delete S.guests[m.from];
+    /* 2차 인증 기록도 같이 지운다 — 다시 들어오려면 코드를 새로 넣어야 한다 */
+    try {
+      delete AUTH2.verified[m.from]; delete AUTH2.waiting[m.from];
+      delete AUTH2.tries[m.from]; delete AUTH2.lock[m.from]; delete AUTH2.challengedAt[m.from];
+      auth2Paint();
+    } catch (eAB) {}
     removeJobPeer(S.send, m.from);
     /* 나간 기기의 요청은 남겨두지 않는다 */
     var keep = [], i;
@@ -11504,9 +11658,16 @@ function themeCoverColors(d){
     txt: themeHsla([c1[0], Math.min(48, Math.max(24, c1[1] * 0.6)), 96], '.97')
   };
 }
+var COVERPAL = { sig: '', img: '' };   /* 마지막으로 화면에 칠한 표지 팔레트·그림 (12/04) */
 function themeCoverApply(p){
   var de = document.documentElement;
   if (!de || !de.style || !de.style.setProperty || !p) return;
+  /* 12/04 — 같은 팔레트면 다시 대입하지 않는다.
+     루트 CSS 변수를 쓰면 body 그라데이션·앰비언트 레이어가 통째로 다시 그려져
+     화면이 깜빡인다. 곡이 바뀌지 않았으면 그대로 둔다. */
+  var sig = [p.a, p.b, p.g, p.ring, p.accent, p.txt].join('|');
+  if (COVERPAL.sig === sig) return;
+  COVERPAL.sig = sig;
   try {
     de.style.setProperty('--cover-a', p.a);
     de.style.setProperty('--cover-b', p.b);
@@ -11537,6 +11698,9 @@ function themeCoverUpdate(){
   var art = '';
   try { art = coverUrl() || ''; } catch (e) { art = ''; }
   if (!art || typeof Image !== 'function' || typeof document.createElement !== 'function') return;
+  /* 12/04 — 같은 표지면 다시 뽑지 않는다 (updateTrackUI 가 자주 부른다) */
+  if (COVERPAL.img === art) return;
+  COVERPAL.img = art;
   try {
     var img = new Image();
     img.crossOrigin = 'anonymous';
@@ -15909,7 +16073,13 @@ function renderPeers(){
     html += '<li class="peer-row self"><span class="peer-dot"></span><span class="peer-name">이 기기</span><span class="peer-tag">게스트</span><span class="peer-stats"><span>왕복 <em>' +
       (S.rtt != null ? S.rtt + 'ms' : '—') + '</em></span></span></li>';
   }
-  list.innerHTML = html;
+  /* 12/04 — 같은 목록이면 다시 그리지 않는다.
+     tick 이 0.6초마다 이 함수를 부르는데, 매번 innerHTML 을 갈아 끼우면
+     카드(backdrop-filter)와 점멸 점이 계속 다시 그려져 화면이 깜빡인다. */
+  if (list.__peerHtml !== html) {
+    list.__peerHtml = html;
+    list.innerHTML = html;
+  }
 }
 
 /* 같은 글자를 다시 쓰지 않는다 · 저사양 TV 에서 초당 다섯 번씩 레이아웃·페인트하지 않게 */
@@ -16302,6 +16472,10 @@ function enterRoom(role, room, opts){
   S.roomFull = false;
   S.roomClosed = false;
   S.saidBye = false;
+  /* 2차 인증 — 방을 새로 열거나 들어가면 이 방의 인증 기록은 비운다 (설정 값은 그대로) */
+  AUTH2.verified = {}; AUTH2.tries = {}; AUTH2.lock = {}; AUTH2.waiting = {}; AUTH2.challengedAt = {};
+  AUTH2.passed = false; AUTH2.need = false; AUTH2.busy = false; AUTH2.autoSent = '';
+  try { auth2Close(); } catch (eAC) {}
   S.rtcFail = {};
   S.transferTarget = null;
   S.pendingHost = null;
@@ -16359,6 +16533,7 @@ function enterRoom(role, room, opts){
   try { updateTransport(); } catch (eTR) {}
   try { updateSyncUI(); } catch (eSY) {}
   try { updatePeers(); } catch (ePR) {}
+  try { auth2Paint(true); } catch (eA2) {}
   S.lastTick = 0;
   setStatus('conn', '연결 중');
   setEvent(role === 'host' ? '방을 만들고 있어요…' : '방에 접속하고 있어요…');
@@ -16886,6 +17061,10 @@ function leaveRoom(){
   S.tapShown = false;
   audio.removeAttribute('src');
   try { audio.load(); } catch (e) {}
+  AUTH2.verified = {}; AUTH2.tries = {}; AUTH2.lock = {}; AUTH2.waiting = {}; AUTH2.challengedAt = {};
+  AUTH2.passed = false; AUTH2.need = false; AUTH2.busy = false;
+  try { auth2Close(); } catch (eAC2) {}
+  try { auth2Paint(); } catch (eAC3) {}
   hideTap();
   $('full-overlay').classList.add('hidden');
   $('closed-overlay').classList.add('hidden');
@@ -17015,6 +17194,11 @@ function demoteToGuest(newHostId){
   S.guests = {};
   S.turned = {};
   S.role = 'guest';
+  /* 호스트 권한을 넘기면 호스트용 인증 기록도 넘긴다 */
+  try {
+    AUTH2.verified = {}; AUTH2.tries = {}; AUTH2.lock = {}; AUTH2.waiting = {}; AUTH2.challengedAt = {};
+    auth2Paint();
+  } catch (eAD) {}
   S.hostId = newHostId || null;
   S.hostSeen = false;
   S.playing = false;
@@ -17683,6 +17867,261 @@ function onKeyDown(e){
   }
 }
 
+/* =========================================================
+   게스트 참여 2차 인증 (12/04)
+   ---------------------------------------------------------
+   · 호스트가 켜면, 게스트는 4자리 방 코드를 넣은 뒤에 호스트 화면에만
+     보이는 6자리 인증 코드를 한 번 더 넣어야 정식 게스트가 된다.
+   · 6자리 코드는 호스트 기기 밖으로 나가지 않는다 — 방 상태 브로드캐스트에
+     싣지 않고, 게스트가 보낸 값을 호스트가 자기 코드와 직접 대조한다.
+   · 켜고 끈 값은 localStorage('sync.guestAuth') 에 남아 다음에도 유지된다.
+   · 끄면 예전과 똑같이 4자리 코드만으로 바로 들어온다.
+   ========================================================= */
+var AUTH2 = {
+  key: 'sync.guestAuth',
+  on: false,
+  code: '',
+  verified: {},    /* 호스트: 인증을 통과한 게스트 clientId */
+  tries: {},       /* 호스트: 게스트별 연속 실패 수 */
+  lock: {},        /* 호스트: 잠금이 풀리는 시각 */
+  waiting: {},     /* 호스트: 인증을 시도 중인 게스트 clientId → 시각 */
+  challengedAt: {},/* 호스트: hello 폭주에 대고 요구를 연달아 보내지 않게 */
+  passed: false,   /* 게스트: 이 방에서 인증을 통과했는가 */
+  busy: false,     /* 게스트: 제출하고 답을 기다리는 중 */
+  need: false,     /* 게스트: 지금 인증 창이 떠 있는가 */
+  busyT: 0,
+  autoSent: ''
+};
+var AUTH2_TRIES = 5;        /* 이만큼 틀리면 잠시 쉰다 */
+var AUTH2_LOCK_MS = 20000;
+
+function auth2Load(){
+  try { AUTH2.on = localStorage.getItem(AUTH2.key) === '1'; } catch (e) { AUTH2.on = false; }
+  if (AUTH2.on) auth2EnsureCode();
+}
+function auth2NewCode(){
+  var n = -1;
+  try {
+    if (window.crypto && window.crypto.getRandomValues) {
+      var a = new Uint32Array(1);
+      window.crypto.getRandomValues(a);
+      n = a[0] % 1000000;
+    }
+  } catch (e) { n = -1; }
+  if (!(n >= 0)) n = Math.floor(Math.random() * 1000000);
+  var s = String(n);
+  while (s.length < 6) s = '0' + s;
+  return s;
+}
+function auth2EnsureCode(){
+  if (!/^\d{6}$/.test(String(AUTH2.code || ''))) AUTH2.code = auth2NewCode();
+  return AUTH2.code;
+}
+/* 켜기/끄기 — 방 관리 카드와 설정 시트가 같은 data-auth2 로 묶여 있다 */
+function auth2Set(on){
+  AUTH2.on = !!on;
+  try { localStorage.setItem(AUTH2.key, AUTH2.on ? '1' : '0'); } catch (e) {}
+  if (AUTH2.on) {
+    auth2EnsureCode();
+  } else {
+    AUTH2.verified = {}; AUTH2.tries = {}; AUTH2.lock = {}; AUTH2.waiting = {}; AUTH2.challengedAt = {};
+    /* 기다리던 게스트의 입력창을 닫아 준다 (이미 들어와 있는 게스트는 그대로) */
+    if (S.role === 'host' && S.room && S.connected) { try { send('auth-off', {}); } catch (e2) {} }
+  }
+  auth2Paint();
+  if (S.role === 'host') {
+    setEvent(AUTH2.on ? ('게스트 참여 2차 인증을 켰어요 · 코드 ' + AUTH2.code) : '2차 인증을 껐어요 · 4자리 코드만으로 참여해요');
+    toast(AUTH2.on ? '2차 인증 켬 · 게스트에게 6자리 코드를 알려주세요' : '2차 인증 끔 · 4자리 코드만으로 참여', 2400);
+  }
+}
+/* 카드·설정 시트의 켜기/끄기 버튼과 코드 표시를 지금 상태로 맞춘다 */
+function auth2Paint(force){
+  try {
+    if (typeof setPrefSeg === 'function') {
+      setPrefSeg('data-auth2', function(v){ return (v === 'on') === AUTH2.on; });
+    }
+  } catch (e0) {}
+  var card = $('auth-card');
+  /* 설정 시트에도 지금 코드를 보여 준다 — 앱은 인증 카드가 '방 관리' 탭에 있어서
+     코드를 찾아 헤매지 않게 */
+  try {
+    var sc = $('set-auth2-code');
+    if (sc) {
+      if (AUTH2.on) { sc.hidden = false; sc.textContent = '지금 코드 · ' + auth2EnsureCode(); }
+      else if (!sc.hidden) { sc.hidden = true; sc.textContent = ''; }
+    }
+  } catch (e1) {}
+  if (card && card.classList) {
+    var isHost = (S.role === 'host');
+    card.classList.toggle('show', isHost && !!S.room);
+    var body = $('auth-body'), off = $('auth-off');
+    if (body) body.hidden = !AUTH2.on;
+    if (off) off.hidden = AUTH2.on;
+    if (AUTH2.on) {
+      var codeEl = $('auth-code');
+      var code = auth2EnsureCode();
+      if (codeEl && codeEl.textContent !== code) codeEl.textContent = code;
+      var waitEl = $('auth-wait');
+      if (waitEl) {
+        var n = 0;
+        for (var k in AUTH2.waiting) if (AUTH2.waiting[k]) n++;
+        if (n) { waitEl.hidden = false; waitEl.textContent = '인증 대기 중 · ' + n + '대 · 게스트에게 코드를 알려주세요'; }
+        else if (!waitEl.hidden) { waitEl.hidden = true; waitEl.textContent = ''; }
+      }
+    }
+  }
+}
+/* 호스트: 이 게스트가 2차 인증을 통과했나 (이미 받아 둔 기기는 그대로 통과) */
+function auth2Allowed(id){
+  if (!AUTH2.on) return true;
+  if (AUTH2.verified[id]) return true;
+  if (S.guests && S.guests[id]) return true;   /* 켜기 전부터 함께 듣던 기기 */
+  return false;
+}
+/* 호스트: 인증 코드를 달라고 게스트에게 알린다 */
+function auth2Challenge(id){
+  if (S.role !== 'host' || !AUTH2.on || !id) return;
+  var now = Date.now();
+  if (AUTH2.challengedAt[id] && now - AUTH2.challengedAt[id] < 1500) return;
+  AUTH2.challengedAt[id] = now;
+  AUTH2.waiting[id] = now;
+  auth2EnsureCode();
+  send('auth-challenge', { need: true, hostId: S.clientId }, { to: id });
+  setEvent('게스트가 인증 코드를 입력하고 있어요 · 6자리 코드를 알려주세요');
+  auth2Paint();
+}
+/* 호스트: 게스트가 보낸 6자리 코드를 대조한다 */
+function onAuthSubmit(m){
+  if (S.role !== 'host' || !AUTH2.on || !m || !m.from) return;
+  var id = m.from, now = Date.now();
+  if (AUTH2.lock[id] && AUTH2.lock[id] > now) {
+    send('auth-result', { ok: false, wait: Math.ceil((AUTH2.lock[id] - now) / 1000) }, { to: id });
+    return;
+  }
+  auth2EnsureCode();
+  var got = String(m.code == null ? '' : m.code).replace(/[^0-9]/g, '').slice(0, 6);
+  if (got.length === 6 && got === AUTH2.code) {
+    if (!S.guests[id] && Object.keys(S.guests).length >= CFG.maxGuests) {
+      send('room-full', { max: CFG.maxGuests + 1 }, { to: id });
+      setEvent('방이 가득 찼어요 · 최대 ' + MAXD + '대');
+      auth2Paint();
+      return;
+    }
+    S.turned[id] && delete S.turned[id];
+    AUTH2.verified[id] = now;
+    delete AUTH2.tries[id]; delete AUTH2.lock[id]; delete AUTH2.waiting[id];
+    send('auth-result', { ok: true }, { to: id });
+    if (!S.guests[id]) S.guests[id] = { last: now, rtt: null, drift: null, offset: null, synced: false };
+    else S.guests[id].last = now;
+    sendWelcome(id);
+    updatePeers();
+    auth2Paint();
+    setEvent('인증 완료 · 게스트가 들어왔어요 · ' + (Object.keys(S.guests).length + 1) + '/' + MAXD + '대 연결');
+    toast('게스트 인증 완료 · ' + (Object.keys(S.guests).length + 1) + '/' + MAXD + '대', 2000);
+    return;
+  }
+  AUTH2.tries[id] = (AUTH2.tries[id] || 0) + 1;
+  if (AUTH2.tries[id] >= AUTH2_TRIES) {
+    AUTH2.tries[id] = 0;
+    AUTH2.lock[id] = now + AUTH2_LOCK_MS;
+    send('auth-result', { ok: false, wait: Math.round(AUTH2_LOCK_MS / 1000) }, { to: id });
+    setEvent('인증 코드를 여러 번 틀렸어요 · ' + Math.round(AUTH2_LOCK_MS / 1000) + '초 뒤에 다시 시도할 수 있어요');
+    auth2Paint();
+    return;
+  }
+  send('auth-result', { ok: false, left: Math.max(0, AUTH2_TRIES - AUTH2.tries[id]) }, { to: id });
+  setEvent('인증 코드가 맞지 않아요 · 게스트가 다시 입력할 수 있어요');
+  auth2Paint();
+}
+/* 게스트: 인증 창 열고 닫기 */
+function auth2Open(){
+  if (S.role !== 'guest') return;
+  var el = $('auth-overlay');
+  if (!el) return;
+  AUTH2.passed = false;
+  AUTH2.busy = false;
+  AUTH2.need = true;
+  AUTH2.autoSent = '';
+  var inp = $('auth-input'), err = $('auth-err'), go = $('auth-submit');
+  if (inp) inp.value = '';
+  if (err) { err.hidden = true; err.textContent = ''; }
+  if (go) go.disabled = true;
+  el.classList.remove('hidden');
+  setEvent('호스트 인증이 필요해요 · 6자리 인증 코드를 입력해 주세요');
+  setTimeout(function(){ try { if (inp && document.activeElement !== inp) inp.focus(); } catch (e) {} }, 280);
+}
+function auth2Close(){
+  AUTH2.need = false;
+  AUTH2.busy = false;
+  var el = $('auth-overlay');
+  if (el) el.classList.add('hidden');
+  try { if ($('auth-input')) $('auth-input').blur(); } catch (e) {}
+}
+function auth2Err(msg){
+  var err = $('auth-err');
+  if (!err) return;
+  err.textContent = msg || '';
+  err.hidden = !msg;
+}
+/* 게스트: 6자리 코드를 호스트에게 보내 대조를 청한다 */
+function auth2Submit(){
+  if (S.role !== 'guest' || !AUTH2.need || AUTH2.busy) return;
+  var inp = $('auth-input');
+  var code = inp ? String(inp.value || '').replace(/[^0-9]/g, '').slice(0, 6) : '';
+  if (code.length !== 6) { auth2Err('6자리 숫자를 모두 입력해 주세요'); return; }
+  if (!S.hostId) { auth2Err('호스트를 찾는 중이에요 · 잠시 후 다시 시도해 주세요'); return; }
+  AUTH2.busy = true;
+  auth2Err('');
+  if ($('auth-submit')) $('auth-submit').disabled = true;
+  send('auth-submit', { code: code }, { to: S.hostId });
+  setEvent('인증 코드를 확인하고 있어요…');
+  clearTimeout(AUTH2.busyT);
+  AUTH2.busyT = setTimeout(function(){        /* 답이 없으면 다시 시도할 수 있게 */
+    if (!AUTH2.need) return;
+    AUTH2.busy = false;
+    if ($('auth-submit')) $('auth-submit').disabled = false;
+    auth2Err('호스트 응답이 없어요 · 잠시 후 다시 시도해 주세요');
+  }, 6000);
+}
+/* 게스트: 호스트가 인증을 요구함 */
+function onAuthChallenge(m){
+  if (S.role !== 'guest' || !m || m.role !== 'host') return;
+  noteHostId(m.hostId || m.from);
+  markHost();
+  auth2Open();
+}
+/* 게스트: 대조 결과 */
+function onAuthResult(m){
+  if (S.role !== 'guest' || !m) return;
+  clearTimeout(AUTH2.busyT);
+  AUTH2.busy = false;
+  if (m.ok) {
+    AUTH2.passed = true;
+    auth2Close();
+    setEvent('인증 완료 · 호스트와 연결하고 있어요…');
+    toast('인증 완료 · 방에 들어왔어요', 2000);
+    /* 호스트가 바로 welcome 을 보내지만, 혹시 놓쳤으면 한 번 더 물어본다 */
+    if (S.hostId) send('state-req', null, { to: S.hostId });
+    return;
+  }
+  var msg = '코드가 맞지 않아요 · 다시 확인해 주세요';
+  if (m.wait) msg = '코드를 여러 번 틀렸어요 · ' + m.wait + '초 뒤에 다시 시도해 주세요';
+  else if (typeof m.left === 'number' && m.left <= 2) msg = '코드가 맞지 않아요 · ' + m.left + '번 더 틀리면 잠시 기다려야 해요';
+  if (!AUTH2.need) auth2Open();
+  auth2Err(msg);
+  var inp = $('auth-input');
+  if (inp) { inp.value = ''; try { inp.focus(); } catch (e) {} }
+  if ($('auth-submit')) $('auth-submit').disabled = true;
+  try { haptic(true); } catch (eH) {}
+}
+/* 게스트: 호스트가 2차 인증을 껐다 — 입력창을 닫고 다시 hello */
+function onAuthOff(){
+  if (S.role !== 'guest' || !AUTH2.need) return;
+  auth2Close();
+  setEvent('호스트가 2차 인증을 껐어요 · 다시 연결하는 중…');
+  send('hello');
+}
+
 function initUI(){
   startIntroLoop();
 
@@ -17822,9 +18261,54 @@ function initUI(){
   if ($('set-reload')) $('set-reload').addEventListener('click', syncHardReload);
   if ($('set-backdrop')) $('set-backdrop').addEventListener('click', closeSettingsSheet);
 
+  /* ---------- 게스트 참여 2차 인증 (12/04) ---------- */
+  if ($('auth-new')) $('auth-new').addEventListener('click', function(){
+    AUTH2.code = auth2NewCode();
+    auth2Paint(true);
+    try { haptic(true); } catch (eAH) {}
+    toast('새 인증 코드를 만들었어요 · 게스트에게 새 코드를 알려주세요', 2600);
+  });
+  function auth2CopyCode(){
+    if (!AUTH2.on) return;
+    var code = auth2EnsureCode();
+    function done(ok){ toast(ok ? ('인증 코드 ' + code + ' 를 복사했어요') : ('인증 코드는 ' + code + ' 예요'), 2400); }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(function(){ done(true); }, function(){ done(copyFallback(code)); });
+        return;
+      }
+    } catch (eC) { /* 클립보드가 막혔으면 토스트로만 알린다 */ }
+    done(copyFallback(code));
+  }
+  if ($('auth-code')) {
+    $('auth-code').addEventListener('click', auth2CopyCode);
+    $('auth-code').addEventListener('keydown', function(e){
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); auth2CopyCode(); }
+    });
+  }
+  if ($('auth-input')) {
+    $('auth-input').addEventListener('input', function(){
+      var v = String(this.value || '').replace(/[^0-9]/g, '').slice(0, 6);
+      if (v !== this.value) this.value = v;
+      auth2Err('');
+      if ($('auth-submit')) $('auth-submit').disabled = v.length !== 6;
+      if (v.length === 6 && AUTH2.autoSent !== v) { AUTH2.autoSent = v; auth2Submit(); }
+    });
+    $('auth-input').addEventListener('keydown', function(e){
+      if (e.key === 'Enter') { e.preventDefault(); auth2Submit(); }
+    });
+  }
+  if ($('auth-submit')) $('auth-submit').addEventListener('click', function(){ auth2Submit(); });
+  if ($('auth-cancel')) $('auth-cancel').addEventListener('click', function(){
+    auth2Close();
+    if (S.room) leaveRoom(); else showScreen('home');
+  });
+
   /* ---------- 내 설정 (12/02) ---------- */
   setPrefLoad();
   setPrefPaint();
+  auth2Load();
+  auth2Paint(true);
   try { lowDataPaint(); } catch (eLD) {}
   hapticInit();
   (function(){
@@ -17833,7 +18317,8 @@ function initUI(){
       ['data-bgexpand', function(v){ setPrefBgExpand(v); }],
       ['data-haptic', function(v){ setPrefHaptic(v === 'on'); }],
       ['data-uistyle', function(v){ setPrefUiStyle(v); }],
-      ['data-lowdata', function(v){ lowDataSet(v); }]
+      ['data-lowdata', function(v){ lowDataSet(v); }],
+      ['data-auth2', function(v){ auth2Set(v === 'on'); }]
     ], gi, g, btns, bi;
     for (gi = 0; gi < groups.length; gi++) {
       g = groups[gi];
@@ -19110,11 +19595,32 @@ function ui3IntroStart(){
       });
       return;
     }
-    if (window.requestAnimationFrame) window.requestAnimationFrame(function(){ try { i2.classList.add('i2-run'); } catch (e) {} });
-    else { try { i2.classList.add('i2-run'); } catch (e2) {} }
+    if (window.requestAnimationFrame) window.requestAnimationFrame(function(){ try { i2.classList.add('i2-run'); i2Watchdog(); } catch (e) {} });
+    else { try { i2.classList.add('i2-run'); i2Watchdog(); } catch (e2) {} }
   }
   function start(){ setTimeout(go, delay); }
   start();
+}
+
+/* 원이 다섯 개로 퍼지는 장면이 정상으로 돌았는지 확인한다 (12/04)
+   · iOS 에서 애니메이션이 걸리지 않거나(동작 줄이기·저전력·WKWebView 첫 합성) 첫 장면이
+     통째로 건너뛰면, 가운데 원 하나만 보이고 다섯 개가 나오지 않는다는 제보가 있었다.
+   · 1.2초면 다섯 개가 다 펼쳐져 있어야 한다 — 그때 뒤쪽 원(.i2-d4)의 투명도가 0에 가까우면
+     애니메이션이 안 돈 것으로 보고 .i2-static 으로 마지막 장면을 그대로 보여 준다. */
+function i2Watchdog(){
+  setTimeout(function(){
+    try {
+      var i2 = $('screen-intro');
+      if (!i2 || !i2.classList || !i2.classList.contains('i2-run') || i2.classList.contains('i2-static')) return;
+      if (typeof window.getComputedStyle !== 'function') return;
+      var d = (document.querySelectorAll ? document.querySelector('.intro2 .i2-d4') : null) || $('i2-d4');
+      if (!d) return;
+      var op = 0;
+      try { op = parseFloat(window.getComputedStyle(d).opacity); } catch (e0) { return; }
+      if (!isFinite(op)) return;
+      if (op < 0.5) i2.classList.add('i2-static');
+    } catch (e) {}
+  }, 1200);
 }
 
 /* =========================================================
@@ -20223,13 +20729,24 @@ function ntIslandOpen(){
 }
 
 /* ---------- 방 히어로(풀 블리드 플레이어) ---------- */
+/* 12/04 — 깜빡임 방지
+   · 이 함수는 앱에서 220ms 마다 ntPaint() 가 부른다. 예전에는 같은 앨범아트로도
+     루트(--room-art)에 스타일을 다시 대입했는데, 그 값이 방 화면 뒤의 blur(64px)
+     고정 레이어(#screen-room:before)의 배경이라 iOS 가 화면 전체를 다시 그리며
+     깜빡이는 원인이 됐다 → 값이 실제로 바뀌었을 때만 쓴다.
+   · 제목·부제도 같은 글자면 다시 쓰지 않는다 (textContent 대입도 노드를 갈아 리페인트를 만든다) */
+var NTROOM = { art: null };
 function ntRoomHero(){
   var url = coverUrl();
   ntxArt('rm-art-img', 'rm-art-ico', url, isYouTube() ? '▶' : '♪');
   var root = document.documentElement;
   try {
-    if (url) root.style.setProperty('--room-art', 'url("' + url + '")');
-    else root.style.removeProperty('--room-art');
+    var want = url ? ('url("' + url + '")') : '';
+    if (NTROOM.art !== want) {
+      NTROOM.art = want;
+      if (want) root.style.setProperty('--room-art', want);
+      else root.style.removeProperty('--room-art');
+    }
   } catch (e) {}
   /* 유튜브 카드를 펼치면 히어로 앨범아트와 영상이 같은 화면에 두 번 보인다 → 히어로는 접는다 (12/03) */
   try {
@@ -20237,10 +20754,10 @@ function ntRoomHero(){
     if (rm && rm.classList) rm.classList.toggle('yt-open', !!(yc && isYouTube() && !yc.classList.contains('is-collapsed')));
   } catch (eY) {}
   var code = ntCode(), n = ntPeers();
-  if ($('rm-title')) $('rm-title').textContent = mediaHas() ? ntTrackName() : '음원을 선택해 주세요';
-  if ($('rm-sub')) $('rm-sub').textContent = mediaHas()
+  setTextOnce($('rm-title'), mediaHas() ? ntTrackName() : '음원을 선택해 주세요');
+  setTextOnce($('rm-sub'), mediaHas()
     ? ((code ? '방 #' + code + ' · ' : '') + n + '대 · ' + (S.playing ? '재생 중' : '일시정지'))
-    : '아래 방 관리에서 내 파일이나 유튜브를 골라 보세요';
+    : '아래 방 관리에서 내 파일이나 유튜브를 골라 보세요');
 }
 
 /* ---------- 홈 : 저장한 재생목록 미리보기 ---------- */
