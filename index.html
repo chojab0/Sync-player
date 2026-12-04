@@ -5356,6 +5356,8 @@ html.is-native.kb-on .screen{
 .auth-blue{background:var(--acc);border-color:transparent;color:#fff}
 .auth-blue:active{background:#0070dd;color:#fff}
 .sheet-btn[hidden]{display:none}
+/* 설정 줄은 display:flex 라 [hidden] 만으로는 숨지 않는다 — 웹/구버전에는 Face ID 줄을 감춘다 */
+#set-auth2face[hidden]{display:none}
 
 /* ── 게스트: 이중 인증 입력 시트 ── */
 .auth-pane{padding:26px 20px 20px;text-align:center}
