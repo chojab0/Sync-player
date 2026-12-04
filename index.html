@@ -7619,6 +7619,13 @@ function onReport(m){
 }
 
 function onBye(m){
+  /* 인증을 기다리던 기기가 그냥 나가도 호스트 시트를 바로 내린다 (12/04) */
+  if (S.role === 'host' && m && (AUTH2.waiting[m.from] || AUTH2.hiddenFor[m.from])) {
+    delete AUTH2.waiting[m.from];
+    delete AUTH2.hiddenFor[m.from];
+    delete AUTH2.challengedAt[m.from];
+    try { auth2Paint(true); } catch (eWB) {}
+  }
   if (S.role === 'host' && S.guests[m.from]) {
     delete S.guests[m.from];
     /* 2차 인증 기록도 같이 지운다 — 다시 들어오려면 코드를 새로 넣어야 한다 */
