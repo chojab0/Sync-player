@@ -5292,58 +5292,107 @@ html.is-native.kb-on .screen{
    ---------------------------------------------------------
    · 호스트가 켜면 게스트는 4자리 방 코드 뒤에 6자리 인증 코드를 한 번 더 넣는다
    · 6자리 코드는 호스트 기기 화면에만 보이고, 중계 서버로 나가지 않는다
-   · 켜고 끄기는 방 관리 카드와 설정 시트 두 곳에서 같은 data-auth2 로 묶는다
+   · 평소 방 화면에는 아무것도 없다 — 게스트가 참여를 시도할 때만 아래에서 시트가 올라온다
+   · 호스트가 '계속'을 누르면 Face ID(앱) → 통과하면 6자리 코드가 드러난다
    ========================================================= */
-.auth-card{display:none;padding:15px 16px 14px}
-.auth-card.show{display:block}
-.auth-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.auth-head strong{font-size:12.5px;font-weight:600;letter-spacing:-.012em;color:#e5e5ea}
-.auth-body{margin-top:12px;display:flex;flex-direction:column;gap:10px}
-.auth-body[hidden]{display:none}
-.auth-code{
-  display:block;text-align:center;padding:13px 6px 12px;border-radius:16px;
-  background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);
-  font-size:29px;font-weight:700;line-height:1;letter-spacing:.3em;text-indent:.3em;
-  font-variant-numeric:tabular-nums;color:#fff;
-  -webkit-user-select:all;user-select:all;cursor:pointer;
+
+/* ── 6자리 숫자 칸 (호스트 표시 · 게스트 입력 공용) ── */
+.auth-code,.auth-boxes{display:flex;justify-content:center;gap:7px}
+.code-box,.auth-box{
+  flex:1 1 0;min-width:0;max-width:52px;height:52px;display:flex;align-items:center;justify-content:center;
+  border-radius:13px;border:1.5px solid rgba(255,255,255,.16);background:rgba(255,255,255,.055);
+  font-size:23px;font-weight:650;line-height:1;letter-spacing:0;
+  font-variant-numeric:tabular-nums;color:#f5f5f7;
+  transition:border-color .16s ease,box-shadow .16s ease,background .16s ease;
 }
-.auth-code:active{background:rgba(255,255,255,.1)}
-.auth-actions{display:flex;align-items:center;gap:10px}
-.auth-actions .ghost-btn{flex:0 0 auto;padding:6px 12px;font-size:11px}
-.auth-hint{margin:0;flex:1 1 auto;font-size:10.5px;line-height:1.45;letter-spacing:-.01em;color:var(--dim2)}
-.auth-wait{margin:0;font-size:10.5px;font-weight:650;line-height:1.45;letter-spacing:-.01em;color:rgba(var(--mint-rgb),.92)}
+.code-box.masked{color:rgba(255,255,255,.55);font-size:17px;letter-spacing:.04em}
+.auth-box.filled{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.09)}
+.auth-box.active{border-color:var(--acc);box-shadow:0 0 0 3px rgba(10,132,255,.2)}
+.auth-box.active:empty::after{
+  content:'';width:2px;height:22px;border-radius:2px;background:var(--acc);
+  animation:authCaret 1.06s steps(1,end) infinite;
+}
+@keyframes authCaret{0%,49%{opacity:1}50%,100%{opacity:0}}
+
+/* ── 호스트: 참여 시도가 왔을 때만 올라오는 시트 ── */
+.auth-host-sheet{gap:8px}
+.auth-card{position:relative;padding:24px 16px 16px;text-align:center;overflow:visible}
+.auth-x{
+  position:absolute;top:11px;right:11px;width:29px;height:29px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.12);border:0;color:rgba(255,255,255,.82);font-size:13px;line-height:1;
+}
+.auth-x:active{background:rgba(255,255,255,.2)}
+.auth-x[hidden]{display:none}
+.auth-host-top{display:flex;flex-direction:column;align-items:center;gap:11px}
+.auth-mark{width:46px;height:46px;display:block}
+.auth-host-top strong{font-size:17px;font-weight:700;letter-spacing:-.024em;color:#f5f5f7;line-height:1.3;word-break:keep-all}
+.auth-rows{
+  margin-top:16px;text-align:left;border-radius:18px;overflow:hidden;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);
+}
+.auth-row{display:flex;align-items:center;gap:11px;padding:12px 14px}
+.auth-row + .auth-row{border-top:1px solid rgba(255,255,255,.075)}
+.auth-row-ic{
+  flex:0 0 auto;width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+  background:rgba(10,132,255,.16);color:#5ab0ff;font-size:13px;font-weight:700;
+}
+.auth-row-ic svg{width:17px;height:17px}
+.auth-row-tx{flex:1 1 auto;min-width:0}
+.auth-row-tx b{display:block;font-size:13.5px;font-weight:600;letter-spacing:-.012em;color:#f2f2f7}
+.auth-row-tx small{display:block;margin-top:2px;font-size:11.5px;line-height:1.35;letter-spacing:-.01em;color:var(--dim)}
+.auth-row-code{flex-direction:column;align-items:stretch;gap:11px}
+.auth-row-code .auth-code{padding:0 2px}
+.auth-row-code .code-box{height:48px;border-radius:12px}
+.auth-row-code .code-box.masked{color:rgba(255,255,255,.5)}
+.auth-row[data-copy] {cursor:pointer}
+.auth-row[data-copy]:active{background:rgba(255,255,255,.06)}
+.auth-wait{margin:11px 0 0;font-size:11.5px;font-weight:650;line-height:1.45;letter-spacing:-.01em;color:rgba(var(--mint-rgb),.92)}
+.auth-row-tx small.auth-wait{margin:2px 0 0;font-size:11.5px;font-weight:500;color:var(--dim)}
 .auth-wait[hidden]{display:none}
-.auth-off{margin:10px 0 0;font-size:10.5px;line-height:1.5;letter-spacing:-.01em;color:var(--dim2)}
-.auth-off[hidden]{display:none}
-.auth-field{padding:0 16px 16px}
+.auth-foot{margin:9px 3px 0;font-size:11.5px;line-height:1.5;letter-spacing:-.01em;color:var(--dim2);word-break:keep-all}
+.auth-newlink{margin:8px 0 0;font-size:12px;font-weight:600;color:#5ab0ff;background:none;border:0;padding:2px 6px}
+.auth-newlink[hidden]{display:none}
+.auth-blue{background:var(--acc);border-color:transparent;color:#fff}
+.auth-blue:active{background:#0070dd;color:#fff}
+.sheet-btn[hidden]{display:none}
+
+/* ── 게스트: 이중 인증 입력 시트 ── */
+.auth-pane{padding:26px 20px 20px;text-align:center}
+.auth-2fa-head strong{display:block;font-size:20px;font-weight:700;letter-spacing:-.028em;color:#f5f5f7}
+.auth-2fa-head p{margin:9px 0 0;font-size:13px;line-height:1.55;letter-spacing:-.012em;color:var(--dim);word-break:keep-all}
+.auth-codefield{position:relative;margin:20px 0 2px}
+.auth-codefield .auth-boxes{pointer-events:none}
 .auth-input{
-  width:100%;height:60px;border-radius:16px;text-align:center;
-  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.13);
-  font-size:25px;font-weight:700;line-height:1;letter-spacing:.36em;text-indent:.36em;
-  color:#fff;font-variant-numeric:tabular-nums;outline:none;-webkit-appearance:none;appearance:none;
+  position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;
+  opacity:.01;border:0;padding:0;margin:0;background:transparent;
+  color:transparent;font-size:16px;line-height:52px;letter-spacing:0;outline:none;
+  -webkit-appearance:none;appearance:none;
 }
-.auth-input::placeholder{color:rgba(255,255,255,.2);letter-spacing:.24em;text-indent:.24em}
-.auth-input:focus{border-color:rgba(var(--mint-rgb),.5);box-shadow:0 0 0 3px rgba(var(--mint-rgb),.12)}
-.auth-err{margin:9px 0 0;text-align:center;font-size:11.5px;font-weight:600;letter-spacing:-.01em;color:#ff6a5e}
+.auth-err{margin:10px 0 0;text-align:center;font-size:11.5px;font-weight:600;letter-spacing:-.01em;color:#ff6a5e}
 .auth-err[hidden]{display:none}
-html[data-theme="light"] .auth-head strong,html[data-theme="aero"] .auth-head strong{color:var(--ink)}
-html[data-theme="light"] .auth-code,html[data-theme="aero"] .auth-code{background:var(--ink-soft);border-color:var(--ink-line);color:var(--ink)}
-html[data-theme="light"] .auth-input,html[data-theme="aero"] .auth-input{background:var(--ink-soft);border-color:var(--ink-line);color:var(--ink)}
-html[data-theme="light"] .auth-input::placeholder,html[data-theme="aero"] .auth-input::placeholder{color:var(--ink);opacity:.28}
-html[data-theme="cover"] .auth-code{background:rgba(0,0,0,.26);border-color:var(--cover-glass,rgba(255,255,255,.12));color:var(--txt,#f5f5f7)}
-body:not(.ui-classic) .auth-card{
-  padding:15px 16px;border-radius:22px;
-  background:var(--u3-surf);border-color:var(--u3-line);box-shadow:none;
-}
-body:not(.ui-classic) .auth-head strong{font-size:9.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--u3-eyebrow)}
-body:not(.ui-classic) .auth-code{background:var(--u3-surf2);border-color:var(--u3-line);color:var(--u3-ink)}
-html.is-native #screen-room #auth-card{
-  background:var(--nt-glass);border:1px solid var(--nt-line);box-shadow:var(--nt-shadow);border-radius:22px;
+.auth-link{margin-top:14px;display:inline-block;padding:2px 4px;background:none;border:0;
+  font-size:13px;font-weight:600;letter-spacing:-.012em;color:var(--acc)}
+.auth-link:active{opacity:.6}
+
+/* 라이트 · 에어로 테마 대비 */
+html[data-theme="light"] .auth-host-top strong,html[data-theme="aero"] .auth-host-top strong,
+html[data-theme="light"] .auth-2fa-head strong,html[data-theme="aero"] .auth-2fa-head strong{color:var(--ink)}
+html[data-theme="light"] .code-box,html[data-theme="aero"] .code-box,
+html[data-theme="light"] .auth-box,html[data-theme="aero"] .auth-box{background:rgba(0,0,0,.035);border-color:rgba(0,0,0,.16);color:var(--ink)}
+html[data-theme="light"] .auth-box.filled,html[data-theme="aero"] .auth-box.filled{background:rgba(0,0,0,.07);border-color:rgba(0,0,0,.28)}
+html[data-theme="light"] .code-box.masked,html[data-theme="aero"] .code-box.masked{color:rgba(0,0,0,.45)}
+html[data-theme="light"] .auth-rows,html[data-theme="aero"] .auth-rows{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.1)}
+html[data-theme="light"] .auth-row + .auth-row,html[data-theme="aero"] .auth-row + .auth-row{border-top-color:rgba(0,0,0,.09)}
+html[data-theme="light"] .auth-row-tx b,html[data-theme="aero"] .auth-row-tx b{color:var(--ink)}
+html[data-theme="light"] .auth-x,html[data-theme="aero"] .auth-x{background:rgba(0,0,0,.07);color:rgba(0,0,0,.6)}
+html[data-theme="light"] .auth-foot,html[data-theme="aero"] .auth-foot{color:rgba(0,0,0,.45)}
+body:not(.ui-classic) .auth-card{background:var(--u3-surf);border-color:var(--u3-line);box-shadow:none}
+body:not(.ui-classic) .auth-rows{background:var(--u3-surf2);border-color:var(--u3-line)}
+html.is-native #auth-host .sheet-group{
+  background:var(--nt-glass);border:1px solid var(--nt-line);box-shadow:var(--nt-shadow);
   -webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);
 }
-/* 앱은 탭별로 카드를 가른다 — 인증 카드는 '방 관리' 탭에서만 */
-html.is-native #screen-room.rm-lyrics #auth-card,
-html.is-native #screen-room.rm-list #auth-card{display:none}
 </style>
 
 </head>
@@ -5458,7 +5507,7 @@ html.is-native #screen-room.rm-list #auth-card{display:none}
     </button>
     <button class="upd-link" id="btn-upd" type="button">
       <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11"/><path d="M7.8 10.4 12 14.6l4.2-4.2"/><path d="M4.5 18.5h15"/></svg>
-      v2.6 업데이트 내역
+      v2.7 업데이트 내역
     </button>
   </div>
 </section>
@@ -5764,26 +5813,6 @@ html.is-native #screen-room.rm-list #auth-card{display:none}
   <div class="card peers-card" id="peers-card">
     <div class="peers-head"><strong>연결된 기기 <b id="peer-count">1/5</b>대</strong><span id="peer-cap">최대 5대</span></div>
     <ul class="peer-list" id="peer-list"></ul>
-  </div>
-
-  <!-- 게스트 참여 2차 인증 — 호스트만 보인다 (12/04) -->
-  <div class="card auth-card" id="auth-card">
-    <div class="auth-head">
-      <strong>게스트 참여 2차 인증</strong>
-      <div class="lyr-style set-seg" role="group" aria-label="게스트 참여 2차 인증">
-        <button type="button" data-auth2="on" aria-pressed="false">켜기</button>
-        <button type="button" data-auth2="off" aria-pressed="true">끄기</button>
-      </div>
-    </div>
-    <div class="auth-body" id="auth-body" hidden>
-      <div class="auth-code" id="auth-code" role="button" tabindex="0" aria-label="6자리 인증 코드 · 누르면 복사">000000</div>
-      <div class="auth-actions">
-        <button class="ghost-btn" id="auth-new" type="button">새 코드</button>
-        <p class="auth-hint">게스트에게 이 6자리 코드를 알려주세요 · 누르면 복사</p>
-      </div>
-      <p class="auth-wait" id="auth-wait" hidden></p>
-    </div>
-    <p class="auth-off" id="auth-off">꺼져 있어요 · 4자리 방 코드만으로 참여해요</p>
   </div>
 
   <div class="card sync-card">
@@ -6268,6 +6297,14 @@ html.is-native #screen-room.rm-list #auth-card{display:none}
         <p class="set-hint">켜면 게스트가 4자리 방 코드를 넣은 뒤 호스트 화면의 6자리 인증 코드까지 입력해야 들어와요 · 이 기기가 방을 열 때 적용돼요</p>
         <p class="set-hint" id="set-auth2-code" hidden></p>
       </div>
+      <div class="set-block" id="set-auth2face" hidden>
+        <p class="set-label"><span id="set-auth2face-name">Face ID</span> 잠금</p>
+        <div class="lyr-style set-seg" role="group" aria-label="Face ID 잠금">
+          <button type="button" data-auth2face="on" aria-pressed="true">켜기</button>
+          <button type="button" data-auth2face="off" aria-pressed="false">끄기</button>
+        </div>
+        <p class="set-hint" id="set-auth2face-hint">참여 시도가 왔을 때 계속을 누르면 Face ID로 한 번 더 확인해요 · 앱에서만 동작해요</p>
+      </div>
       <div class="set-block" data-ntmenu="lowdata">
         <p class="set-label">저데이터 모드</p>
         <button class="set-menu-row" type="button" data-ntmenu-row="lowdata" aria-haspopup="menu">
@@ -6288,29 +6325,77 @@ html.is-native #screen-room.rm-list #auth-card{display:none}
         <p class="set-hint" id="set-lowdata-hint">셀룰러에서는 유튜브를 가장 낮은 화질(144p)로 틀고, 검색 그림도 작게 불러와요</p>
       </div>
       <div class="set-foot">
-        <button class="set-upd-btn" id="set-upd" type="button">v2.6 업데이트 내역 보기</button>
+        <button class="set-upd-btn" id="set-upd" type="button">v2.7 업데이트 내역 보기</button>
       </div>
     </div>
   </div>
 </div>
 
-<!-- ───────── 게스트 참여 2차 인증 · 6자리 코드 입력 (12/04) ───────── -->
+<!-- ───────── 호스트: 게스트가 참여를 시도할 때만 올라오는 인증 코드 시트 (12/04) ───────── -->
+<div class="sheet-wrap auth-host-wrap hidden" id="auth-host">
+  <div class="sheet-backdrop" id="auth-host-backdrop"></div>
+  <div class="sheet auth-host-sheet" role="dialog" aria-modal="true" aria-labelledby="auth-host-title">
+    <div class="sheet-group auth-card" id="auth-card">
+      <button class="auth-x" id="auth-close" type="button" aria-label="닫기">
+        <svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>
+      </button>
+      <div class="auth-host-top">
+        <svg class="auth-mark" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="8.6" r="4.1" fill="#0a84ff"/>
+          <circle cx="38.4" cy="17.2" r="4.1" fill="#64d2ff"/>
+          <circle cx="34.6" cy="34.4" r="4.1" fill="#34f5a5"/>
+          <circle cx="13.4" cy="34.4" r="4.1" fill="#bf5af2"/>
+          <circle cx="9.6" cy="17.2" r="4.1" fill="#ff6482"/>
+          <circle cx="24" cy="24" r="4.4" fill="rgba(255,255,255,.92)"/>
+        </svg>
+        <strong id="auth-host-title">누군가 방에 참여하려고 합니다</strong>
+      </div>
+      <div class="auth-rows">
+        <div class="auth-row">
+          <span class="auth-row-ic" aria-hidden="true">#</span>
+          <span class="auth-row-tx"><b>방 번호</b><small id="auth-room">#0000</small></span>
+        </div>
+        <div class="auth-row">
+          <span class="auth-row-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12.4a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4z"/><path d="M4.6 20.2c.7-3.2 3.8-5.4 7.4-5.4s6.7 2.2 7.4 5.4"/></svg></span>
+          <span class="auth-row-tx"><b>요청</b><small id="auth-wait">게스트 참여 대기 1대</small></span>
+        </div>
+        <div class="auth-row auth-row-code" id="auth-code-row" data-copy="1" role="button" tabindex="0" aria-label="인증 코드 · 누르면 복사해요">
+          <span class="auth-row-tx"><b>인증 코드</b><small id="auth-code-hint">계속을 누르면 코드를 확인할 수 있어요</small></span>
+          <div class="auth-code" id="auth-code"><span class="code-box masked">•</span><span class="code-box masked">•</span><span class="code-box masked">•</span><span class="code-box masked">•</span><span class="code-box masked">•</span><span class="code-box masked">•</span></div>
+        </div>
+      </div>
+      <button class="auth-newlink" id="auth-new" type="button" hidden>새 코드 만들기</button>
+      <p class="auth-foot" id="auth-foot">코드를 알려주거나 Face ID로 바로 확인할 수 있어요.</p>
+    </div>
+    <button class="sheet-btn auth-blue" id="auth-go" type="button">계속</button>
+    <button class="sheet-btn" id="auth-reject" type="button">모르는 시도임</button>
+    <button class="sheet-btn auth-blue" id="auth-copy" type="button" hidden>코드 복사</button>
+    <button class="sheet-btn" id="auth-close2" type="button" hidden>닫기</button>
+  </div>
+</div>
+
+<!-- ───────── 게스트 참여 2차 인증 · 이중 인증 코드 입력 (12/04) ───────── -->
 <div class="sheet-wrap hidden" id="auth-overlay">
   <div class="sheet-backdrop" id="auth-backdrop"></div>
   <div class="sheet auth-sheet" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-    <div class="sheet-group">
-      <div class="sheet-copy">
-        <strong id="auth-title">참여 인증</strong>
-        <p id="auth-desc">이 방은 2차 인증을 켰어요.<br>호스트 기기에 표시된 6자리 인증 코드를 입력해 주세요.</p>
+    <div class="sheet-group auth-pane">
+      <div class="auth-2fa-head">
+        <strong id="auth-title">이중 인증</strong>
+        <p id="auth-desc">호스트 화면에 표시된 6자리 확인 코드를 입력하세요.</p>
       </div>
-      <div class="auth-field">
+      <div class="auth-codefield">
+        <div class="auth-boxes" id="auth-boxes" aria-hidden="true">
+          <span class="auth-box"></span><span class="auth-box"></span><span class="auth-box"></span>
+          <span class="auth-box"></span><span class="auth-box"></span><span class="auth-box"></span>
+        </div>
         <input class="auth-input" id="auth-input" type="text" inputmode="numeric" pattern="[0-9]*"
                maxlength="6" autocomplete="one-time-code" autocapitalize="off" spellcheck="false"
-               placeholder="······" aria-label="6자리 인증 코드">
-        <p class="auth-err" id="auth-err" hidden></p>
+               aria-label="6자리 인증 코드">
       </div>
+      <p class="auth-err" id="auth-err" hidden></p>
+      <button class="auth-link" id="auth-req" type="button">새 코드 요청</button>
     </div>
-    <button class="sheet-btn primary" id="auth-submit" type="button" disabled>인증하고 참여하기</button>
+    <button class="sheet-btn auth-blue" id="auth-submit" type="button" disabled>확인</button>
     <button class="sheet-btn" id="auth-cancel" type="button">취소</button>
   </div>
 </div>
@@ -6358,15 +6443,15 @@ html.is-native #screen-room.rm-list #auth-card{display:none}
           <span class="upd-core">SYNC</span>
         </div>
         <div class="upd-hero-txt">
-          <strong class="upd-ver" id="upd-ver">v2.6</strong>
-          <span class="upd-tag" id="upd-tag">앱 긴급 복구 · 스포티파이풍 전체화면 리뉴얼</span>
+          <strong class="upd-ver" id="upd-ver">v2.7</strong>
+          <span class="upd-tag" id="upd-tag">게스트 참여 2차 인증 · Face ID</span>
         </div>
       </div>
       <p class="upd-label">바뀐 점</p>
       <ul class="upd-list" id="upd-list">
-        <li><b>앱 긴급 복구</b><span>하단 탭바, 우상단 <code>···</code> 순정 메뉴, 처음 인트로 애니메이션, 유튜브 검색·방 연결이 바로 살아났어요.</span></li>
-        <li><b>스포티파이풍 전체화면</b><span>커버 배경 위 작은 썸네일·큰 흰 재생 버튼·둥근 가사 카드로 전체화면 플레이어를 새롭게 다듬었어요.</span></li>
-        <li><b>상단 여백 · 저데이터 모드</b><span>방 화면 상단바 아래 앨범아트가 잘리던 여백을 고쳤고, 셀룰러에선 144p 저데이터로 자동 재생돼요.</span></li>
+        <li><b>참여할 때만 뜨는 인증</b><span>누군가 방에 참여하려 할 때만 아래에서 시트가 올라와요. 평소 방 화면은 그대로 깔끔해요.</span></li>
+        <li><b>Face ID로 바로 확인</b><span>계속을 누르면 Face ID(기기 암호)로 한 번 더 확인하고 6자리 코드를 보여 줘요. 모르는 시도면 바로 거절할 수 있어요.</span></li>
+        <li><b>6칸 코드 입력</b><span>게스트는 애플 이중 인증처럼 둥근 칸 6개에 코드를 넣어요. 새 코드 요청·코드 복사도 한 번에.</span></li>
       </ul>
       <p class="upd-note">버튼 누를 때 오는 짧은 진동은 설정에서 끌 수 있어요. (아이폰 iOS 18+ · 갤럭시)</p>
       <div class="upd-more-wrap">
@@ -6375,7 +6460,14 @@ html.is-native #screen-room.rm-list #auth-card{display:none}
       <div class="upd-history" id="upd-history" hidden>
         <div>
           <div class="upd-hist">
-            <strong>v2.5 <em>지금</em></strong>
+            <strong>v2.6</strong>
+            <ul>
+              <li>앱 긴급 복구 — 하단 탭바·<code>···</code> 순정 메뉴·인트로·유튜브 검색이 바로 살아났어요</li>
+              <li>스포티파이풍 전체화면 플레이어와 셀룰러 저데이터(144p) 모드</li>
+            </ul>
+          </div>
+          <div class="upd-hist">
+            <strong>v2.5</strong>
             <ul>
               <li>가사 싱크 화면이 확 가벼워졌어요 — TAP 이 손끝에 바로 붙고, 화면도 자연스럽게 스크롤돼요</li>
               <li>미니 플레이어가 하단 탭바 바로 위에 딱 붙었고, 슬라이드·재생바의 '다다다' 진동도 다시 살아났어요</li>
@@ -6703,7 +6795,7 @@ function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
    · 홈 화면의 'v2.5 업데이트 내역' 버튼으로 언제든 다시 연다
    · '더 알아보기'는 시트를 닫지 않고 카드 안에서 펼쳐진다
    ========================================================= */
-var UPD = { ver: '2.6', key: 'sync.seenVer', open: false, more: false, timer: 0 };
+var UPD = { ver: '2.7', key: 'sync.seenVer', open: false, more: false, timer: 0 };
 
 function updSeen(){
   try { return String(window.localStorage.getItem(UPD.key) || '') === UPD.ver; } catch (e) { return true; }
@@ -7261,6 +7353,7 @@ function onMessage(raw){
     if (!auth2Allowed(m.from)) {
       if (m.type === 'hello') onHello(m);
       else if (m.type === 'auth-submit') onAuthSubmit(m);
+      else if (m.type === 'auth-newcode') onAuthNewCodeReq(m);
       else if (m.type === 'presence-req') { send('presence', { hostId: S.clientId }, { to: m.from }); auth2Challenge(m.from); }
       /* hello 를 놓쳤더라도 5초 heartbeat 만 오면 인증창이 뜨게 — 기다리기만 하는 일이 없게 (12/04) */
       else if (m.type === 'ping') { send('pong', { t1: m.t1, t2: Date.now(), t3: Date.now() }, { to: m.from }); auth2Challenge(m.from); }
@@ -7291,6 +7384,8 @@ function onMessage(raw){
     case 'auth-submit':  if (S.role === 'host') onAuthSubmit(m); break;
     case 'auth-result':  if (S.role === 'guest') onAuthResult(m); break;
     case 'auth-off':     if (S.role === 'guest') onAuthOff(m); break;
+    case 'auth-newcode': if (S.role === 'host') onAuthNewCodeReq(m); break;
+    case 'auth-rejected': if (S.role === 'guest') onAuthRejected(m); break;
     case 'hb':           onHeartbeat(m); break;
     case 'play':         if (S.role === 'guest') { markHost(); applyState({ playing: true, anchorPos: m.pos || 0, anchorHostTime: m.startAt || 0 }); } break;
     case 'pause':        if (S.role === 'guest') { markHost(); pauseAt(m.pos || 0); } break;
@@ -7426,6 +7521,11 @@ function updateHostPill(){
 function onHello(m){
   if (S.role === 'host') {
     if (m.role !== 'guest') return;
+    /* '모르는 시도임' 으로 거절한 기기는 10분 동안 들어오지 못한다 */
+    if (AUTH2.rejected[m.from] && Date.now() - AUTH2.rejected[m.from] < 600000) {
+      try { send('auth-rejected', { reason: 'host-rejected' }, { to: m.from }); } catch (eR) {}
+      return;
+    }
     /* 2차 인증이 켜져 있고 아직 통과하지 못한 기기면 welcome 대신 6자리 코드를 청한다 */
     if (!auth2Allowed(m.from)) { auth2Challenge(m.from); return; }
     if (!S.guests[m.from]) S.guests[m.from] = { last: Date.now(), rtt: null, drift: null, offset: null, synced: false };
@@ -7522,6 +7622,7 @@ function onBye(m){
     /* 2차 인증 기록도 같이 지운다 — 다시 들어오려면 코드를 새로 넣어야 한다 */
     try {
       delete AUTH2.verified[m.from]; delete AUTH2.waiting[m.from];
+      delete AUTH2.hiddenFor[m.from];
       delete AUTH2.tries[m.from]; delete AUTH2.lock[m.from]; delete AUTH2.challengedAt[m.from];
       auth2Paint();
     } catch (eAB) {}
@@ -16474,8 +16575,8 @@ function enterRoom(role, room, opts){
   S.roomClosed = false;
   S.saidBye = false;
   /* 2차 인증 — 방을 새로 열거나 들어가면 이 방의 인증 기록은 비운다 (설정 값은 그대로) */
-  AUTH2.verified = {}; AUTH2.tries = {}; AUTH2.lock = {}; AUTH2.waiting = {}; AUTH2.challengedAt = {};
-  AUTH2.passed = false; AUTH2.need = false; AUTH2.busy = false; AUTH2.autoSent = '';
+  auth2ResetRoomState();
+  AUTH2.autoSent = '';
   try { auth2Close(); } catch (eAC) {}
   S.rtcFail = {};
   S.transferTarget = null;
@@ -17062,8 +17163,7 @@ function leaveRoom(){
   S.tapShown = false;
   audio.removeAttribute('src');
   try { audio.load(); } catch (e) {}
-  AUTH2.verified = {}; AUTH2.tries = {}; AUTH2.lock = {}; AUTH2.waiting = {}; AUTH2.challengedAt = {};
-  AUTH2.passed = false; AUTH2.need = false; AUTH2.busy = false;
+  auth2ResetRoomState();
   try { auth2Close(); } catch (eAC2) {}
   try { auth2Paint(); } catch (eAC3) {}
   hideTap();
@@ -17197,7 +17297,7 @@ function demoteToGuest(newHostId){
   S.role = 'guest';
   /* 호스트 권한을 넘기면 호스트용 인증 기록도 넘긴다 */
   try {
-    AUTH2.verified = {}; AUTH2.tries = {}; AUTH2.lock = {}; AUTH2.waiting = {}; AUTH2.challengedAt = {};
+    auth2ResetRoomState();
     auth2Paint();
   } catch (eAD) {}
   S.hostId = newHostId || null;
@@ -17880,6 +17980,7 @@ function onKeyDown(e){
    ========================================================= */
 var AUTH2 = {
   key: 'sync.guestAuth',
+  faceKey: 'sync.guestAuthFace',
   on: false,
   code: '',
   verified: {},    /* 호스트: 인증을 통과한 게스트 clientId */
@@ -17887,6 +17988,15 @@ var AUTH2 = {
   lock: {},        /* 호스트: 잠금이 풀리는 시각 */
   waiting: {},     /* 호스트: 인증을 시도 중인 게스트 clientId → 시각 */
   challengedAt: {},/* 호스트: hello 폭주에 대고 요구를 연달아 보내지 않게 */
+  hiddenFor: {},   /* 호스트: 시트를 닫아서 다시 띄우지 않는 시도 (90초 뒤 새 시도면 다시 뜬다) */
+  rejected: {},    /* 호스트: '모르는 시도임' 으로 거절한 기기 clientId */
+  revealed: false, /* 호스트: 계속 / Face ID 를 통과해 6자리 코드가 드러났는가 */
+  faceOn: true,    /* 설정: Face ID 잠금 (기본 켜짐) */
+  faceBusy: false, /* 호스트: 지금 Face ID 확인 중 */
+  faceId: '',      /* 호스트: 네이티브에 넘긴 요청 id */
+  faceCb: null,    /* 호스트: 결과를 받을 콜백 */
+  faceT: 0,
+  waitT: 0,
   passed: false,   /* 게스트: 이 방에서 인증을 통과했는가 */
   busy: false,     /* 게스트: 제출하고 답을 기다리는 중 */
   need: false,     /* 게스트: 지금 인증 창이 떠 있는가 */
@@ -17895,9 +18005,11 @@ var AUTH2 = {
 };
 var AUTH2_TRIES = 5;        /* 이만큼 틀리면 잠시 쉰다 */
 var AUTH2_LOCK_MS = 20000;
+var AUTH2_WAIT_MS = 90000;  /* 게스트가 코드를 넣지 않고 이만큼 지나면 대기에서 뺀다 */
 
 function auth2Load(){
   try { AUTH2.on = localStorage.getItem(AUTH2.key) === '1'; } catch (e) { AUTH2.on = false; }
+  try { AUTH2.faceOn = localStorage.getItem(AUTH2.faceKey) !== '0'; } catch (e2) { AUTH2.faceOn = true; }
   if (AUTH2.on) auth2EnsureCode();
 }
 function auth2NewCode(){
@@ -17918,14 +18030,26 @@ function auth2EnsureCode(){
   if (!/^\d{6}$/.test(String(AUTH2.code || ''))) AUTH2.code = auth2NewCode();
   return AUTH2.code;
 }
+/* 방을 새로 열거나 나갈 때 — 이 방의 인증 기록만 비운다 (켜고 끈 설정 값은 그대로) */
+function auth2ResetRoomState(){
+  AUTH2.verified = {}; AUTH2.tries = {}; AUTH2.lock = {}; AUTH2.waiting = {}; AUTH2.challengedAt = {};
+  AUTH2.hiddenFor = {}; AUTH2.rejected = {};
+  AUTH2.revealed = false;
+  AUTH2.passed = false; AUTH2.need = false; AUTH2.busy = false;
+  AUTH2.faceBusy = false; AUTH2.faceId = ''; AUTH2.faceCb = null;
+  clearTimeout(AUTH2.faceT); clearTimeout(AUTH2.waitT);
+}
 /* 켜기/끄기 — 방 관리 카드와 설정 시트가 같은 data-auth2 로 묶여 있다 */
 function auth2Set(on){
   AUTH2.on = !!on;
   try { localStorage.setItem(AUTH2.key, AUTH2.on ? '1' : '0'); } catch (e) {}
+  AUTH2.revealed = false;
   if (AUTH2.on) {
     auth2EnsureCode();
+    AUTH2.code = auth2NewCode();     /* 켤 때마다 새 6자리 (참여 요청이 올 때마다 또 새로 뽑는다) */
   } else {
     AUTH2.verified = {}; AUTH2.tries = {}; AUTH2.lock = {}; AUTH2.waiting = {}; AUTH2.challengedAt = {};
+    AUTH2.hiddenFor = {}; AUTH2.rejected = {};
     /* 기다리던 게스트의 입력창을 닫아 준다 (이미 들어와 있는 게스트는 그대로) */
     if (S.role === 'host' && S.room && S.connected) { try { send('auth-off', {}); } catch (e2) {} }
   }
@@ -17935,41 +18059,173 @@ function auth2Set(on){
     toast(AUTH2.on ? '2차 인증 켬 · 게스트에게 6자리 코드를 알려주세요' : '2차 인증 끔 · 4자리 코드만으로 참여', 2400);
   }
 }
-/* 카드·설정 시트의 켜기/끄기 버튼과 코드 표시를 지금 상태로 맞춘다 */
+/* ---------- Face ID(네이티브) 다리 ----------
+   앱 껍데기(AppDelegate의 syncBiometric)가 있으면 그걸로 기기 인증을 받는다.
+   일반 브라우저·구버전 껍데기에는 다리가 없어서 예전처럼 바로 코드를 보여 준다. */
+function auth2FaceBridge(){
+  try {
+    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.syncBiometric) {
+      return window.webkit.messageHandlers.syncBiometric;
+    }
+  } catch (e) {}
+  return null;
+}
+function auth2FaceSupported(){
+  if (!auth2FaceBridge()) return false;
+  var k = 'faceid';
+  try { k = String(window.__nativeBiometric == null ? 'faceid' : window.__nativeBiometric); } catch (e) { k = 'faceid'; }
+  return k !== '';      /* 기기에 생체 인증·암호가 아예 없으면 '' 가 온다 */
+}
+function auth2FaceKind(){
+  var k = '';
+  try { k = String(window.__nativeBiometric || ''); } catch (e) { k = ''; }
+  if (k === 'touchid') return 'Touch ID';
+  if (k === 'passcode') return '기기 암호';
+  return 'Face ID';
+}
+function auth2SetFace(on){
+  AUTH2.faceOn = !!on;
+  try { localStorage.setItem(AUTH2.faceKey, AUTH2.faceOn ? '1' : '0'); } catch (e) {}
+  auth2Paint();
+  if (S.role === 'host') {
+    toast(AUTH2.faceOn ? (auth2FaceKind() + ' 잠금 켬 · 코드를 보기 전에 한 번 더 확인해요')
+                       : (auth2FaceKind() + ' 잠금 끔 · 계속을 누르면 바로 코드가 보여요'), 2400);
+  }
+}
+
+/* 호스트: 지금 대기 중인 게스트 (90초가 지난 시도는 조용히 정리한다) */
+function auth2WaitingIds(){
+  var now = Date.now(), ids = [], k;
+  for (k in AUTH2.waiting) {
+    if (!AUTH2.waiting[k]) continue;
+    if (now - AUTH2.waiting[k] > AUTH2_WAIT_MS) {
+      delete AUTH2.waiting[k];
+      delete AUTH2.hiddenFor[k];     /* 시간이 지나 다시 시도하면 새 시도로 본다 */
+      continue;
+    }
+    ids.push(k);
+  }
+  ids.sort(function(a, b){ return AUTH2.waiting[a] - AUTH2.waiting[b]; });
+  return ids;
+}
+function auth2WaitingCount(){ return auth2WaitingIds().length; }
+/* 가장 먼저 시간이 다 되는 시도에 맞춰 한 번 다시 그린다 — 시트가 저절로 닫힌다 */
+function auth2WaitTimer(){
+  clearTimeout(AUTH2.waitT);
+  var now = Date.now(), soonest = 0, k;
+  for (k in AUTH2.waiting) {
+    if (!AUTH2.waiting[k]) continue;
+    var left = AUTH2_WAIT_MS - (now - AUTH2.waiting[k]);
+    if (left < 0) left = 0;
+    if (!soonest || left < soonest) soonest = left;
+  }
+  if (!soonest) return;
+  AUTH2.waitT = setTimeout(function(){ try { auth2Paint(true); } catch (e) {} }, soonest + 200);
+}
+
+/* 호스트 시트의 6자리 칸 — 아직이면 •••••• , 계속/Face ID 를 통과하면 숫자 */
+function auth2PaintHostCode(){
+  var el = $('auth-code');
+  if (!el) return;
+  var code = auth2EnsureCode();
+  var masked = !AUTH2.revealed;
+  var sig = code + (masked ? '|m' : '|r');
+  if (el.getAttribute('data-sig') === sig) return;
+  var html = '', i;
+  for (i = 0; i < 6; i++) {
+    html += '<span class="code-box' + (masked ? ' masked' : '') + '">' + (masked ? '•' : code.charAt(i)) + '</span>';
+  }
+  el.innerHTML = html;
+  el.setAttribute('data-sig', sig);
+  el.setAttribute('aria-label', masked ? '인증 코드가 가려져 있어요 · 계속을 눌러 주세요'
+                                       : ('6자리 인증 코드 ' + code + ' · 누르면 복사'));
+}
+
+/* 게스트 입력칸 — 지금 입력한 숫자와 활성 칸(파란 테두리)을 맞춘다 */
+function auth2PaintBoxes(){
+  var wrap = $('auth-boxes');
+  if (!wrap || !wrap.children) return;
+  var inp = $('auth-input');
+  var v = inp ? String(inp.value || '').replace(/[^0-9]/g, '').slice(0, 6) : '';
+  var ov = $('auth-overlay');
+  var open = !!(ov && !ov.classList.contains('hidden'));
+  var focused = false;
+  try { focused = !!(inp && document.activeElement === inp && open); } catch (e) {}
+  var active = Math.min(v.length, 5);
+  for (var i = 0; i < 6; i++) {
+    var b = wrap.children[i];
+    if (!b) continue;
+    var ch = v.charAt(i) || '';
+    if (b.textContent !== ch) b.textContent = ch;
+    b.classList.toggle('filled', i < v.length);
+    b.classList.toggle('active', focused && i === active);
+  }
+}
+
+/* 설정 시트의 켜기/끄기 버튼과 코드 표시, 호스트 시트를 지금 상태로 맞춘다 */
 function auth2Paint(force){
   try {
     if (typeof setPrefSeg === 'function') {
       setPrefSeg('data-auth2', function(v){ return (v === 'on') === AUTH2.on; });
+      setPrefSeg('data-auth2face', function(v){ return (v === 'on') === AUTH2.faceOn; });
     }
   } catch (e0) {}
-  var card = $('auth-card');
-  /* 설정 시트에도 지금 코드를 보여 준다 — 앱은 인증 카드가 '방 관리' 탭에 있어서
-     코드를 찾아 헤매지 않게 */
+  /* 설정 시트: 지금 코드 + Face ID 줄 (다리가 있는 앱에서만 보인다) */
   try {
     var sc = $('set-auth2-code');
     if (sc) {
       if (AUTH2.on) { sc.hidden = false; sc.textContent = '지금 코드 · ' + auth2EnsureCode(); }
       else if (!sc.hidden) { sc.hidden = true; sc.textContent = ''; }
     }
+    var fb = $('set-auth2face');
+    if (fb) fb.hidden = !auth2FaceSupported();
+    var fn = $('set-auth2face-name');
+    if (fn) fn.textContent = auth2FaceKind();
+    var fc = $('set-auth2face-hint');
+    if (fc) fc.textContent = auth2FaceSupported()
+      ? ('시도가 왔을 때 계속을 누르면 ' + auth2FaceKind() + '로 한 번 더 확인해요 · 앱에서만 동작해요')
+      : '앱(아이폰)에서만 쓸 수 있어요 · 웹에서는 계속을 누르면 바로 코드가 보여요';
   } catch (e1) {}
-  if (card && card.classList) {
-    var isHost = (S.role === 'host');
-    card.classList.toggle('show', isHost && !!S.room);
-    var body = $('auth-body'), off = $('auth-off');
-    if (body) body.hidden = !AUTH2.on;
-    if (off) off.hidden = AUTH2.on;
-    if (AUTH2.on) {
-      var codeEl = $('auth-code');
-      var code = auth2EnsureCode();
-      if (codeEl && codeEl.textContent !== code) codeEl.textContent = code;
-      var waitEl = $('auth-wait');
-      if (waitEl) {
-        var n = 0;
-        for (var k in AUTH2.waiting) if (AUTH2.waiting[k]) n++;
-        if (n) { waitEl.hidden = false; waitEl.textContent = '인증 대기 중 · ' + n + '대 · 게스트에게 코드를 알려주세요'; }
-        else if (!waitEl.hidden) { waitEl.hidden = true; waitEl.textContent = ''; }
-      }
-    }
+  try { auth2PaintBoxes(); } catch (e2b) {}
+  var wrap = $('auth-host');
+  if (!wrap || !wrap.classList) return;
+  var isHost = (S.role === 'host');
+  var ids = [], all = [], i;
+  if (AUTH2.on && isHost && S.room) {
+    all = auth2WaitingIds();
+    for (i = 0; i < all.length; i++) if (!AUTH2.hiddenFor[all[i]]) ids.push(all[i]);
+  }
+  if (!ids.length && AUTH2.revealed) AUTH2.revealed = false;
+  if (ids.length) {
+    wrap.classList.remove('hidden');
+    auth2PaintHostCode();
+    var roomEl = $('auth-room');
+    if (roomEl) roomEl.textContent = '#' + (S.room || '0000');
+    var waitEl = $('auth-wait');
+    if (waitEl) waitEl.textContent = '게스트 참여 대기 ' + ids.length + '대';
+    auth2WaitTimer();
+  } else {
+    wrap.classList.add('hidden');
+    clearTimeout(AUTH2.waitT);
+  }
+  var goBtn = $('auth-go'), rejBtn = $('auth-reject'), copyBtn = $('auth-copy'),
+      closeBtn = $('auth-close2'), newBtn = $('auth-new');
+  if (goBtn) goBtn.hidden = AUTH2.revealed;
+  if (rejBtn) rejBtn.hidden = AUTH2.revealed;
+  if (copyBtn) copyBtn.hidden = !AUTH2.revealed;
+  if (closeBtn) closeBtn.hidden = !AUTH2.revealed;
+  if (newBtn) newBtn.hidden = !AUTH2.revealed;
+  var hint = $('auth-code-hint');
+  if (hint) {
+    hint.textContent = AUTH2.revealed ? '탭하면 복사돼요'
+      : (auth2FaceSupported() && AUTH2.faceOn ? (auth2FaceKind() + '로 확인한 뒤 코드가 보여요')
+                                              : '계속을 누르면 코드를 확인할 수 있어요');
+  }
+  var foot = $('auth-foot');
+  if (foot) {
+    foot.textContent = AUTH2.revealed ? '이 6자리 코드를 게스트에게 알려주세요.'
+      : (auth2FaceSupported() && AUTH2.faceOn ? '코드를 알려주거나 Face ID로 바로 확인할 수 있어요.'
+                                              : '계속을 누르면 6자리 코드가 보여요 · 게스트에게 알려주세요.');
   }
 }
 /* 호스트: 이 게스트가 2차 인증을 통과했나 (이미 받아 둔 기기는 그대로 통과) */
@@ -17982,17 +18238,137 @@ function auth2Allowed(id){
 /* 호스트: 인증 코드를 달라고 게스트에게 알린다 */
 function auth2Challenge(id){
   if (S.role !== 'host' || !AUTH2.on || !id) return;
+  /* '모르는 시도임' 으로 거절한 기기는 다시 들어오지 못한다 (방을 나갔다 오면 초기화) */
+  if (AUTH2.rejected[id]) {
+    try { send('auth-rejected', { reason: 'host-rejected' }, { to: id }); } catch (e0) {}
+    return;
+  }
   var now = Date.now();
   if (AUTH2.challengedAt[id] && now - AUTH2.challengedAt[id] < 1500) return;
   AUTH2.challengedAt[id] = now;
   var fresh = !AUTH2.waiting[id];
+  /* 새로운 참여 요청(대기열이 비어 있다가 시작)마다 6자리 코드를 새로 뽑는다 (12/04)
+     · 같은 게스트가 오타로 다시 넣는 동안에는 코드가 바뀌지 않는다 (waiting 이 남아 있으므로)
+     · 여러 기기가 동시에 기다릴 때는 먼저 받은 코드를 그대로 준다 */
+  if (fresh && auth2WaitingCount() === 0) {
+    AUTH2.code = auth2NewCode();
+    AUTH2.revealed = false;
+  }
   AUTH2.waiting[id] = now;
   auth2EnsureCode();
   send('auth-challenge', { need: true, hostId: S.clientId }, { to: id });
   if (fresh) {
-    setEvent('게스트가 인증 코드를 입력하고 있어요 · 6자리 코드를 알려주세요');
+    setEvent('게스트가 참여를 시도하고 있어요 · 계속을 눌러 인증 코드를 확인하세요');
     auth2Paint();
   }
+}
+
+/* 호스트: '계속' — 앱에서는 Face ID(기기 인증)를 거치고, 웹에서는 바로 코드를 연다 */
+function auth2Continue(){
+  if (S.role !== 'host' || !AUTH2.on) return;
+  if (!auth2WaitingCount()) { auth2Paint(true); return; }
+  if (AUTH2.revealed) return;
+  try { haptic(true); } catch (e) {}
+  if (!(auth2FaceSupported() && AUTH2.faceOn)) { auth2Reveal(); return; }
+  if (AUTH2.faceBusy) return;
+  auth2RunFace(function(result){
+    if (result === 'ok' || result === 'nobridge') { auth2Reveal(); return; }
+    if (result === 'cancel') { setEvent('확인을 취소했어요 · 다시 계속을 눌러 주세요'); return; }
+    if (result === 'timeout') { toast('응답이 없어요 · 다시 계속을 눌러 주세요', 2600); return; }
+    toast(auth2FaceKind() + ' 확인에 실패했어요 · 다시 시도해 주세요', 2800);
+    setEvent(auth2FaceKind() + ' 확인에 실패했어요 · 다시 계속을 눌러 주세요');
+  });
+}
+/* 호스트: 코드가 드러난 상태로 */
+function auth2Reveal(){
+  AUTH2.revealed = true;
+  auth2Paint(true);
+  try { haptic(false); } catch (e) {}
+  setEvent('인증 코드가 보여요 · 게스트에게 6자리 코드를 알려주세요');
+}
+/* 호스트: 네이티브 Face ID 요청 → 결과는 window.__nativeBiometricResult 로 돌아온다 */
+function auth2RunFace(cb){
+  var bridge = auth2FaceBridge();
+  if (!bridge) { cb('nobridge'); return; }
+  var id = 'a2' + Date.now().toString(36);
+  AUTH2.faceBusy = true;
+  AUTH2.faceId = id;
+  AUTH2.faceCb = cb;
+  clearTimeout(AUTH2.faceT);
+  AUTH2.faceT = setTimeout(function(){
+    if (AUTH2.faceId !== id) return;
+    AUTH2.faceId = ''; AUTH2.faceBusy = false;
+    var f = AUTH2.faceCb; AUTH2.faceCb = null;
+    if (f) f('timeout');
+  }, 25000);
+  try {
+    bridge.postMessage({
+      type: 'auth',
+      id: id,
+      reason: '게스트 참여 2차 인증 코드를 확인해요'
+    });
+    setEvent(auth2FaceKind() + '로 확인하는 중…');
+  } catch (e) {
+    AUTH2.faceBusy = false; AUTH2.faceId = ''; AUTH2.faceCb = null;
+    cb('error');
+  }
+}
+/* 네이티브(AppDelegate.SyncBiometrics)가 결과를 돌려주는 자리 */
+window.__nativeBiometricResult = function(id, ok, reason){
+  var rid = '', why = '';
+  try { rid = String(id == null ? '' : id); } catch (e) { rid = ''; }
+  try { why = String(reason == null ? '' : reason); } catch (e2) { why = ''; }
+  if (!AUTH2.faceId || rid !== AUTH2.faceId) return;
+  AUTH2.faceId = '';
+  AUTH2.faceBusy = false;
+  clearTimeout(AUTH2.faceT);
+  var cb = AUTH2.faceCb;
+  AUTH2.faceCb = null;
+  if (!cb) return;
+  if (ok) { cb('ok'); return; }
+  if (why === 'cancel' || why === 'userCancel' || why === 'systemCancel' || why === 'appCancel') { cb('cancel'); return; }
+  cb('fail');
+};
+/* 호스트: '모르는 시도임' — 대기 중인 시도를 모두 거절하고 시트를 닫는다 */
+function auth2Reject(){
+  if (S.role !== 'host') return;
+  var all = auth2WaitingIds(), ids = [], i;
+  for (i = 0; i < all.length; i++) if (!AUTH2.hiddenFor[all[i]]) ids.push(all[i]);
+  if (!ids.length) { AUTH2.revealed = false; auth2Paint(true); return; }
+  for (i = 0; i < ids.length; i++) {
+    AUTH2.rejected[ids[i]] = Date.now();
+    AUTH2.hiddenFor[ids[i]] = true;
+    delete AUTH2.waiting[ids[i]];
+    delete AUTH2.challengedAt[ids[i]];
+    delete AUTH2.tries[ids[i]];
+    delete AUTH2.lock[ids[i]];
+    try { send('auth-rejected', { reason: 'host-rejected' }, { to: ids[i] }); } catch (e) {}
+  }
+  AUTH2.revealed = false;
+  auth2Paint(true);
+  setEvent('참여 시도를 거절했어요 · 이 기기는 코드 없이 들어올 수 없어요');
+  toast('참여 시도를 거절했어요', 2400);
+  try { haptic(true); } catch (e2) {}
+}
+/* 호스트: 시트 닫기 — 이번 시도는 다시 띄우지 않는다 */
+function auth2Dismiss(){
+  var all = auth2WaitingIds(), i;
+  for (i = 0; i < all.length; i++) AUTH2.hiddenFor[all[i]] = true;
+  AUTH2.revealed = false;
+  auth2Paint(true);
+}
+/* 호스트: 게스트가 '새 코드 요청' 을 보냈다 */
+function onAuthNewCodeReq(m){
+  if (S.role !== 'host' || !AUTH2.on || !m || !m.from) return;
+  var id = m.from;
+  if (!AUTH2.waiting[id]) return;          /* 참여를 시도 중인 기기만 */
+  if (AUTH2.rejected[id]) return;
+  AUTH2.code = auth2NewCode();
+  AUTH2.revealed = false;
+  auth2Paint(true);
+  send('auth-challenge', { need: true, hostId: S.clientId, fresh: true }, { to: id });
+  setEvent('게스트가 새 코드를 요청했어요 · 계속을 눌러 새 코드를 확인하세요');
+  toast('새 인증 코드를 만들었어요', 2200);
 }
 /* 호스트: 게스트가 보낸 6자리 코드를 대조한다 */
 function onAuthSubmit(m){
@@ -18051,8 +18427,10 @@ function auth2Open(){
   if (err) { err.hidden = true; err.textContent = ''; }
   if (go) go.disabled = true;
   el.classList.remove('hidden');
+  try { auth2PaintBoxes(); } catch (eB) {}
   setEvent('호스트 인증이 필요해요 · 6자리 인증 코드를 입력해 주세요');
-  setTimeout(function(){ try { if (inp && document.activeElement !== inp) inp.focus(); } catch (e) {} }, 280);
+  setTimeout(function(){ try { if (inp && document.activeElement !== inp) inp.focus(); } catch (e) {}
+    try { auth2PaintBoxes(); } catch (eB2) {} }, 280);
 }
 function auth2Close(){
   AUTH2.need = false;
@@ -18092,8 +18470,12 @@ function onAuthChallenge(m){
   if (S.role !== 'guest' || !m || m.role !== 'host') return;
   noteHostId(m.hostId || m.from);
   markHost();
-  if (AUTH2.need) return;      /* 이미 입력 중이면 입력값을 건드리지 않는다 (요구가 다시 와도) */
+  if (AUTH2.need) {            /* 이미 입력 중이면 입력값을 건드리지 않는다 (요구가 다시 와도) */
+    if (m.fresh) { toast('새 코드가 도착했어요 · 호스트 화면의 코드를 입력해 주세요', 2600); auth2Err(''); }
+    return;
+  }
   auth2Open();
+  if (m.fresh) toast('새 코드가 도착했어요 · 호스트 화면의 코드를 입력해 주세요', 2600);
 }
 /* 게스트: 대조 결과 */
 function onAuthResult(m){
@@ -18114,6 +18496,7 @@ function onAuthResult(m){
   else if (typeof m.left === 'number' && m.left <= 2) msg = '코드가 맞지 않아요 · ' + m.left + '번 더 틀리면 잠시 기다려야 해요';
   if (!AUTH2.need) auth2Open();
   auth2Err(msg);
+  AUTH2.autoSent = '';          /* 같은 코드를 다시 넣어도 다시 보낼 수 있게 */
   var inp = $('auth-input');
   if (inp) { inp.value = ''; try { inp.focus(); } catch (e) {} }
   if ($('auth-submit')) $('auth-submit').disabled = true;
@@ -18125,6 +18508,27 @@ function onAuthOff(){
   auth2Close();
   setEvent('호스트가 2차 인증을 껐어요 · 다시 연결하는 중…');
   send('hello');
+}
+/* 게스트: 호스트가 '모르는 시도임' 으로 거절 — 창을 닫고 방에서 나간다 */
+function onAuthRejected(){
+  if (S.role !== 'guest') return;
+  auth2Close();
+  AUTH2.need = false;
+  AUTH2.passed = false;
+  setEvent('호스트가 참여를 거절했어요');
+  toast('호스트가 참여를 거절했어요', 3400);
+  try { haptic(true); } catch (e) {}
+  try { if (S.room) leaveRoom(); } catch (e1) {}
+  try { showScreen('home'); } catch (e2) {}
+}
+/* 게스트: '새 코드 요청' — 호스트에게 새 6자리 코드를 만들어 달라고 한다 */
+function auth2AskNewCode(){
+  if (S.role !== 'guest' || !AUTH2.need) return;
+  if (!S.hostId) { auth2Err('호스트를 찾는 중이에요 · 잠시 후 다시 시도해 주세요'); return; }
+  auth2Err('');
+  send('auth-newcode', { need: true }, { to: S.hostId });
+  setEvent('호스트에게 새 코드를 요청했어요');
+  toast('새 코드를 요청했어요 · 호스트 화면을 봐 주세요', 2400);
 }
 
 function initUI(){
@@ -18267,14 +18671,9 @@ function initUI(){
   if ($('set-backdrop')) $('set-backdrop').addEventListener('click', closeSettingsSheet);
 
   /* ---------- 게스트 참여 2차 인증 (12/04) ---------- */
-  if ($('auth-new')) $('auth-new').addEventListener('click', function(){
-    AUTH2.code = auth2NewCode();
-    auth2Paint(true);
-    try { haptic(true); } catch (eAH) {}
-    toast('새 인증 코드를 만들었어요 · 게스트에게 새 코드를 알려주세요', 2600);
-  });
+  /* 호스트 시트 — 계속(Face ID) · 모르는 시도임 · 코드 복사 · 닫기 */
   function auth2CopyCode(){
-    if (!AUTH2.on) return;
+    if (!AUTH2.on || !AUTH2.revealed) return;
     var code = auth2EnsureCode();
     function done(ok){ toast(ok ? ('인증 코드 ' + code + ' 를 복사했어요') : ('인증 코드는 ' + code + ' 예요'), 2400); }
     try {
@@ -18285,25 +18684,49 @@ function initUI(){
     } catch (eC) { /* 클립보드가 막혔으면 토스트로만 알린다 */ }
     done(copyFallback(code));
   }
+  if ($('auth-go')) $('auth-go').addEventListener('click', function(){ auth2Continue(); });
+  if ($('auth-reject')) $('auth-reject').addEventListener('click', function(){ auth2Reject(); });
+  if ($('auth-copy')) $('auth-copy').addEventListener('click', function(){ auth2CopyCode(); });
+  if ($('auth-new')) $('auth-new').addEventListener('click', function(){
+    AUTH2.code = auth2NewCode();
+    AUTH2.revealed = true;
+    auth2Paint(true);
+    try { haptic(true); } catch (eAH) {}
+    toast('새 인증 코드를 만들었어요 · 게스트에게 새 코드를 알려주세요', 2600);
+  });
   if ($('auth-code')) {
     $('auth-code').addEventListener('click', auth2CopyCode);
     $('auth-code').addEventListener('keydown', function(e){
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); auth2CopyCode(); }
     });
   }
+  if ($('auth-code-row')) {
+    $('auth-code-row').addEventListener('click', auth2CopyCode);
+    $('auth-code-row').addEventListener('keydown', function(e){
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); auth2CopyCode(); }
+    });
+  }
+  if ($('auth-close')) $('auth-close').addEventListener('click', function(){ auth2Dismiss(); });
+  if ($('auth-close2')) $('auth-close2').addEventListener('click', function(){ auth2Dismiss(); });
+
+  /* 게스트 입력 — 6칸은 하나의 입력칸(#auth-input)을 그대로 쓴다 (붙여넣기·지우기 모두 자연스럽게) */
   if ($('auth-input')) {
     $('auth-input').addEventListener('input', function(){
       var v = String(this.value || '').replace(/[^0-9]/g, '').slice(0, 6);
       if (v !== this.value) this.value = v;
       auth2Err('');
+      auth2PaintBoxes();
       if ($('auth-submit')) $('auth-submit').disabled = v.length !== 6;
       if (v.length === 6 && AUTH2.autoSent !== v) { AUTH2.autoSent = v; auth2Submit(); }
     });
     $('auth-input').addEventListener('keydown', function(e){
       if (e.key === 'Enter') { e.preventDefault(); auth2Submit(); }
     });
+    $('auth-input').addEventListener('focus', function(){ auth2PaintBoxes(); });
+    $('auth-input').addEventListener('blur', function(){ auth2PaintBoxes(); });
   }
   if ($('auth-submit')) $('auth-submit').addEventListener('click', function(){ auth2Submit(); });
+  if ($('auth-req')) $('auth-req').addEventListener('click', function(){ auth2AskNewCode(); });
   if ($('auth-cancel')) $('auth-cancel').addEventListener('click', function(){
     auth2Close();
     if (S.room) leaveRoom(); else showScreen('home');
@@ -18323,7 +18746,8 @@ function initUI(){
       ['data-haptic', function(v){ setPrefHaptic(v === 'on'); }],
       ['data-uistyle', function(v){ setPrefUiStyle(v); }],
       ['data-lowdata', function(v){ lowDataSet(v); }],
-      ['data-auth2', function(v){ auth2Set(v === 'on'); }]
+      ['data-auth2', function(v){ auth2Set(v === 'on'); }],
+      ['data-auth2face', function(v){ auth2SetFace(v === 'on'); }]
     ], gi, g, btns, bi;
     for (gi = 0; gi < groups.length; gi++) {
       g = groups[gi];

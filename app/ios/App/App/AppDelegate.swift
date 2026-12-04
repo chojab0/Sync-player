@@ -5,6 +5,7 @@ import AVFoundation
 import MediaPlayer
 import AudioToolbox
 import Network
+import LocalAuthentication
 
 /// 아이폰 앱(WKWebView)에서는 env(safe-area-inset-*) 이 0 으로 오는 경우가 있어
 /// 방 화면 헤더가 상태바·다이나믹 아일랜드 밑으로 들어간다 (12/02 스크린샷 제보).
@@ -120,6 +121,96 @@ final class SyncNetwork {
     /// 지금 상태를 웹으로 밀어 준다 (페이지가 새로 뜰 때마다 다시 부른다)
     func push() {
         SyncWeb.shared.eval("window.__setNetCellular && window.__setNetCellular(\(cellular ? "true" : "false"));")
+    }
+}
+
+/// Face ID / 기기 암호 — 게스트 참여 2차 인증 (12/04)
+///
+///  웹이 window.webkit.messageHandlers.syncBiometric.postMessage({type:'auth', id, reason}) 를 보내면
+///  LAContext 로 기기 인증(deviceOwnerAuthentication — Face ID, 안 되면 기기 암호)을 받고
+///  결과를 window.__nativeBiometricResult(id, ok, reason) 으로 돌려준다.
+///  · 켜자마자 자동으로 띄우지 않는다 — 호스트가 시트의 '계속'을 눌렀을 때만 부른다
+///  · 웹은 window.__nativeBiometric(faceid|touchid|passcode|'') 으로 이 껍데기의 지원 수준을 안다
+final class SyncBiometrics: NSObject, WKScriptMessageHandler {
+    static let shared = SyncBiometrics()
+    private var busy = false
+    private var ctx: LAContext?
+
+    /// 지금 기기가 무엇으로 확인할 수 있는지 (웹의 버튼 이름이 이 값을 쓴다)
+    static func capability() -> String {
+        let c = LAContext()
+        var err: NSError?
+        if c.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &err) {
+            if #available(iOS 11.0, *) {
+                if c.biometryType == .faceID { return "faceid" }
+                if c.biometryType == .touchID { return "touchid" }
+            }
+            return "touchid"
+        }
+        var err2: NSError?
+        if c.canEvaluatePolicy(.deviceOwnerAuthentication, error: &err2) { return "passcode" }
+        return ""
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "syncBiometric" else { return }
+        var id = "auth"
+        var reason = "게스트 참여 2차 인증 코드를 확인해요"
+        if let body = message.body as? [String: Any] {
+            if let v = body["id"] as? String, !v.isEmpty { id = v }
+            if let v = body["reason"] as? String, !v.isEmpty { reason = v }
+        }
+        authenticate(id: id, reason: reason)
+    }
+
+    func authenticate(id: String, reason: String) {
+        run {
+            guard !self.busy else { self.reply(id, ok: false, why: "busy"); return }
+            let c = LAContext()
+            c.localizedCancelTitle = "취소"
+            c.localizedFallbackTitle = "기기 암호 사용"
+            var err: NSError?
+            guard c.canEvaluatePolicy(.deviceOwnerAuthentication, error: &err) else {
+                self.reply(id, ok: false, why: "unavailable")
+                return
+            }
+            self.busy = true
+            self.ctx = c
+            c.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { ok, error in
+                DispatchQueue.main.async {
+                    self.busy = false
+                    self.ctx = nil
+                    if ok {
+                        SyncHaptics.shared.tap()
+                        self.reply(id, ok: true, why: "")
+                        return
+                    }
+                    self.reply(id, ok: false, why: self.reasonName(error))
+                }
+            }
+        }
+    }
+
+    /// 웹이 구분해서 안내할 수 있게 이유를 짧은 이름으로
+    private func reasonName(_ error: Error?) -> String {
+        guard let e = error as NSError? else { return "fail" }
+        switch e.code {
+        case LAError.userCancel.rawValue: return "cancel"
+        case LAError.systemCancel.rawValue: return "systemCancel"
+        case LAError.appCancel.rawValue: return "appCancel"
+        case LAError.userFallback.rawValue: return "fallback"
+        case LAError.biometryNotAvailable.rawValue, LAError.passcodeNotSet.rawValue: return "unavailable"
+        case LAError.biometryLockout.rawValue: return "lockout"
+        default: return "fail"
+        }
+    }
+
+    private func reply(_ id: String, ok: Bool, why: String) {
+        SyncWeb.shared.eval("window.__nativeBiometricResult && window.__nativeBiometricResult('\(jsQuote(id))', \(ok ? "true" : "false"), '\(jsQuote(why))');")
+    }
+
+    private func run(_ body: @escaping () -> Void) {
+        if Thread.isMainThread { body() } else { DispatchQueue.main.async(execute: body) }
     }
 }
 
@@ -818,11 +909,14 @@ final class SyncChrome: NSObject, UITabBarControllerDelegate, WKScriptMessageHan
         installed = true
         let uc = webView.configuration.userContentController
         uc.add(SyncHaptics.shared, name: "nativeHaptic")
+        uc.add(SyncBiometrics.shared, name: "syncBiometric")
         uc.add(self, name: "nativeUI")
+        let bioCap = SyncBiometrics.capability()
         let boot = WKUserScript(source: """
             window.__nativeTabBar = true;
             window.__nativeMini = true;
             window.__nativeHaptic = true;
+            window.__nativeBiometric = '\(bioCap)';
             window.__nativeMenu = '\(menuCapability)';
             window.__nativeTabBarInset = \(Int(stripHeight));
             window.__netCellular = \(SyncNetwork.shared.cellular ? "true" : "false");
@@ -843,7 +937,7 @@ final class SyncChrome: NSObject, UITabBarControllerDelegate, WKScriptMessageHan
         SyncHaptics.shared.prepare()
 
         // 이미 떠 있는 문서에도 지금 값을 넣어 준다 + 뒤늦게 붙었을 때도 즉시 재바인딩 (빌드 10)
-        SyncWeb.shared.eval("window.__nativeTabBar = true; window.__nativeMini = true; window.__nativeHaptic = true; window.__nativeMenu = '\(menuCapability)'; window.nativeTabBarInset && window.nativeTabBarInset(\(Int(stripHeight))); window.__ntxRebind && window.__ntxRebind();")
+        SyncWeb.shared.eval("window.__nativeTabBar = true; window.__nativeMini = true; window.__nativeHaptic = true; window.__nativeBiometric = '\(bioCap)'; window.__nativeMenu = '\(menuCapability)'; window.nativeTabBarInset && window.nativeTabBarInset(\(Int(stripHeight))); window.__ntxRebind && window.__ntxRebind();")
         NotificationCenter.default.addObserver(forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { self?.layout() }
         }

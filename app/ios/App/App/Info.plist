@@ -49,5 +49,7 @@
 	<array>
 		<string>audio</string>
 	</array>
+	<key>NSFaceIDUsageDescription</key>
+	<string>게스트 참여 2차 인증을 확인하기 위해 Face ID를 사용합니다.</string>
 </dict>
 </plist>

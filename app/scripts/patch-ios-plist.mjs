@@ -1,6 +1,7 @@
 // iOS Info.plist 보정 — 빌드 직전에 한 번 돌려서 확실히 반영되게 한다.
 //   ① UIBackgroundModes = [audio]  : 화면을 꺼도·다른 앱으로 가도 재생이 이어지게
 //   ② UIRequiredDeviceCapabilities armv7 → arm64 : 요즘 기기에서 설치가 막히지 않게
+//   ③ NSFaceIDUsageDescription     : 게스트 참여 2차 인증의 Face ID 확인 (12/04)
 // 여러 번 돌려도 결과가 같다(멱등).
 //   실행: node scripts/patch-ios-plist.mjs   (또는 npm run ios:plist)
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -38,6 +39,13 @@ if (!plist.includes('<key>UIBackgroundModes</key>')) {
 if (plist.includes('<string>armv7</string>')) {
   plist = plist.replace(/<string>armv7<\/string>/g, '<string>arm64</string>');
   changes.push('UIRequiredDeviceCapabilities armv7 → arm64');
+}
+
+// ③ Face ID 사용 설명
+if (!plist.includes('<key>NSFaceIDUsageDescription</key>')) {
+  const block = '\t<key>NSFaceIDUsageDescription</key>\n\t<string>게스트 참여 2차 인증을 확인하기 위해 Face ID를 사용합니다.</string>\n';
+  plist = plist.replace(/\n<\/dict>\s*<\/plist>\s*$/, '\n' + block + '</dict>\n</plist>\n');
+  changes.push('NSFaceIDUsageDescription 추가');
 }
 
 writeFileSync(plistPath, plist);

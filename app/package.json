@@ -1,6 +1,6 @@
 {
   "name": "sync-player-app",
-  "version": "2.5.0",
+  "version": "2.7.0",
   "private": true,
   "description": "SYNC — 같은 노래를 여러 기기에서 동시에 트는 앱의 Android/iOS 껍데기 (Capacitor)",
   "scripts": {
