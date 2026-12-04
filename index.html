@@ -20268,14 +20268,24 @@ function i2Watchdog(){
       if (!i2 || !i2.classList || !i2.classList.contains('i2-run') || i2.classList.contains('i2-static')) return;
       if (i2.classList.contains('i2-soft')) return;      /* 움직임 줄이기 페이드는 감시하지 않는다 */
       if (typeof window.getComputedStyle !== 'function') return;
-      var d = (document.querySelectorAll ? document.querySelector('.intro2 .i2-d4') : null) || $('i2-d4');
+      /* 12/05 — 느린 기기에서는 애니메이션이 조금 늦게 끝날 뿐인데도 1.2초에 재단해
+         다섯 개를 '탁' 붙여 버렸다(그러면 또 애니메이션이 없는 것처럼 보인다).
+         실제로 애니메이션이 걸려 있으면(running/finished) 절대 손대지 않고,
+         아예 걸리지 않은 경우에만 마지막 장면으로 넘긴다. */
+      var box = document.querySelector('#screen-intro .intro2');
+      var anims = null;
+      try { anims = box && box.getAnimations ? box.getAnimations({ subtree: true }) : null; } catch (eA) { try { anims = box && box.getAnimations ? box.getAnimations() : null; } catch (eB) { anims = null; } }
+      if (anims && anims.length) return;
+      var d = (document.querySelector ? document.querySelector('.intro2 .i2-d4') : null) || $('i2-d4');
       if (!d) return;
-      var op = 0;
+      var b = document.querySelector ? document.querySelector('#screen-intro .intro2 .i2-brand') : null;
+      var op = 0, bo = 0;
       try { op = parseFloat(window.getComputedStyle(d).opacity); } catch (e0) { return; }
+      try { bo = b ? parseFloat(window.getComputedStyle(b).opacity) : 0; } catch (e1) { bo = 0; }
       if (!isFinite(op)) return;
-      if (op < 0.5) i2.classList.add('i2-static');
+      if (op < 0.5 && !(bo > 0.5)) i2.classList.add('i2-static');
     } catch (e) {}
-  }, 1200);
+  }, 1400);
 }
 
 /* =========================================================
