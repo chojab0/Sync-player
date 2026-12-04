@@ -7261,8 +7261,9 @@ function onMessage(raw){
     if (!auth2Allowed(m.from)) {
       if (m.type === 'hello') onHello(m);
       else if (m.type === 'auth-submit') onAuthSubmit(m);
-      else if (m.type === 'presence-req') send('presence', { hostId: S.clientId }, { to: m.from });
-      else if (m.type === 'ping') send('pong', { t1: m.t1, t2: Date.now(), t3: Date.now() }, { to: m.from });
+      else if (m.type === 'presence-req') { send('presence', { hostId: S.clientId }, { to: m.from }); auth2Challenge(m.from); }
+      /* hello 를 놓쳤더라도 5초 heartbeat 만 오면 인증창이 뜨게 — 기다리기만 하는 일이 없게 (12/04) */
+      else if (m.type === 'ping') { send('pong', { t1: m.t1, t2: Date.now(), t3: Date.now() }, { to: m.from }); auth2Challenge(m.from); }
       else if (m.type === 'bye') onBye(m);
       return;
     }
@@ -17984,11 +17985,14 @@ function auth2Challenge(id){
   var now = Date.now();
   if (AUTH2.challengedAt[id] && now - AUTH2.challengedAt[id] < 1500) return;
   AUTH2.challengedAt[id] = now;
+  var fresh = !AUTH2.waiting[id];
   AUTH2.waiting[id] = now;
   auth2EnsureCode();
   send('auth-challenge', { need: true, hostId: S.clientId }, { to: id });
-  setEvent('게스트가 인증 코드를 입력하고 있어요 · 6자리 코드를 알려주세요');
-  auth2Paint();
+  if (fresh) {
+    setEvent('게스트가 인증 코드를 입력하고 있어요 · 6자리 코드를 알려주세요');
+    auth2Paint();
+  }
 }
 /* 호스트: 게스트가 보낸 6자리 코드를 대조한다 */
 function onAuthSubmit(m){
@@ -18088,6 +18092,7 @@ function onAuthChallenge(m){
   if (S.role !== 'guest' || !m || m.role !== 'host') return;
   noteHostId(m.hostId || m.from);
   markHost();
+  if (AUTH2.need) return;      /* 이미 입력 중이면 입력값을 건드리지 않는다 (요구가 다시 와도) */
   auth2Open();
 }
 /* 게스트: 대조 결과 */
