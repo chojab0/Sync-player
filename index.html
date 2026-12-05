@@ -671,13 +671,12 @@ html.tv-lite .yt-shield{background:transparent}
 .fs-lyr-state{margin:0;font-size:10.5px;color:var(--dim2);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:0}
 .fs-lyr-state:empty{display:none}
 .fs-lyr{flex:1;min-height:0;border-radius:16px;overflow:hidden;position:relative}
-/* 위아래 페이드 — 12/03: mask-image 는 스크롤·isolation 과 겹치면 iOS 에서 가사 타일을 통째로 날렸다.
-   같은 느낌을 pointer-events:none 인 그라데이션 두 장으로 낸다. */
-.fs-lyr::before,.fs-lyr::after{
-  content:'';position:absolute;left:0;right:0;height:9%;min-height:18px;z-index:3;pointer-events:none;
-}
-.fs-lyr::before{top:0;background:linear-gradient(180deg,#000 0%,rgba(0,0,0,0) 100%)}
-.fs-lyr::after{bottom:0;background:linear-gradient(0deg,#000 0%,rgba(0,0,0,0) 100%)}
+/* 12/05 — 가사 위아래 검은 막대 제거
+   · 예전엔 .fs-lyr::before/::after 로 위아래를 #000 그라데이션으로 덮어 '페이드'를 냈다.
+     그런데 여기 배경은 순검정이 아니라 표지 블러라서, 그 띠가 그대로 '검은 막대'로 보였다.
+   · mask-image 로 바꾸는 방법은 12/03 에 iOS WebKit 에서 가사 타일을 통째로 날렸다(초당 41회 깜빡임).
+   · 그래서 지금은 어떤 페이드 레이어도 두지 않는다 — 줄 자체가 .past/.near 색으로 멀어지며 흐려져
+     끝단이 자연스럽고, 배경이 그대로 비친다. */
 .fs-lyr .lyr-lines{padding:38% 4px 38%;padding-right:calc(4px + 6%);height:100%;max-height:none}
 .fs-lyr .lyr-line{--lyr-sz:calc(var(--lyr-sz-fs,17px) * var(--lyr-scale-fs,1));font-size:var(--lyr-sz);line-height:1.5;padding:6px 0}
 .fs-lyr .lyr-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;padding:0 18px}
@@ -4886,10 +4885,8 @@ body.fs-open #screen-room .topbar{visibility:hidden!important;pointer-events:non
   html.is-native .fs-lyr-state{display:none}
   html.is-native .fs-lyr{
     background:transparent;border:none;padding:0;
-    -webkit-mask-image:linear-gradient(180deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
-    mask-image:linear-gradient(180deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+    /* 12/05 — 위아래를 투명으로 깎던 mask 도 걷어냈다(검은 띠·깜빡임 없이 배경이 그대로 비친다) */
   }
-  html.is-native .fs-lyr::before,html.is-native .fs-lyr::after{display:none!important}
   html.is-native .fs-lyr .lyr-lines{padding-top:16%;padding-bottom:24%;text-align:left}
   /* 오른쪽 아래 세로 동그란 버튼 + 왼쪽 아래 재생바/컨트롤 + 닫기 버튼 — 2초 뒤 자동 숨김, 터치 시 복귀 */
   html.is-native .fs-dock,
@@ -6851,6 +6848,8 @@ var S = {
   directTap: false,          /* 유튜브 화면을 직접 누르기로 한 상태 — 보호막을 잠시 비켜 둔다 (12/01) */
   audioUnlocked: false, audioBlocked: false, correcting: false, tapCd: 0,
   forceSync: false, forceTimer: null, postSeekTimer: null, postSeekGen: 0,
+  /* 곡이 바뀐 직후의 자동 재정렬 (12/05) · trackGen = 지금 창의 세대, trackSyncUntil = 시계 오차를 다시 보는 창 끝 */
+  trackGen: 0, trackTimers: [], trackSyncUntil: 0, trackSamples: [],
   ytEndSeen: 0, ytEndLock: false, volume: 1,
   startRaf: 0, startGen: 0, startCheck: null, ytState: -1, ytIdleSince: 0, lyricsDirty: false,
   hostFile: null, roomFull: false, roomClosed: false, saidBye: false, primeGen: 0, introTimers: [], introPhase: 0,
@@ -8064,6 +8063,131 @@ function syncAfterStart(){
   }, 220);
 }
 
+/* 곡이 바뀌면 호스트·게스트가 각자 새 영상/파일을 불러오는 시간이 달라 시작 직후 몇백 ms 가 벌어진다.
+   기존 문턱(파일 0.18s · 유튜브 0.45s)은 그 정도를 '지나가는 오차'로 보고 넘겼고,
+   유튜브 자동 탐색은 2.5초에 한 번뿐이라 박자가 어긋난 채로 한참 갔다 →
+   곡이 바뀐 뒤 안정화 구간(0.9s · 2.3s · 3.9s)에서 훨씬 좁은 문턱으로 위치를 다시 맞는다. */
+var TRACK_SYNC = { steps: [900, 2300, 3900], file: 0.06, yt: 0.07, host: 0.13, retry: 430, maxTries: 2, window: 5200 };
+
+/* 정렬 판단에 쓰는 위치 — 유튜브 getCurrentTime 은 250ms 단위로만 갱신돼 그대로 믿을 수 없다.
+   재생 중이면 보간값(ytSmoothPos)이 실제 시각에 훨씬 가깝다. 파일은 currentTime 이 정확하다. */
+function alignPos(){ return isYouTube() ? ytSmoothPos() : (audio.currentTime || 0); }
+
+/* 유튜브가 지금 위치를 짚어도 되는 상태인가 — 버퍼링(3)·광고·미시작이면 아니다
+   (버퍼링 중 seekTo 는 소리를 두 번 끊고, 위치도 아직 안 흘러서 재는 값이 뜻이 없다) */
+function ytAlignReady(){
+  if (!isYouTube()) return true;
+  if (!YT.player || !YT.ready) return false;
+  var st = -1;
+  try { st = YT.player.getPlayerState(); } catch (e) { st = -1; }
+  if (typeof st !== 'number' || st < 0) st = S.ytState;
+  return st === 1;
+}
+
+function trackSyncStop(){
+  for (var i = 0; i < S.trackTimers.length; i++) { try { clearTimeout(S.trackTimers[i]); } catch (e) {} }
+  S.trackTimers = [];
+  S.trackGen++;
+}
+
+/* 게스트 · 곡이 바뀐 직후의 자동 재정렬 창을 연다 (같은 창이 다시 열리면 앞의 것은 버린다) */
+function trackSyncBurst(){
+  if (S.role !== 'guest') return;
+  trackSyncStop();
+  var gen = S.trackGen;
+  S.trackSyncUntil = Date.now() + TRACK_SYNC.window;
+  S.trackSamples = [];
+  for (var i = 0; i < TRACK_SYNC.steps.length; i++) {
+    (function(ms){
+      var t = setTimeout(function(){
+        if (gen !== S.trackGen) return;
+        if (!S.playing || !mediaHas() || !S.synced) return;
+        /* 곡을 불러오는 동안 잰 왕복은 튈 수 있다 — 위치를 짚기 직전에 한 번 더 잰다 */
+        try { if (S.connected) send('ping', { t1: Date.now() }); } catch (e) {}
+        var t2 = setTimeout(function(){ if (gen === S.trackGen) trackSyncAlign(gen, 0); }, 140);
+        S.trackTimers.push(t2);
+      }, ms);
+      S.trackTimers.push(t);
+    })(TRACK_SYNC.steps[i]);
+  }
+}
+
+function trackSyncRetry(gen, tries){
+  var t = setTimeout(function(){
+    if (gen !== S.trackGen) return;
+    trackSyncAlign(gen, tries + 1);
+  }, TRACK_SYNC.retry);
+  S.trackTimers.push(t);
+}
+
+/* 게스트 · 안정화 시점마다 위치를 잡는다
+   · 세 번 재서 두 번 이상 같은 쪽으로 벗어났을 때만 움직인다(한 번 튄 값으로 소리를 건드리지 않는다)
+   · 유튜브가 아직 버퍼링(3)이거나 재생이 안 걸렸으면 seekTo 를 걸지 않고 잠깐 뒤 다시 본다
+     (버퍼링 중 seekTo 는 소리를 두 번 끊겼다 · 12/01) */
+function trackSyncAlign(gen, tries){
+  if (gen !== S.trackGen) return;
+  if (S.role !== 'guest' || !S.playing || !mediaHas() || !S.synced) return;
+  var yt = isYouTube();
+  if (yt && !ytAlignReady()) {
+    if (tries < TRACK_SYNC.maxTries) trackSyncRetry(gen, tries);
+    return;
+  }
+  var lim = (yt ? TRACK_SYNC.yt : TRACK_SYNC.file) * 1000;
+  var s = [], n = 0;
+  function sample(){
+    if (gen !== S.trackGen || !S.playing) return;
+    s.push((alignPos() - timelinePos()) * 1000);
+    if (++n < 3) { var t = setTimeout(sample, 150); S.trackTimers.push(t); return; }
+    var over = 0, lost = 0;
+    for (var i = 0; i < s.length; i++) {
+      if (Math.abs(s[i]) > lim) over++;
+      if (Math.abs(s[i]) > 6000) lost++;
+    }
+    if (over < 2) return;
+    if (lost >= 2) { if (yt) showTap(); return; }      /* 광고·막힘은 억지로 당기지 않는다 */
+    var expect = timelinePos();
+    if (yt) {
+      S.ytSeekAt = Date.now();                         /* tick 의 자동 탐색과 겹치지 않게 */
+      ytSeekTo(expect);
+      if (tries === 0) postSeekAlign();                /* 버퍼링으로 다시 밀리는 것까지 한 번 더 */
+    } else {
+      S.correcting = false;
+      setRate(1);
+      setAudioTime(expect);
+    }
+    S.drift = 0;
+    setEvent('다음 곡 시작에 맞춰 박자를 다시 맞췄어요');
+    updateSyncUI();
+  }
+  sample();
+}
+
+/* 호스트 · 곡이 바뀌고 시작이 버퍼링으로 늦어졌으면 기준 타임라인을 내 실제 위치에 다시 앉힌다.
+   게스트는 이 타임라인을 기준으로 맞추므로, 호스트가 늦은 채로 두면 모두가 그만큼 어긋난다. */
+function hostAnchorSoon(gen){
+  if (S.role !== 'host') return;
+  setTimeout(function(){ hostAnchorAlign(gen); }, 1300);
+  setTimeout(function(){ hostAnchorAlign(gen); }, 2800);
+}
+function hostAnchorAlign(gen){
+  if (S.role !== 'host' || gen !== S.startGen) return;
+  if (!S.playing || !mediaHas() || S.pendingStart) return;
+  if (!ytAlignReady()) return;                         /* 영상이 아직 흐르지 않으면 재지 않는다 */
+  var s = [], n = 0;
+  function sample(){
+    if (S.role !== 'host' || gen !== S.startGen || !S.playing) return;
+    s.push((alignPos() - timelinePos()) * 1000);
+    if (++n < 3) { setTimeout(sample, 150); return; }
+    var over = 0;
+    for (var i = 0; i < s.length; i++) if (Math.abs(s[i]) > TRACK_SYNC.host * 1000) over++;
+    if (over < 2) return;                              /* 눈에 안 띄는 차이는 그대로 */
+    S.anchorPos = Math.max(0, alignPos());
+    S.anchorHostTime = toHost(Date.now());
+    updateSyncUI();
+  }
+  sample();
+}
+
 function scheduleStart(pos, startAtHost){
   clearTimeout(S.startTimer);
   if (S.startRaf) { try { cancelAnimationFrame(S.startRaf); } catch (e) {} S.startRaf = 0; }
@@ -8096,6 +8220,10 @@ function scheduleStart(pos, startAtHost){
     seekAndPlay(pos);
     setEvent('재생 중');
     syncAfterStart();
+    /* 12/05 — 곡이 바뀌면 시작 직후 몇백 ms 가 벌어진다: 게스트는 좁은 문턱으로 두어 번 다시 맞고,
+       호스트는 내 시작이 늦지 않았는지 살핀다(기준 타임라인을 내 실제 위치에 다시 앉힌다) */
+    try { trackSyncBurst(); } catch (eTS) {}
+    try { hostAnchorSoon(gen); } catch (eHA) {}
   };
   /* setTimeout 이 백그라운드에서 1초 단위로 밀릴 때를 대비해 rAF 로도 같은 시각을 본다 */
   var poll = function(){
@@ -8178,10 +8306,25 @@ function onPong(m){
   if (best) S.rtt = Math.round(best.rtt);
   if (!S.syncDone && S.samples.length >= 5) finishSync();
   else if (S.synced && best && !S.playing) S.offset = best.offset;
+  else if (S.synced && S.trackSyncUntil > Date.now()) trackSyncOffset(offset, rtt);
 
   if (S.hostId) send('report', { rtt: S.rtt, offset: Math.round(S.offset), drift: Math.round(S.drift), synced: S.synced }, { to: S.hostId });
   updatePeers();
   updateSyncUI();
+}
+
+/* 곡이 바뀐 직후의 창에서만 — 그새 잰 표본으로 시계 오차를 한 번 다듬는다.
+   지금 값과 250ms 안쪽이고 왕복이 최근 최솟값에서 크게 나쁘지 않은 표본만 받는다
+   (곡을 불러오는 동안 튄 표본으로 기준을 흔들면 오히려 박자가 어긋난다). */
+function trackSyncOffset(offset, rtt){
+  if (!S.trackSamples) S.trackSamples = [];
+  S.trackSamples.push({ rtt: rtt, offset: offset });
+  if (S.trackSamples.length > 8) S.trackSamples.shift();
+  var best = S.trackSamples.slice().sort(function(a, b){ return a.rtt - b.rtt; })[0];
+  if (!best) return;
+  if (best.rtt > (S.rtt || 9999) + 60) return;
+  if (Math.abs(best.offset - S.offset) >= 250) return;
+  S.offset = best.offset;
 }
 
 function finishSync(){
@@ -8319,6 +8462,7 @@ function loadBlob(blob, name, size, url){
         /* 게스트가 로컬 파일을 골랐거나 곡을 막 받았을 때 · 지금 타임라인 위치로 맞춰 재생 */
         seekAndPlay(timelinePos());
         if (S.role === 'guest') setEvent('동시 재생에 합류했어요 · 호스트와 같은 위치예요');
+        if (S.role === 'guest') { try { trackSyncBurst(); } catch (eTB) {} }   /* 새 파일이 뜬 순간부터 다시 맞춘다 (12/05) */
       }
     }
     audio.addEventListener('loadedmetadata', finish, { once: true });
@@ -9808,9 +9952,11 @@ function onYtReady(){
   try { seekPaintNow(); } catch (e0) {}     /* duration 이 막 들어왔다 — 진행바를 바로 채운다 */
   var want = YT.want;
   YT.want = null;
-  if (want) { ytSeekTo(want.pos); if (want.play) ytPlay(); return; }
-  if (S.playing) { ytSeekTo(timelinePos()); ytPlay(); }
+  if (want) { ytSeekTo(want.pos); if (want.play) ytPlay(); }
+  else if (S.playing) { ytSeekTo(timelinePos()); ytPlay(); }
   else ytSeekTo(S.anchorPos || 0);
+  /* 새 플레이어가 준비된 순간부터 안정화 창을 다시 연다 — 기기가 늦게 떠도 박자를 다시 맞춘다 (12/05) */
+  if (S.role === 'guest' && S.playing) { try { trackSyncBurst(); } catch (eTSR) {} }
 }
 
 function onYtState(e){
@@ -22220,7 +22366,16 @@ try {
     queueNext: function(){ return queueNext(); },
     queuePrev: function(){ return queuePrev(); },
     state: function(){ return S; },
-    menuPending: function(){ return NATIVE_MENU.pending; }
+    menuPending: function(){ return NATIVE_MENU.pending; },
+    /* 다음 곡 자동 재정렬 (12/05) — 화면을 거치지 않고 같은 함수를 직접 불러 본다 */
+    yt: function(){ return YT; },
+    applyState: function(st){ return applyState(st); },
+    trackSyncBurst: function(){ return trackSyncBurst(); },
+    trackSyncAlign: function(gen, tries){ return trackSyncAlign(gen == null ? S.trackGen : gen, tries || 0); },
+    trackSyncInfo: function(){ return { gen: S.trackGen, timers: S.trackTimers.length, until: S.trackSyncUntil, steps: TRACK_SYNC.steps.slice(), drift: S.drift }; },
+    trackSyncOffset: function(offset, rtt){ return trackSyncOffset(offset, rtt); },
+    hostAnchorAlign: function(){ return hostAnchorAlign(S.startGen); },
+    hostAnchorSoon: function(){ return hostAnchorSoon(S.startGen); }
   };
 } catch (eAPI) {}
 
