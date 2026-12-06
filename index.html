@@ -436,8 +436,12 @@ body:not(.ui-classic) .intro-bottom{animation:introRise .6s cubic-bezier(.22,1,.
 .yt-fold{
   flex:0 0 auto;width:30px;height:30px;border-radius:11px;display:flex;align-items:center;justify-content:center;
   background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);color:var(--dim);
-  font-size:11px;line-height:1;transition:transform .18s ease,background .14s ease,color .14s ease;
+  line-height:1;transition:transform .18s ease,background .14s ease,color .14s ease;
 }
+/* 12/06 — 글리프 '▾' 가 iOS 앱(WKWebView)에서 점 하나만큼 작게 찍혔다(제보 영상).
+   글꼴 대체에 기대지 않게 선으로 그린 꺾쇠 SVG 로 바꾼다 — 크기는 CSS 가 정한다 */
+.yt-fold svg{width:13px;height:13px;display:block;flex:0 0 auto;transition:transform .2s ease}
+.yt-card.is-collapsed .yt-fold svg{transform:rotate(-90deg)}
 .yt-fold:active{transform:scale(.93);background:rgba(255,255,255,.12)}
 .yt-body{
   max-height:1200px;opacity:1;overflow:hidden;
@@ -4559,7 +4563,9 @@ html.is-native #screen-room .sync-card{
   background:var(--nt-glass);border:1px solid var(--nt-line);box-shadow:var(--nt-shadow);
   -webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);
 }
-html.is-native #screen-room .yt-card{border-radius:22px;overflow:hidden}
+html.is-native #screen-room .yt-card{border-radius:22px}
+/* 12/06 — 카드에 overflow:hidden 을 걸면 영상(iframe)을 자르는 합성 레이어가 하나 더 생긴다.
+   그 레이어가 스크롤 중에 카드 내용과 어긋나 그리는 일이 있어 잘림은 영상 상자(.yt-stage)에만 맡긴다. */
 
 /* ---------- 설정 : iOS 그룹 인셋 리스트 ---------- */
 html.is-native #screen-settings{background:#050506}
@@ -5328,20 +5334,31 @@ html.is-native #screen-room .room-shell{
   min-height:0;
   width:100%;
   overflow-y:auto;
-  -webkit-overflow-scrolling:touch;
+  /* 12/06 — 방 카드가 스크롤·재생 중에 통째로 사라지던 문제(제보 영상 13:35)
+     · 이 스크롤 상자는 -webkit-overflow-scrolling:touch 로 '옛 합성 스크롤 레이어'를 켜 두었다.
+       그 레이어의 타일이 유튜브 iframe·60fps 파형 캔버스와 섞이면, iOS WKWebView 가 타일을 비운 채
+       한두 프레임 그리는 일이 생긴다 → 카드 배경·글자가 뚫린 듯 보인다(프레임에 그대로 찍혔다).
+       iOS 13+ 는 overflow:auto 만으로도 관성 스크롤이 되므로 옛 경로를 끈다.
+     · 레이어를 새로 만드는 속성(transform·will-change·filter)도 이 상자에는 두지 않는다. */
+  -webkit-overflow-scrolling:auto;
   overscroll-behavior-y:contain;
-  padding:20px 18px calc(var(--nt-h, 56px) + 96px)!important;
+  transform:none;
+  will-change:auto;
+  padding:20px 18px calc(var(--nt-h, 56px) + 104px)!important;
 }
 html.is-native.native-tabbar #screen-room .room-shell{
-  padding-bottom:calc(var(--nt-inset, 96px) + 78px)!important;
+  padding-bottom:calc(var(--nt-inset, 96px) + 96px)!important;
 }
 
-/* ③ 키보드가 올라온 동안 — 스크롤 영역 아래를 키보드 높이만큼 비워 끝까지 스크롤되게 */
+/* ③ 키보드가 올라온 동안 — 스크롤 영역 아래를 키보드 높이만큼 비워 끝까지 스크롤되게
+   · 12/06 — 탭바 자리(--nt-inset)는 키보드가 올라와도 그대로 더한다.
+     예전엔 키보드 높이로 '바꿔' 버려서, 키보드 상태가 늦게 풀리면 마지막 카드가
+     하단 탭바 뒤로 들어가 잘렸다(제보 영상) → 더하기로 바꾼다. */
 html.is-native.kb-on #screen-room .room-shell{
-  padding-bottom:calc(var(--kb-h, 0px) + 28px)!important;
+  padding-bottom:calc(var(--kb-h, 0px) + var(--nt-inset, 96px) + 44px)!important;
 }
 html.is-native.kb-on .screen{
-  padding-bottom:calc(var(--kb-h, 0px) + 28px)!important;
+  padding-bottom:calc(var(--kb-h, 0px) + var(--nt-inset, 96px) + 44px)!important;
 }
 
 /* =========================================================
@@ -5636,7 +5653,7 @@ html.is-native #auth-host .sheet-group{
     </button>
     <button class="upd-link" id="btn-upd" type="button">
       <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11"/><path d="M7.8 10.4 12 14.6l4.2-4.2"/><path d="M4.5 18.5h15"/></svg>
-      v2.7 업데이트 내역
+      v2.8 업데이트 내역
     </button>
   </div>
 </section>
@@ -5762,7 +5779,7 @@ html.is-native #auth-host .sheet-group{
       <span class="yt-head-title">유튜브</span>
       <span class="yt-low" id="yt-low-badge" hidden>저데이터 · 144p</span>
       <span class="yt-head-now" id="yt-now">유튜브 영상</span>
-      <button class="yt-fold" id="btn-yt-fold" type="button" aria-expanded="true" aria-label="유튜브 영상 접기">▾</button>
+      <button class="yt-fold" id="btn-yt-fold" type="button" aria-expanded="true" aria-label="유튜브 영상 접기"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.6 12 15.4 18 9.6"/></svg></button>
     </div>
     <div class="yt-body" id="yt-body">
     <div class="yt-stage" id="yt-stage">
@@ -6453,7 +6470,7 @@ html.is-native #auth-host .sheet-group{
       </div>
       <p class="set-hint" id="set-lowdata-hint">셀룰러에서는 유튜브를 가장 낮은 화질(144p)로 틀고, 검색 그림도 작게 불러와요</p>
       <div class="set-foot">
-        <button class="set-upd-btn" id="set-upd" type="button">v2.7 업데이트 내역 보기</button>
+        <button class="set-upd-btn" id="set-upd" type="button">v2.8 업데이트 내역 보기</button>
       </div>
     </div>
   </div>
@@ -6571,15 +6588,15 @@ html.is-native #auth-host .sheet-group{
           <span class="upd-core">SYNC</span>
         </div>
         <div class="upd-hero-txt">
-          <strong class="upd-ver" id="upd-ver">v2.7</strong>
-          <span class="upd-tag" id="upd-tag">게스트 참여 2차 인증 · Face ID</span>
+          <strong class="upd-ver" id="upd-ver">v2.8</strong>
+          <span class="upd-tag" id="upd-tag">카드가 비던 문제 · 탭바 뒤 카드 · 접기 버튼</span>
         </div>
       </div>
       <p class="upd-label">바뀐 점</p>
       <ul class="upd-list" id="upd-list">
-        <li><b>참여할 때만 뜨는 인증</b><span>누군가 방에 참여하려 할 때만 아래에서 시트가 올라와요. 평소 방 화면은 그대로 깔끔해요.</span></li>
-        <li><b>Face ID로 바로 확인</b><span>계속을 누르면 Face ID(기기 암호)로 한 번 더 확인하고 6자리 코드를 보여 줘요. 모르는 시도면 바로 거절할 수 있어요.</span></li>
-        <li><b>6칸 코드 입력</b><span>게스트는 애플 이중 인증처럼 둥근 칸 6개에 코드를 넣어요. 새 코드 요청·코드 복사도 한 번에.</span></li>
+        <li><b>카드가 사라지지 않아요</b><span>스크롤하거나 유튜브를 트는 동안 유튜브 카드와 재생 컨트롤이 한두 프레임 비어 보이던 것을 잡았어요. 앱 화면 안에서 스크롤 상자를 더 가볍게 그리고, 스크롤이 멈추면 빈 자리를 한 번 쓸어 넣어요.</span></li>
+        <li><b>마지막 카드는 늘 탭바 위로</b><span>아래 여백이 키보드·탭바 상태에 따라 줄어들던 것을 고쳤어요. 끝까지 내리면 어떤 카드도 탭바 뒤로 숨지 않아요.</span></li>
+        <li><b>유튜브 접기 버튼</b><span>카드 오른쪽 위에서 점처럼 작게 보이던 화살표를 또렷한 꺾쇠로 바꿨어요. 접으면 오른쪽을 가리켜요.</span></li>
       </ul>
       <p class="upd-note">버튼 누를 때 오는 짧은 진동은 설정에서 끌 수 있어요. (아이폰 iOS 18+ · 갤럭시)</p>
       <div class="upd-more-wrap">
@@ -6587,6 +6604,13 @@ html.is-native #auth-host .sheet-group{
       </div>
       <div class="upd-history" id="upd-history" hidden>
         <div>
+          <div class="upd-hist">
+            <strong>v2.7</strong>
+            <ul>
+              <li>게스트 참여 2차 인증 — 참여할 때만 뜨는 시트, Face ID 확인, 6자리 코드</li>
+              <li>다음 곡으로 넘어갈 때 기기끼리 박자를 자동으로 다시 맞추고, 가사 화면 위아래 검은 막대를 걷어냈어요</li>
+            </ul>
+          </div>
           <div class="upd-hist">
             <strong>v2.6</strong>
             <ul>
@@ -6925,7 +6949,7 @@ function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
    · 홈 화면의 'v2.5 업데이트 내역' 버튼으로 언제든 다시 연다
    · '더 알아보기'는 시트를 닫지 않고 카드 안에서 펼쳐진다
    ========================================================= */
-var UPD = { ver: '2.7', key: 'sync.seenVer', open: false, more: false, timer: 0, pending: false };
+var UPD = { ver: '2.8', key: 'sync.seenVer', open: false, more: false, timer: 0, pending: false };
 
 function updSeen(){
   try { return String(window.localStorage.getItem(UPD.key) || '') === UPD.ver; } catch (e) { return true; }
@@ -7084,6 +7108,11 @@ function showScreen(name){
   /* 12/04 — 표지색 테마는 화면을 옴길 때마다 색을 다시 맞춘다
      (전체 화면·회전 뒤에 색이 풀려 기본색으로 돌아가던 문제) */
   try { if (THEME && THEME.cur === 'cover') themeCoverUpdate(); } catch (eCv) {}
+  /* 12/06 — 방 화면에 들어와 등장 애니메이션이 끝난 뒤 합성 레이어를 한 번 새로 만든다
+     (들어오자마자 카드가 빈 채로 남던 경우를 함께 쓸어 낸다 — roomPaintKick 참고) */
+  if (name === 'room') {
+    try { setTimeout(function(){ try { roomPaintKick(); } catch (eRK) {} }, 520); } catch (eRK2) {}
+  }
   /* 12/05 — 인트로를 다 보고 빠져나가면, 그때 미뤄 둔 업데이트 내역을 연다 */
   if (name !== 'intro' && UPD && UPD.pending) {
     UPD.pending = false;
@@ -11711,7 +11740,7 @@ function ytFoldApply(collapsed, save){
   var card = $('yt-card'), btn = $('btn-yt-fold');
   if (card && card.classList) card.classList.toggle('is-collapsed', !!collapsed);
   if (btn) {
-    btn.textContent = collapsed ? '▸' : '▾';
+    /* 12/06 — 글리프 대신 SVG 꺾쇠라 글자는 넣지 않는다. 접힘 상태는 카드 클래스(is-collapsed)로만 알린다 */
     btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
     btn.setAttribute('aria-label', collapsed ? '유튜브 영상 펼치기' : '유튜브 영상 접기');
   }
@@ -16541,6 +16570,11 @@ function eqIsBasic(){
   try { return !(document.body && document.body.classList && document.body.classList.contains('ui-classic')); }
   catch (e) { return true; }
 }
+/* 파형을 낮은 프레임(≈30fps)으로만 그리는 화면인가 — TV 경량 모드 · 앱 껍데기(WKWebView) */
+function eqLowFps(){
+  try { if (TV_LITE) return true; } catch (e0) {}
+  try { return document.documentElement.classList.contains('is-native'); } catch (e1) { return false; }
+}
 /* 인트로 시작 시점에는 body 에 아직 ui-classic 이 안 붙어 있을 수 있다 (설정 적용이 조금 뒤)
    → 저장된 화면 스타일까지 같이 본다. 클래식이면 메타볼 인트로를 그대로 돌린다. */
 function uiStyleIsClassic(){
@@ -16710,8 +16744,10 @@ function eqFrame(now){
   /* 가사 싱크 시트가 떠 있는 동안은 이퀄라이저를 그리지 않는다 (12/03 백그라운드 부하) */
   if (TAP.open) { EQ.last = 0; return; }
   if (!eqIsBasic()) { EQ.last = 0; return; }
-  /* 저사양 TV 경량 모드 · 33ms 보다 잦은 프레임은 그림을 건너뛴다 (≈30fps) */
-  if (TV_LITE && EQ.drawnAt && (now - EQ.drawnAt) < 32) {
+  /* 저사양 TV 경량 모드 · 33ms 보다 잦은 프레임은 그림을 건너뛴다 (≈30fps)
+     12/06 — 앱(WKWebView)에서도 같은 상한을 쓴다. 파형을 매 프레임 그리면 방 스크롤 상자의
+     타일을 계속 다시 그리게 되어, 스크롤 중에 카드가 빈 채로 남던 문제를 키웠다(제보 영상) */
+  if (eqLowFps() && EQ.drawnAt && (now - EQ.drawnAt) < 32) {
     EQ.raf = window.requestAnimationFrame(eqFrame);
     return;
   }
@@ -22233,9 +22269,60 @@ function kbBind(){
     KBT.hideT = setTimeout(function(){ kbApply(); kbSettle(); }, 90);
     setTimeout(function(){ kbApply(); kbSettle(); }, 420);
   }, true);
+  /* 12/06 — 키보드가 내려갔는데 kb-on 이 남는 경우(주소·포커스 이동 뒤 resize 가 안 오는 때)를
+     손대는 순간 한 번 더 잰다. kbMeasure 가 0 을 주면 kb-on · 아래 여백이 바로 원래대로 돌아온다 */
+  document.addEventListener('pointerdown', function(){
+    if (!KBT.on) return;
+    setTimeout(kbApply, 80);
+  }, { passive: true, capture: true });
 }
 
 try { kbBind(); } catch (eKB) {}
+
+/* =========================================================
+   12/06 — 방 화면 '카드 증발' 안전망
+   ---------------------------------------------------------
+   · 증상: 스크롤하거나 유튜브가 재생되는 중에 유튜브 카드·재생 컨트롤 카드가
+     한두 프레임 통째로 비어 보인다 (12/06 13:35 제보 영상 — 프레임에 그대로 찍혔다).
+   · WKWebView 가 스크롤 상자의 타일을 비운 채 그리는 경우가 있어, 스크롤이 멈춘 뒤
+     합성 레이어를 한 번 다시 만들게 해 빈 타일을 쓸어 낸다 (키보드 뒤처리 kbSettle 과 같은 방법).
+   · 전체화면 고정(body.yt-fs-pinning)·시트가 열린 동안은 건너뛴다 — 그때는 transform 이
+     fixed 자식의 좌표를 틀어놓는다(11/29·11/30 에 겪은 그 이유 그대로).
+   ========================================================= */
+var RPAINT = { t: 0 };
+function roomPaintKick(){
+  try {
+    var root = document.documentElement;
+    if (!root.classList.contains('is-native')) return;
+    if (typeof FS !== 'undefined' && FS && FS.open) return;
+    if (document.body && document.body.classList.contains('yt-fs-pinning')) return;
+    if (typeof TAP !== 'undefined' && TAP && TAP.open) return;
+    var room = $('screen-room');
+    if (!room || !room.classList.contains('active')) return;
+    var sc = room.querySelector('.room-shell');
+    if (!sc || !sc.clientHeight) return;
+    sc.style.transform = 'translateZ(0)';
+    var done = function(){ try { sc.style.transform = ''; } catch (e1) {} };
+    if (window.requestAnimationFrame) {
+      window.requestAnimationFrame(function(){ window.requestAnimationFrame(done); });
+    } else setTimeout(done, 40);
+  } catch (e) {}
+}
+function roomPaintBind(){
+  try {
+    var room = $('screen-room');
+    if (!room || room.__paintBound) return;
+    room.__paintBound = 1;
+    var sc = room.querySelector('.room-shell');
+    if (!sc) return;
+    sc.addEventListener('scroll', function(){
+      if (RPAINT.t) clearTimeout(RPAINT.t);
+      RPAINT.t = setTimeout(function(){ RPAINT.t = 0; roomPaintKick(); }, 240);
+    }, { passive: true });
+  } catch (e) {}
+}
+/* 켜질 때 박스를 잡는다 — 화면이 보이지 않을 때도 엘리먼트는 다 있다 */
+try { roomPaintBind(); } catch (eRP) {}
 
 /* ---------- 시크바를 손가락으로 직접 끌기 ----------
    · 기본 UI 의 range 는 opacity:0 이라 iOS에서 썸을 잡지 못해 드래그가 막혔다
