@@ -362,8 +362,6 @@
     var text = textEl.value.replace(/\s+$/g, '');
     if (!text) { textEl.focus(); return; }
     var sender = myNick() || NO_NICK;
-    senderEl.value = sender;
-    paintDecor();
     state.busy = true;
     sendBtn.disabled = true;
     setStatus('', '보내는 중…');
