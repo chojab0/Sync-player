@@ -105,7 +105,10 @@
     transition:transform .08s ease, opacity .15s ease, box-shadow .15s ease;
   }
   #postBtn:active{transform:scale(.97)}
-  #postBtn:disabled{opacity:.3; box-shadow:none; cursor:default}
+  #postBtn:disabled{
+    background:#1a232d; color:#5d6a76; border-color:#243040;
+    box-shadow:none; cursor:default;
+  }
   button{font-family:inherit}
 
   /* 스레드 카드 */
@@ -161,8 +164,8 @@
     content:''; position:absolute; left:28px; top:-2px; bottom:14px; width:2px; border-radius:2px;
     background:linear-gradient(180deg,
       rgba(255,160,106,.05) 0%,
-      rgba(255,160,106,.5) 16%,
-      rgba(111,228,187,.42) 84%,
+      rgba(255,160,106,.42) 16%,
+      rgba(111,228,187,.34) 84%,
       rgba(111,228,187,.04) 100%);
     opacity:.9;
   }
