@@ -303,6 +303,7 @@
   var drafts = {};       /* 답글 입력 중인 글자 — 다시 그려도 지워지지 않게 */
   var focusInfo = null;  /* 다시 그린 뒤 되돌려 줄 커서 위치 */
   var myLikes = {};      /* 이 기기에서 좋아요를 누른 글 */
+  var sending = {};      /* 지금 올리는 중인 답글 — 다시 그릴 때 글자를 되살리지 않는다 */
   var optimistic = {};   /* 아직 서버 응답이 돌아오지 않은 좋아요 */
 
   /* ---------- 방 코드 ---------- */
@@ -662,6 +663,7 @@
     for (i = 0; i < ins.length; i++){
       inp = ins[i];
       pid = inp.getAttribute('data-pid');
+      if (sending[pid]) { delete drafts[pid]; continue; }
       v = inp.value;
       if (v) drafts[pid] = v; else delete drafts[pid];
       if (act === inp) focusInfo = { pid: pid, s: inp.selectionStart, e: inp.selectionEnd };
@@ -812,19 +814,36 @@
     var text = (input.value || '').replace(/\s+$/g, '');
     if (!text || btn.disabled) return;
     btn.disabled = true;
+    sending[pid] = 1;
+    delete drafts[pid];
     setStatus('', '답글 올리는 중…');
 
     publish({ type: 'reply', pid: pid, id: 'r_' + randId(), n: myNick(), m: text, t: Date.now() })
       .then(function(){
-        input.value = '';
-        delete drafts[pid];
+        clearReplyBox(pid);
         return wait(300).then(load);
       })
       .catch(function(err){
+        delete sending[pid];
         btn.disabled = false;
         setStatus('err', '답글 실패 (' + (err && err.message ? err.message : 'network') + ')');
       })
-      .then(function(){ okStatus(); });
+      .then(function(){
+        delete sending[pid];
+        clearReplyBox(pid);
+        okStatus();
+      });
+  }
+
+  function clearReplyBox(pid){
+    delete drafts[pid];
+    var th = findThread(pid);
+    var inp = th && th.querySelector('input.rinput');
+    if (inp) {
+      inp.value = '';
+      var b = inp.parentNode.querySelector('button');
+      if (b) b.disabled = true;
+    }
   }
 
   function like(pid){
