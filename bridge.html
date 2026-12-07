@@ -117,9 +117,13 @@
   li.thread{
     background:linear-gradient(180deg,#141c26,#111821);
     border:1px solid var(--line); border-radius:18px;
-    margin:0 0 11px; overflow:hidden; animation:in .2s ease-out;
+    margin:0 0 11px; overflow:hidden; animation:in .2s ease-out; cursor:pointer;
     box-shadow:inset 0 1px 0 rgba(255,255,255,.028), 0 8px 26px rgba(0,0,0,.14);
+    transition:border-color .15s ease, transform .1s ease, -webkit-tap-highlight-color .1s;
+    -webkit-tap-highlight-color:transparent;
   }
+  li.thread:hover{border-color:#28333f}
+  li.thread:active{transform:scale(.994)}
   @keyframes in{from{opacity:0; transform:translateY(5px)} to{opacity:1; transform:none}}
   .post{padding:13px 15px 9px}
   .phead{display:flex; align-items:center; gap:8px; margin-bottom:7px}
@@ -156,53 +160,96 @@
   .act.liked svg{fill:currentColor}
   .act .n{min-width:7px; color:inherit; opacity:.85}
 
-  /* 답글 — 원글에서 얇은 세로선으로 이어진다 */
-  .replies{
-    border-top:1px solid var(--hair); margin:2px 0 0;
-    padding:9px 15px 13px 45px; position:relative;
+  /* 스레드 상세 — 게시물을 누르면 오른쪽에서 왼쪽으로 들어온다 (네이티브 내비게이션 감각) */
+  .sheet{
+    position:fixed; inset:0; z-index:12; display:flex; flex-direction:column;
+    background:
+      radial-gradient(120% 70% at 50% -12%, #17222c 0%, #0b0f14 58%),
+      #0b0f14;
+    box-shadow:-22px 0 48px rgba(0,0,0,.5);
+    transform:translateX(100%); visibility:hidden;
+    transition:transform .34s cubic-bezier(.32,.72,0,1), visibility 0s linear .34s;
+    will-change:transform;
   }
-  .replies::before{
-    content:''; position:absolute; left:28px; top:-2px; bottom:14px; width:2px; border-radius:2px;
+  .sheet.open{
+    transform:translateX(0); visibility:visible;
+    transition:transform .34s cubic-bezier(.32,.72,0,1), visibility 0s linear 0s;
+  }
+  .dhead{
+    flex:0 0 auto; position:relative; display:flex; align-items:center; gap:8px;
+    padding:calc(env(safe-area-inset-top) + 11px) 14px 11px; min-height:44px;
+    background:rgba(11,15,20,.86); border-bottom:1px solid var(--hair);
+    backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+  }
+  .dback{
+    display:inline-flex; align-items:center; gap:1px; margin-left:-7px; z-index:1;
+    background:transparent; border:1px solid transparent; border-radius:10px;
+    color:var(--text); font-family:inherit; font-size:14px; font-weight:600;
+    padding:5px 8px 5px 3px; cursor:pointer;
+    -webkit-tap-highlight-color:transparent; transition:background .12s ease, color .12s ease;
+  }
+  .dback:hover,.dback:focus-visible{background:var(--panel); border-color:var(--line)}
+  .dback svg{display:block; opacity:.9}
+  .dtitle{
+    position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); margin:0;
+    font-size:15px; font-weight:700; letter-spacing:-.01em; white-space:nowrap;
+    pointer-events:none;
+  }
+  .dmeta{margin-left:auto; font-size:11px; color:var(--dim2); font-variant-numeric:tabular-nums}
+  .dscroll{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:16px 15px 22px}
+  .dwrap{max-width:600px; margin:0 auto}
+  .dpost{padding:0 0 4px}
+  .dwho{display:flex; align-items:center; gap:10px; margin-bottom:10px}
+  .dwho .av{flex:0 0 auto}
+  .dname{font-size:14px; font-weight:700; letter-spacing:-.01em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .dtime{font-size:11px; color:var(--dim2); font-variant-numeric:tabular-nums; margin-left:auto; flex:0 0 auto}
+  .dtext{font-size:16px; line-height:1.66; white-space:pre-wrap; word-break:break-word; overflow-wrap:anywhere}
+  .dtext a{color:var(--link); text-decoration:none; border-bottom:1px solid rgba(143,183,255,.28)}
+  .dacts{display:flex; align-items:center; gap:2px; margin:10px 0 2px -6px}
+  .dreps{position:relative; padding:8px 0 4px}
+  .dreps::before{
+    content:''; position:absolute; left:16px; top:-14px; bottom:10px; width:2px; border-radius:2px;
     background:linear-gradient(180deg,
-      rgba(255,160,106,.05) 0%,
-      rgba(255,160,106,.42) 16%,
-      rgba(111,228,187,.34) 84%,
+      rgba(255,160,106,.34) 0%,
+      rgba(255,160,106,.22) 22%,
+      rgba(111,228,187,.2) 78%,
       rgba(111,228,187,.04) 100%);
-    opacity:.9;
   }
-  .replies.none::before{display:none}
-  .more{
-    display:block; background:transparent; border:none; padding:2px 0 7px;
-    color:var(--dim); font-size:11.5px; font-weight:650; cursor:pointer;
-    letter-spacing:-.01em;
+  .dreps.none::before{display:none}
+  .dreply{display:flex; gap:10px; padding:8px 0}
+  .dreply .av{flex:0 0 auto; margin-left:3px; background:#1a222c}
+  .dreply .rbody{flex:1; min-width:0}
+  .dreply .rhead{display:flex; align-items:baseline; gap:6px; margin-bottom:3px; min-width:0}
+  .dreply .rname{font-size:12.5px; font-weight:650; letter-spacing:-.01em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .dreply .rtime{font-size:10.5px; color:var(--dim2); font-variant-numeric:tabular-nums; flex:0 0 auto; margin-left:auto}
+  .dreply .rtext{font-size:14.5px; line-height:1.6; white-space:pre-wrap; word-break:break-word; overflow-wrap:anywhere}
+  .dreply .rtext a{color:var(--link); text-decoration:none; border-bottom:1px solid rgba(143,183,255,.28)}
+  .dnone{margin:2px 0 8px 2px; font-size:12.5px; color:var(--dim2)}
+  .dbar{
+    flex:0 0 auto; padding:10px 14px calc(env(safe-area-inset-bottom) + 10px);
+    background:rgba(11,15,20,.92); border-top:1px solid var(--hair);
+    backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
   }
-  .more:hover{color:var(--text)}
-  .reply{display:flex; gap:9px; padding:5px 0 6px; position:relative}
-  .reply .av{background:#1a222c}
-  .rbody{flex:1; min-width:0}
-  .rhead{display:flex; align-items:baseline; gap:6px; margin-bottom:2px; min-width:0}
-  .rname{font-size:12px; font-weight:650; letter-spacing:-.01em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:45vw}
-  .rtime{font-size:10px; color:var(--dim2); font-variant-numeric:tabular-nums; flex:0 0 auto}
-  .rtext{font-size:13.8px; line-height:1.58; white-space:pre-wrap; word-break:break-word; overflow-wrap:anywhere}
-  .rtext a{color:var(--link); text-decoration:none; border-bottom:1px solid rgba(143,183,255,.28)}
-
-  .rcompose{display:flex; gap:7px; margin-top:7px}
-  .rcompose input{
+  .dbarin{display:flex; gap:8px; max-width:600px; margin:0 auto}
+  .dbar input{
     flex:1; min-width:0; background:var(--panel3); color:var(--text);
-    border:1px solid #1e2833; border-radius:999px; padding:7px 13px;
+    border:1px solid #1e2833; border-radius:999px; padding:10px 15px;
     font-size:16px; font-family:inherit; outline:none; line-height:1.4;
     -webkit-appearance:none;
   }
-  .rcompose input::placeholder{color:var(--dim2)}
-  .rcompose input:focus{border-color:#33404d; background:var(--panel2)}
-  .rcompose button{
+  .dbar input::placeholder{color:var(--dim2)}
+  .dbar input:focus{border-color:#33404d; background:var(--panel2)}
+  .dbar button{
     flex:0 0 auto; background:transparent; color:var(--dim2);
-    border:1px solid transparent; border-radius:999px; padding:0 11px;
-    font-size:12.5px; font-weight:650; cursor:pointer;
-    transition:color .15s ease, background .15s ease;
+    border:1px solid transparent; border-radius:999px; padding:0 15px;
+    font-family:inherit; font-size:13px; font-weight:700; cursor:pointer;
+    transition:color .15s ease, background .15s ease, opacity .15s ease;
   }
-  .rcompose button:not(:disabled){color:var(--text); background:var(--panel2); border-color:var(--line)}
-  .rcompose button:disabled{cursor:default; opacity:.85}
+  .dbar button:not(:disabled){
+    color:var(--ink); background:linear-gradient(180deg,#ffb07c,var(--warm));
+    box-shadow:0 4px 14px rgba(255,138,76,.2);
+  }
+  .dbar button:disabled{cursor:default}
 
   .empty{color:var(--dim2); font-size:13px; line-height:1.8; text-align:center; padding:34px 20px 30px; margin:0}
   footer{max-width:600px; margin:0 auto; padding:16px 14px 12px; font-size:10.5px; color:#4e5b67; text-align:center}
@@ -304,6 +351,27 @@
   <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
 </button>
 
+<section class="sheet" id="detail" aria-hidden="true" aria-label="스레드">
+  <header class="dhead">
+    <button class="dback" id="dBack" type="button" aria-label="뒤로">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M14.6 5.4L7.8 12l6.8 6.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>뒤로</span>
+    </button>
+    <h2 class="dtitle">스레드</h2>
+    <span class="dmeta" id="dMeta"></span>
+  </header>
+  <div class="dscroll" id="dScroll">
+    <div class="dwrap" id="dBody"></div>
+  </div>
+  <form class="dbar" id="dForm" autocomplete="off">
+    <div class="dbarin">
+      <input id="dInput" type="text" maxlength="500" placeholder="답글을 남겨 보세요"
+             aria-label="답글 입력" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="dSend" type="submit" disabled>답글</button>
+    </div>
+  </form>
+</section>
+
 <div class="nickpop" id="nickPop" hidden>
   <label for="sender">이름 (선택)</label>
   <input id="sender" name="sender" type="text" placeholder="비워 두면 이름 없이 올라가요"
@@ -335,7 +403,6 @@
   var NICK_KEY = 'bridge.nick';
   var LIKE_KEY = 'bridge.liked.';
   var POLL_MS = 8000;
-  var FOLD_AFTER = 3;   /* 답글이 이보다 많으면 최근 2개만 보이고 접힌다 */
 
   var $ = function(id){ return document.getElementById(id); };
   var scroller = $('scroller'), feed = $('feed'), emptyEl = $('empty');
@@ -344,17 +411,18 @@
   var senderEl = $('sender'), refreshBtn = $('refresh');
   var nameBtn = $('nameBtn'), nickPop = $('nickPop'), nickDone = $('nickDone'), nickClear = $('nickClear');
   var gateEl = $('gate'), gateInput = $('gateInput'), gateGo = $('gateGo');
+  var detailEl = $('detail'), dBody = $('dBody'), dScroll = $('dScroll'), dMeta = $('dMeta');
+  var dForm = $('dForm'), dInput = $('dInput'), dSend = $('dSend'), dBack = $('dBack');
 
   var state = {
     key: '', topic: '', order: [], byId: {}, replies: {}, likes: {},
-    seen: {}, lastSig: '', timer: null, busy: false, es: null
+    seen: {}, lastSig: '', timer: null, busy: false, es: null,
+    detail: '', histPushed: false
   };
   var drafts = {};       /* 답글 입력 중인 글자 — 다시 그려도 지워지지 않게 */
-  var focusInfo = null;  /* 다시 그린 뒤 되돌려 줄 커서 위치 */
   var myLikes = {};      /* 이 기기에서 좋아요를 누른 글 */
   var optimistic = {};   /* 아직 서버 응답이 돌아오지 않은 좋아요 */
   var sending = {};      /* 지금 올리는 중인 답글 — 다시 그릴 때 글자를 되살리지 않는다 */
-  var expanded = {};     /* 접힌 답글을 펼쳐 둔 글 */
 
   /* ---------- 방 코드 ---------- */
   function readKey(){
@@ -609,9 +677,35 @@
     var parts = [];
     state.order.forEach(function(p){
       parts.push(p.pid + ',' + p.t + ',' + p.name + ',' + replyCount(p.pid) + ',' + likeCount(p.pid)
-        + (myLikes[p.pid] ? '!' : '') + (expanded[p.pid] ? '^' : ''));
+        + (myLikes[p.pid] ? '!' : ''));
     });
     return parts.join('|');
+  }
+
+  /* 좋아요 · 답글 수 버튼 — 피드와 상세가 같이 쓴다 */
+  function likeButton(p){
+    var liked = !!myLikes[p.pid];
+    var b = el('button', 'act like' + (liked ? ' liked' : ''));
+    b.type = 'button';
+    b.setAttribute('data-act', 'like');
+    b.setAttribute('data-pid', p.pid);
+    b.setAttribute('aria-label', '좋아요');
+    b.setAttribute('aria-pressed', liked ? 'true' : 'false');
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 20.1l-1.1-1C6.1 14.8 3.2 12.1 3.2 8.9c0-2.6 2-4.7 4.6-4.7 1.5 0 2.9.7 4.2 2.1 1.3-1.4 2.7-2.1 4.2-2.1 2.6 0 4.6 2.1 4.6 4.7 0 3.2-2.9 5.9-7.7 10.2z"/></svg>';
+    var lc = likeCount(p.pid);
+    if (lc > 0) b.appendChild(el('span', 'n', String(lc)));
+    return b;
+  }
+  function replyButton(p){
+    var rn = replyCount(p.pid);
+    var b = el('button', 'act rcount');
+    b.type = 'button';
+    b.setAttribute('data-act', 'reply');
+    b.setAttribute('data-pid', p.pid);
+    b.setAttribute('aria-label', '답글 ' + rn + '개 보기');
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M20.5 11.4c0 3.9-3.8 7.1-8.5 7.1-1 0-1.9-.1-2.8-.4L5 19.6l1.2-3.2c-1.2-1.3-1.9-3-1.9-5 0-3.9 3.8-7.1 8.5-7.1s7.7 3.2 7.7 7.1z"/></svg>';
+    if (rn > 0) b.appendChild(el('span', 'n', String(rn)));
+    return b;
   }
 
   function threadEl(p){
@@ -635,104 +729,118 @@
     body.appendChild(linkify(p.text));
     post.appendChild(body);
 
-    /* 좋아요 · 답글 수 */
+    /* 좋아요 · 답글 수만 — 답글은 카드를 눌러 상세에서 본다 */
     var acts = el('div', 'pacts');
-    var liked = !!myLikes[p.pid];
-    var likeBtn = el('button', 'act like' + (liked ? ' liked' : ''));
-    likeBtn.type = 'button';
-    likeBtn.setAttribute('data-act', 'like');
-    likeBtn.setAttribute('data-pid', p.pid);
-    likeBtn.setAttribute('aria-label', '좋아요');
-    likeBtn.setAttribute('aria-pressed', liked ? 'true' : 'false');
-    likeBtn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 20.1l-1.1-1C6.1 14.8 3.2 12.1 3.2 8.9c0-2.6 2-4.7 4.6-4.7 1.5 0 2.9.7 4.2 2.1 1.3-1.4 2.7-2.1 4.2-2.1 2.6 0 4.6 2.1 4.6 4.7 0 3.2-2.9 5.9-7.7 10.2z"/></svg>';
-    var lc = likeCount(p.pid);
-    if (lc > 0) likeBtn.appendChild(el('span', 'n', String(lc)));
-    acts.appendChild(likeBtn);
-
-    var rn = replyCount(p.pid);
-    var replyAct = el('button', 'act rcount');
-    replyAct.type = 'button';
-    replyAct.setAttribute('data-act', 'reply');
-    replyAct.setAttribute('data-pid', p.pid);
-    replyAct.setAttribute('aria-label', '답글 달기');
-    replyAct.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M20.5 11.4c0 3.9-3.8 7.1-8.5 7.1-1 0-1.9-.1-2.8-.4L5 19.6l1.2-3.2c-1.2-1.3-1.9-3-1.9-5 0-3.9 3.8-7.1 8.5-7.1s7.7 3.2 7.7 7.1z"/></svg>';
-    if (rn > 0) replyAct.appendChild(el('span', 'n', String(rn)));
-    acts.appendChild(replyAct);
+    acts.appendChild(likeButton(p));
+    acts.appendChild(replyButton(p));
     post.appendChild(acts);
     li.appendChild(post);
-
-    /* 답글 목록 + 인라인 답글 입력 */
-    var list = state.replies[p.pid] || [];
-    var open = !!expanded[p.pid];
-    var reps = el('div', 'replies' + (list.length ? '' : ' none'));
-
-    if (list.length > FOLD_AFTER) {
-      var more = el('button', 'more');
-      more.type = 'button';
-      more.setAttribute('data-act', open ? 'fold' : 'unfold');
-      more.setAttribute('data-pid', p.pid);
-      more.textContent = open ? '답글 접기' : '답글 ' + (list.length - 2) + '개 더 보기';
-      reps.appendChild(more);
-    }
-
-    var shown = (open || list.length <= FOLD_AFTER) ? list : list.slice(list.length - 2);
-    shown.forEach(function(r){
-      var row = el('div', 'reply');
-      row.appendChild(avatar(r.name, 24));
-      var rb = el('div', 'rbody');
-      var rh = el('div', 'rhead');
-      if (r.name) {
-        var rnEl = el('span', 'rname', r.name);
-        rnEl.style.color = colorOf(r.name).fg;
-        rh.appendChild(rnEl);
-      }
-      var rt = el('span', 'rtime', fmtTime(r.t));
-      rt.title = fullTime(r.t);
-      rh.appendChild(rt);
-      rb.appendChild(rh);
-      var rtxt = el('div', 'rtext');
-      rtxt.appendChild(linkify(r.text));
-      rb.appendChild(rtxt);
-      row.appendChild(rb);
-      reps.appendChild(row);
-    });
-
-    var form = el('form', 'rcompose');
-    form.setAttribute('data-pid', p.pid);
-    form.autocomplete = 'off';
-    var input = el('input', 'rinput');
-    input.type = 'text';
-    input.maxLength = 500;
-    input.setAttribute('data-pid', p.pid);
-    input.setAttribute('aria-label', '답글 입력');
-    input.placeholder = '답글을 남겨 보세요';
-    input.autocomplete = 'off';
-    input.autocapitalize = 'off';
-    input.spellcheck = false;
-    var sendBtn = el('button', '', '답글');
-    sendBtn.type = 'submit';
-    sendBtn.disabled = true;
-    form.appendChild(input);
-    form.appendChild(sendBtn);
-    reps.appendChild(form);
-    li.appendChild(reps);
 
     return li;
   }
 
-  function captureDrafts(){
-    var ins = feed.querySelectorAll('input.rinput');
-    var act = document.activeElement;
-    var i, inp, pid, v;
-    for (i = 0; i < ins.length; i++){
-      inp = ins[i];
-      pid = inp.getAttribute('data-pid');
-      if (sending[pid]) { delete drafts[pid]; continue; }
-      v = inp.value;
-      if (v) drafts[pid] = v; else delete drafts[pid];
-      if (act === inp) focusInfo = { pid: pid, s: inp.selectionStart, e: inp.selectionEnd };
+  /* 상세 화면의 원글 */
+  function detailPostEl(p){
+    var wrap = el('div', 'dpost');
+    var head = el('div', 'dwho');
+    head.appendChild(avatar(p.name, 34));
+    if (p.name) {
+      var who = el('span', 'dname', p.name);
+      who.style.color = colorOf(p.name).fg;
+      head.appendChild(who);
+    }
+    var when = el('span', 'dtime', fullTime(p.t));
+    head.appendChild(when);
+    wrap.appendChild(head);
+
+    var body = el('div', 'dtext');
+    body.appendChild(linkify(p.text));
+    wrap.appendChild(body);
+
+    var acts = el('div', 'dacts');
+    acts.appendChild(likeButton(p));
+    acts.appendChild(replyButton(p));
+    wrap.appendChild(acts);
+    return wrap;
+  }
+
+  function detailReplyEl(r){
+    var row = el('div', 'dreply');
+    row.appendChild(avatar(r.name, 26));
+    var rb = el('div', 'rbody');
+    var rh = el('div', 'rhead');
+    if (r.name) {
+      var rn = el('span', 'rname', r.name);
+      rn.style.color = colorOf(r.name).fg;
+      rh.appendChild(rn);
+    }
+    var rt = el('span', 'rtime', fmtTime(r.t));
+    rt.title = fullTime(r.t);
+    rh.appendChild(rt);
+    rb.appendChild(rh);
+    var txt = el('div', 'rtext');
+    txt.appendChild(linkify(r.text));
+    rb.appendChild(txt);
+    row.appendChild(rb);
+    return row;
+  }
+
+  /* ---------- 상세 화면 ---------- */
+  function renderDetail(){
+    if (!state.detail) return;
+    var p = state.byId[state.detail];
+    if (!p) { closeDetail(); return; }
+
+    dBody.textContent = '';
+    dBody.appendChild(detailPostEl(p));
+
+    var list = state.replies[p.pid] || [];
+    var reps = el('div', 'dreps' + (list.length ? '' : ' none'));
+    if (!list.length) {
+      reps.appendChild(el('p', 'dnone', '아직 답글이 없어요. 첫 답글을 남겨 보세요.'));
+    } else {
+      list.forEach(function(r){ reps.appendChild(detailReplyEl(r)); });
+    }
+    dBody.appendChild(reps);
+    dMeta.textContent = list.length ? '답글 ' + list.length : '';
+  }
+
+  function syncDSend(){
+    dSend.disabled = !dInput.value.trim();
+  }
+
+  function openDetail(pid){
+    var p = state.byId[pid];
+    if (!p) return;
+    var wasOpen = !!state.detail;
+    state.detail = pid;
+    dInput.value = drafts[pid] || '';
+    syncDSend();
+    renderDetail();
+    detailEl.classList.add('open');
+    detailEl.setAttribute('aria-hidden', 'false');
+    if (!wasOpen) {
+      dScroll.scrollTop = 0;
+      try { history.pushState({ bridgeDetail: pid }, ''); state.histPushed = true; } catch(e){ state.histPushed = false; }
     }
   }
+
+  function closeDetail(){
+    if (!state.detail) return;
+    state.detail = '';
+    state.histPushed = false;
+    detailEl.classList.remove('open');
+    detailEl.setAttribute('aria-hidden', 'true');
+    try { dInput.blur(); } catch(e){}
+  }
+
+  function requestClose(){
+    if (!state.detail) return;
+    var viaHistory = state.histPushed;
+    closeDetail();
+    if (viaHistory) { try { history.back(); } catch(e){} }
+  }
+
 
   function findThread(pid){
     var kids = feed.children, i;
@@ -753,7 +861,6 @@
   function render(force){
     var sig = buildSig();
     if (!force && sig === state.lastSig) return;
-    captureDrafts();
     var anchor = force ? null : anchorSnapshot();
     state.lastSig = sig;
 
@@ -763,21 +870,7 @@
     feed.appendChild(frag);
     emptyEl.hidden = state.order.length > 0;
 
-    /* 입력 중이던 답글 글자·커서 되돌리기 */
-    var ins = feed.querySelectorAll('input.rinput'), i, pid, inp, btn;
-    for (i = 0; i < ins.length; i++){
-      inp = ins[i];
-      pid = inp.getAttribute('data-pid');
-      if (drafts[pid]) {
-        inp.value = drafts[pid];
-        btn = inp.parentNode.querySelector('button');
-        if (btn) btn.disabled = !drafts[pid].trim();
-      }
-      if (focusInfo && focusInfo.pid === pid) {
-        try { inp.focus(); inp.setSelectionRange(focusInfo.s, focusInfo.e); } catch(e){}
-      }
-    }
-    focusInfo = null;
+    if (state.detail) renderDetail();
 
     if (anchor) {
       var t = findThread(anchor.pid);
@@ -885,7 +978,9 @@
     publish({ type: 'reply', pid: pid, id: 'r_' + randId(), n: myNick(), m: text, t: Date.now() })
       .then(function(){
         clearReplyBox(pid);
-        return wait(300).then(load);
+        return wait(300).then(load).then(function(){
+          if (state.detail === pid && dScroll) dScroll.scrollTop = dScroll.scrollHeight;
+        });
       })
       .catch(function(err){
         delete sending[pid];
@@ -908,6 +1003,10 @@
       var b = inp.parentNode.querySelector('button');
       if (b) b.disabled = true;
     }
+    if (state.detail === pid) {
+      dInput.value = '';
+      syncDSend();
+    }
   }
 
   function like(pid){
@@ -929,47 +1028,47 @@
   }
 
   /* ---------- 화면 동작 ---------- */
+  /* 카드를 누르면 상세가 오른쪽에서 왼쪽으로 들어온다 (링크·버튼 클릭은 제외) */
   feed.addEventListener('click', function(e){
-    var b = e.target.closest ? e.target.closest('[data-act]') : null;
+    if (!e.target.closest) return;
+    if (e.target.closest('a')) return;                       /* 본문 링크는 그대로 열린다 */
+
+    var b = e.target.closest('[data-act]');
+    if (b) {
+      var pid = b.getAttribute('data-pid');
+      var act = b.getAttribute('data-act');
+      if (act === 'like') like(pid);
+      else if (act === 'reply') openDetail(pid);
+      return;
+    }
+
+    var card = e.target.closest('li.thread');
+    if (card) openDetail(card.getAttribute('data-pid'));
+  });
+
+  /* 상세 화면: 좋아요 · 답글칸으로 커서 */
+  dBody.addEventListener('click', function(e){
+    if (!e.target.closest) return;
+    if (e.target.closest('a')) return;
+    var b = e.target.closest('[data-act]');
     if (!b) return;
     var pid = b.getAttribute('data-pid');
-    var act = b.getAttribute('data-act');
-
-    if (act === 'like') {
-      like(pid);
-    } else if (act === 'reply') {
-      var th = findThread(pid);
-      var inp = th && th.querySelector('input.rinput');
-      if (inp) {
-        try { inp.focus(); } catch(err){}
-        try { inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch(err){}
-      }
-    } else if (act === 'unfold') {
-      expanded[pid] = 1;
-      render(true);
-    } else if (act === 'fold') {
-      delete expanded[pid];
-      render(true);
-    }
+    if (b.getAttribute('data-act') === 'like') like(pid);
+    else if (b.getAttribute('data-act') === 'reply') { try { dInput.focus(); } catch(err){} }
   });
 
-  feed.addEventListener('submit', function(e){
-    var f = e.target;
-    if (!f || !f.classList || !f.classList.contains('rcompose')) return;
+  dForm.addEventListener('submit', function(e){
     e.preventDefault();
-    var pid = f.getAttribute('data-pid');
-    var inp = f.querySelector('input.rinput');
-    var btn = f.querySelector('button');
-    if (inp && btn) sendReply(pid, inp, btn);
+    sendReply(state.detail, dInput, dSend);
   });
-
-  feed.addEventListener('input', function(e){
-    var inp = e.target;
-    if (!inp || !inp.classList || !inp.classList.contains('rinput')) return;
-    var pid = inp.getAttribute('data-pid');
-    if (inp.value) drafts[pid] = inp.value; else delete drafts[pid];
-    var btn = inp.parentNode.querySelector('button');
-    if (btn) btn.disabled = !inp.value.trim();
+  dInput.addEventListener('input', function(){
+    var pid = state.detail;
+    if (pid) { if (dInput.value) drafts[pid] = dInput.value; else delete drafts[pid]; }
+    syncDSend();
+  });
+  dBack.addEventListener('click', function(){ requestClose(); });
+  window.addEventListener('popstate', function(){
+    if (state.detail) { state.histPushed = false; closeDetail(); }
   });
 
   postBtn.addEventListener('click', sendPost);
@@ -1030,7 +1129,11 @@
   });
   nickPop.addEventListener('click', function(e){ e.stopPropagation(); });
   document.addEventListener('click', function(){ if (!nickPop.hidden) closeNick(); });
-  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !nickPop.hidden) closeNick(); });
+  document.addEventListener('keydown', function(e){
+    if (e.key !== 'Escape') return;
+    if (!nickPop.hidden) { closeNick(); return; }
+    if (state.detail) requestClose();
+  });
 
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) load(); });
 
