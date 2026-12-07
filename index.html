@@ -853,6 +853,29 @@ input[type=range]:disabled::-webkit-slider-thumb{background:#8e8e93;box-shadow:n
 .transport .tbtn:active{transform:scale(.94);background:rgba(255,255,255,.14)}
 .transport .tbtn[disabled],.transport .tbtn.is-off{opacity:.36}
 .transport .play-btn{flex:0 0 72px;height:72px}
+/* 이 기기 볼륨 — 재생 줄 아래 조용한 한 줄 (12/07 요청)
+   · 전체 화면(#fs-vol)과 같은 값을 쓰고, 어느 쪽을 움직여도 둘 다 같이 따라온다
+   · 스피커를 누르면 음소거 · 아이폰은 volume 이 아니라 muted 로 끈다(applyVolume) */
+.vol-row{display:flex;align-items:center;gap:8px;margin-top:9px}
+.vol-btn{
+  flex:0 0 28px;width:28px;height:28px;padding:0;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--dim2);background:transparent;border:0;
+  transition:color .14s ease,transform .14s ease;
+}
+.vol-btn:active{transform:scale(.9)}
+.vol-btn svg{width:17px;height:17px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.vol-btn .vol-off{display:none}
+.vol-row.muted .vol-btn{color:var(--dim)}
+.vol-row.muted .vol-btn .vol-on{display:none}
+.vol-row.muted .vol-btn .vol-off{display:block}
+.vol-row input[type=range]{flex:1 1 auto;min-width:0;width:auto;height:20px}
+.vol-row input[type=range]::-webkit-slider-runnable-track{height:4px}
+.vol-row input[type=range]::-webkit-slider-thumb{width:13px;height:13px;margin-top:-4.5px;box-shadow:0 1px 6px rgba(0,0,0,.45),0 0 0 3px rgba(255,255,255,.05)}
+.vol-val{flex:0 0 30px;text-align:right;font-size:10px;font-weight:500;color:var(--dim2);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+body:not(.ui-classic) .vol-row{gap:10px;margin-top:12px;padding:0 2px}
+body:not(.ui-classic) .vol-btn{flex-basis:30px;width:30px;height:30px}
+body:not(.ui-classic) .vol-btn svg{width:18px;height:18px}
 /* 수동 보정(±ms) 패널 — 버튼을 눌렀을 때만 펼친다 */
 .nudge-panel{display:flex;align-items:center;gap:6px;margin-top:10px}
 .nudge-panel[hidden]{display:none}
@@ -5829,6 +5852,15 @@ html.is-native #auth-host .sheet-group{
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="16.8" y="5.6" width="2.4" height="12.8" rx="1.2" fill="currentColor"/><path d="M4.8 7.5v9q0 1.3 1.12.64l7.56-4.48q1.12-.66 0-1.32L5.92 6.86Q4.8 6.2 4.8 7.5z" fill="currentColor"/></svg>
       </button>
     </div>
+    <!-- 이 기기 볼륨 — 일반 화면에서도 전체 화면과 같은 값(S.volume) 하나를 조절한다 (12/07) -->
+    <div class="vol-row" id="vol-row">
+      <button class="vol-btn" id="vol-mute" type="button" aria-label="음소거" aria-pressed="false" title="음소거">
+        <svg class="vol-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z"/><path d="M15.6 9.2a4 4 0 0 1 0 5.6"/><path d="M18.2 6.6a7.6 7.6 0 0 1 0 10.8"/></svg>
+        <svg class="vol-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z"/><path d="M15.4 9.8 20 14.4"/><path d="M20 9.8 15.4 14.4"/></svg>
+      </button>
+      <input type="range" id="rm-vol" min="0" max="100" step="1" value="100" aria-label="볼륨">
+      <span class="vol-val" id="rm-vol-val">100%</span>
+    </div>
     <div class="under">
       <span id="nudge-label">수동 보정 0ms</span>
       <button class="ghost-btn" id="btn-nudge-toggle" type="button" aria-expanded="false" aria-controls="nudge-panel">수동 보정</button>
@@ -7180,16 +7212,16 @@ function primeAudioEl(){
     audio.muted = true;
     var p = audio.play();
     var restore = function(){
-      audio.muted = false;                 // 실제 재생을 시작했든 안 했든 무음은 항상 풀어 둔다
+      audio.muted = !!VOL.muted;           // 잠금 해제용 무음은 풀되, 사용자가 끈 음소거는 지킨다 (12/07)
       if (gen !== S.primeGen) return;      // 그 사이 실제 재생이 시작됐으면 멈추지 않는다
       try { audio.pause(); } catch (e) {}
       if (silent) { try { audio.currentTime = 0; } catch (e) {} }
     };
-    if (p && p.then) p.then(restore, function(){ audio.muted = false; });
+    if (p && p.then) p.then(restore, function(){ audio.muted = !!VOL.muted; });
     else restore();
     return true;
   } catch (e) {
-    audio.muted = false;
+    audio.muted = !!VOL.muted;
     return false;
   }
 }
@@ -7216,8 +7248,8 @@ function unlockAudio(){
 
 /* 실제 재생 시도 · 막히면 큰 탭 오버레이로 안내 */
 function attemptPlay(){
-  S.primeGen++;              // 대기 중인 잠금 해제용 정지 예약을 무효화
-  audio.muted = false;
+  S.primeGen++;              // 대기 중의 잠금 해제용 정지 예약을 무효화
+  audio.muted = !!VOL.muted; // 사용자가 음소거해 두었으면 그대로 (12/07)
   try {
     var p = audio.play();
     if (p && p.then) {
@@ -8479,6 +8511,7 @@ function loadBlob(blob, name, size, url){
       done = true;
       S.duration = (isFinite(audio.duration) ? audio.duration : 0);
       if (S.role === 'host' && !S.playing) { S.anchorPos = 0; S.anchorHostTime = Date.now(); }
+      applyVolume();                                  // 새 소스는 기본 100% 로 돌아가 있다 (12/07)
       updateTrackUI();
       updateTransport();
       if (S.role === 'host') lyrOnTrackChange();        // 받은 곡·고른 곡 모두 호스트 기준으로 가사 갱신
@@ -9909,6 +9942,7 @@ function ytMount(videoId, opts){
     S.ytEndLock = false;
     YT.ready = true;
     YT.failed = false;
+    applyVolume();                 // 플레이어가 준비될 때마다 이 기기 볼륨을 다시 건다 (12/07)
     ytShieldSync();
     ytApplyQuality();
     /* 영상이 올라온 뒤 화질이 기본값으로 돌아가는 경우가 있어 잠시 뒤 한 번 더 */
@@ -9972,6 +10006,7 @@ function onYtApi(){ ytKillCaptions(true); }
 
 function onYtReady(){
   YT.ready = true;
+  applyVolume();                     // 플레이어는 100% 로 떠서 이 기기 볼륨을 다시 건다 (12/07)
   hideYtCover();
   ytApplyQuality();
   ytKillCaptions();
@@ -11285,7 +11320,7 @@ function renderFs(){
   var dur = mediaDuration();
   if ($('fs-total')) $('fs-total').textContent = fmtTime(dur);
   if ($('fs-seek') && !FS.scrub) $('fs-seek').value = dur > 0 ? Math.round((mediaPos() / dur) * 1000) : 0;
-  if ($('fs-vol') && !FS.volScrub) $('fs-vol').value = Math.round((S.volume != null ? S.volume : 1) * 100);
+  syncVolumeUI();                      // 전체 화면을 열 때 일반 화면과 같은 볼륨으로 맞춘다 (12/07)
   /* 유튜브면 표지 자리에 영상 화면을 얹는다 — 상태가 바뀔 때만 손댄다 (tick 마다 재지 않게) */
   if (ytPinWanted() !== PIN.on) ytPinSync();
   fsTitleMarqueeSync(false);
@@ -11828,13 +11863,98 @@ function renderFsLink(){
   box.innerHTML = rows + dev;
 }
 
-/* 볼륨 · iOS Safari 는 audio.volume 을 무시하지만 유튜브는 setVolume 이 먹는다 */
+/* =========================================================
+   이 기기 볼륨 (12/07)
+   ---------------------------------------------------------
+   · 값은 하나 — S.volume 을 일반 화면(#rm-vol)과 전체 화면(#fs-vol)이 함께 본다
+   · iOS Safari·WKWebView 는 audio.volume 을 무시한다 → 그래서 음소거는 element.muted 로 끈다
+   · 유튜브는 setVolume 이 먹으므로 두 화면 어디서 만져도 그대로 반영된다
+   ========================================================= */
+var VOL = { scrub: false, last: 1, muted: false, hinted: false, saveT: 0 };
+
+/* 지금 실제로 들리는 크기 (음소거면 0) — 슬라이더·아이콘이 이 값을 본다 */
+function volPct(){
+  if (VOL.muted) return 0;
+  return Math.round(clamp(S.volume != null ? S.volume : 1, 0, 1) * 100);
+}
+
+/* 볼륨을 소리 쪽에 건다 — 새 파일을 열거나 유튜브 플레이어가 준비될 때마다 다시 부른다
+   (새 소스는 그쪽 기본값 100% 로 돌아가 있어서 한 번만 걸어 두면 안 된다) */
+function applyVolume(){
+  var v = clamp(S.volume != null ? S.volume : 1, 0, 1);
+  try {
+    audio.volume = v;
+    audio.muted = !!VOL.muted;
+  } catch (e) {}
+  if (YT.player && YT.ready) { try { YT.player.setVolume(VOL.muted ? 0 : Math.round(v * 100)); } catch (e2) {} }
+}
+
+/* 두 슬라이더와 아이콘을 같은 값으로 — 손으로 끌고 있는 쪽은 건드리지 않는다 */
+function syncVolumeUI(){
+  var p = volPct();
+  if ($('rm-vol') && !VOL.scrub) $('rm-vol').value = p;
+  if ($('fs-vol') && !FS.volScrub) $('fs-vol').value = p;
+  if ($('vol-row')) $('vol-row').classList.toggle('muted', !!VOL.muted);
+  if ($('vol-mute')) {
+    $('vol-mute').setAttribute('aria-pressed', VOL.muted ? 'true' : 'false');
+    $('vol-mute').setAttribute('aria-label', VOL.muted ? '음소거 해제' : '음소거');
+    $('vol-mute').setAttribute('title', VOL.muted ? '음소거 해제' : '음소거');
+  }
+  if ($('rm-vol-val')) setTextOnce($('rm-vol-val'), VOL.muted ? '꺼짐' : p + '%');
+}
+
+/* 이 기기에 마지막으로 맞춘 크기를 남긴다 — 끌 때마다 쓰지 않고 잠깐 모아서 (12/07) */
+function volSave(){
+  clearTimeout(VOL.saveT);
+  VOL.saveT = setTimeout(function(){
+    try { localStorage.setItem('sync.volume', String(Math.round(clamp(S.volume != null ? S.volume : 1, 0, 1) * 100))); } catch (e) {}
+  }, 250);
+}
+
 function setVolume(v){
   v = clamp(Number(v) || 0, 0, 100) / 100;
-  S.volume = v;
-  try { audio.volume = v; } catch (e) {}
-  if (YT.player && YT.ready) { try { YT.player.setVolume(Math.round(v * 100)); } catch (e) {} }
+  if (v <= 0) {
+    VOL.muted = true;                 // 0 까지 내리면 음소거 — 다시 올리면 그 값으로 풀린다
+  } else {
+    VOL.muted = false;
+    S.volume = v;
+    VOL.last = v;
+  }
+  applyVolume();
+  syncVolumeUI();
+  volSave();
   return v;
+}
+
+/* 스피커 아이콘 — 끄고 켜기. 켤 때는 마지막으로 듣던 크기로 돌아간다 */
+function toggleVolume(){
+  VOL.muted = !VOL.muted;
+  if (!VOL.muted && !(S.volume > 0)) S.volume = VOL.last || 1;
+  applyVolume();
+  syncVolumeUI();
+  volSave();
+  volAnnounce();
+}
+
+function volAnnounce(){
+  setEvent(VOL.muted ? '이 기기 음소거' : '이 기기 볼륨 ' + volPct() + '%');
+}
+
+/* 아이폰(사파리·앱 WKWebView)은 내 파일 소리가 기기 음량 버튼에만 붙는다
+   — 슬라이더를 만졌는데 그대로면 고장으로 보이지 않게 한 번만 알려 준다 (유튜브는 여기서도 먹는다) */
+function volOSFixed(){
+  var C = window.Capacitor;
+  try {
+    if (C && C.isNativePlatform && C.isNativePlatform()) return (C.getPlatform ? C.getPlatform() : 'ios') === 'ios';
+  } catch (e) {}
+  var ua = navigator.userAgent || '';
+  if (/iP(hone|ad|od)/.test(ua)) return !/CriOS|FxiOS|EdgiOS/.test(ua);
+  return false;
+}
+function volHintMaybe(){
+  if (VOL.hinted || isYouTube() || !volOSFixed()) return;
+  VOL.hinted = true;
+  toast('아이폰은 내 파일 소리를 기기 음량 버튼으로 맞춰요 · 유튜브는 여기서도 조절돼요', 2800);
 }
 
 /* =========================================================
@@ -19387,10 +19507,25 @@ function initUI(){
     });
     $('fs-seek').addEventListener('pointerup', function(){ setTimeout(function(){ FS.scrub = false; }, 60); });
   }
+  /* 볼륨 — 일반 화면(#rm-vol)과 전체 화면(#fs-vol)이 같은 값 하나를 본다 (12/07)
+     · 이 기기에서 마지막으로 맞춘 크기를 이어서 쓴다 (localStorage sync.volume) */
+  try {
+    var _sv = parseInt(localStorage.getItem('sync.volume'), 10);
+    if (!isNaN(_sv)) S.volume = clamp(_sv, 0, 100) / 100;
+  } catch (eSV) {}
   if ($('fs-vol')) {
     $('fs-vol').addEventListener('input', function(){ FS.volScrub = true; setVolume(this.value); });
-    $('fs-vol').addEventListener('change', function(){ FS.volScrub = false; setEvent('이 기기 볼륨 ' + this.value + '%'); });
+    $('fs-vol').addEventListener('change', function(){ FS.volScrub = false; syncVolumeUI(); volAnnounce(); volHintMaybe(); });
   }
+  if ($('rm-vol')) {
+    $('rm-vol').addEventListener('input', function(){ VOL.scrub = true; setVolume(this.value); });
+    $('rm-vol').addEventListener('change', function(){ VOL.scrub = false; syncVolumeUI(); volAnnounce(); volHintMaybe(); });
+    /* 손을 떼면 바로 다시 따라가게 — change 가 늦게 오는 기기도 있다 (전체 화면 진행바와 같은 방식) */
+    $('rm-vol').addEventListener('pointerup', function(){ setTimeout(function(){ VOL.scrub = false; syncVolumeUI(); }, 60); });
+    $('rm-vol').addEventListener('pointercancel', function(){ VOL.scrub = false; syncVolumeUI(); });
+  }
+  if ($('vol-mute')) $('vol-mute').addEventListener('click', toggleVolume);
+  setVolume(volPct());        // 복원한 값을 소리 쪽에도 걸고 두 슬라이더를 맞춘다
   var fsTools = document.querySelectorAll('#fs .fs-tabs button');
   for (var ft = 0; ft < fsTools.length; ft++) {
     fsTools[ft].addEventListener('click', function(){
