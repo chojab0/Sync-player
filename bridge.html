@@ -41,6 +41,17 @@
   .dot{width:6px;height:6px;border-radius:50%;background:#3a3a42;flex:0 0 auto}
   .dot.ok{background:var(--keyring); box-shadow:0 0 8px rgba(94,224,176,.55)}
   .dot.err{background:#ff5f57}
+  /* 헤더 구석의 작은 보조 버튼 — 평소엔 눈에 거의 띄지 않는다 */
+  .tweak{
+    flex:0 0 auto; width:26px; height:26px; padding:0;
+    display:inline-flex; align-items:center; justify-content:center;
+    background:transparent; border:1px solid transparent; border-radius:8px;
+    color:var(--dim2); font-size:13px; line-height:1; font-weight:400;
+    opacity:.45; cursor:pointer; transition:opacity .15s ease, color .15s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .tweak:hover,.tweak:focus-visible,.tweak.on{opacity:1; color:var(--dim); background:var(--panel); border-color:var(--line)}
+  #refresh{margin-left:auto}
 
   main{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:16px 14px 8px;
     display:flex; flex-direction:column}
@@ -59,6 +70,28 @@
   .whodot{width:6px;height:6px;border-radius:50%;flex:0 0 auto;opacity:.9}
   .at{font-size:10.5px; color:var(--dim2); font-variant-numeric:tabular-nums}
   .body{font-size:14.5px; line-height:1.6; white-space:pre-wrap; word-break:break-word; overflow-wrap:anywhere}
+  /* 이름 없는 말풍선: 이름표 없이 본문 + 작은 시각만 */
+  .timebare{font-size:10px; color:var(--dim2); text-align:right; margin-top:4px; font-variant-numeric:tabular-nums}
+
+  /* 이름 설정 팝오버 (눌렀을 때만) */
+  .nickpop{
+    position:fixed; z-index:15; top:calc(env(safe-area-inset-top) + 78px); right:14px;
+    width:min(300px, calc(100vw - 28px));
+    background:var(--panel); border:1px solid var(--line); border-radius:14px;
+    padding:12px; box-shadow:0 18px 44px rgba(0,0,0,.55);
+  }
+  .nickpop[hidden]{display:none}
+  .nickpop label{display:block; font-size:11px; color:var(--dim2); margin-bottom:6px}
+  .nickpop input{
+    width:100%; background:var(--bg); color:var(--text); border:1px solid var(--line);
+    border-radius:10px; padding:9px 11px; font-size:14px; font-family:inherit; outline:none;
+  }
+  .nickpop input::placeholder{color:var(--dim2)}
+  .nickpop input:focus{border-color:#3a3a46; background:var(--panel2)}
+  .nickpop .acts{display:flex; gap:6px; margin-top:8px}
+  .nickpop .acts button{flex:1; font-size:12px; padding:8px 10px; background:var(--panel2); color:var(--text)}
+  .nickpop .acts button.main{background:var(--text); color:#0a0a0c; border-color:transparent}
+  .nickpop p{margin:8px 2px 0; font-size:10.5px; color:var(--dim2); line-height:1.5}
 
   form{
     position:sticky; bottom:0; z-index:5;
@@ -67,23 +100,6 @@
     border-top:1px solid var(--line);
   }
   .field{max-width:720px; margin:0 auto}
-  .row{display:flex; gap:8px; align-items:center; margin-bottom:8px}
-  .chip{
-    flex:0 0 auto; background:var(--panel); color:var(--dim); border:1px solid var(--line);
-    border-radius:999px; padding:6px 11px; font-size:12px; font-weight:600; line-height:1.1;
-    white-space:nowrap;
-  }
-  .chip.on{color:var(--text); border-color:#3f3f4a; background:var(--panel2)}
-  #sender{
-    flex:1 1 100px; min-width:0;
-    background:var(--panel); color:var(--text); border:1px solid var(--line);
-    border-radius:10px; padding:7px 11px; font-size:13px; font-family:inherit;
-    outline:none;
-  }
-  #sender::placeholder{color:var(--dim2)}
-  #sender:focus{border-color:#3f3f4a; background:var(--panel2)}
-  .hint{font-size:11px; color:var(--dim2); margin-left:auto; white-space:nowrap}
-  @media (max-width:500px){ .hint{display:none} }
   textarea{
     width:100%; resize:none; background:var(--panel); color:var(--text);
     border:1px solid var(--line); border-radius:14px; padding:11px 13px;
@@ -101,7 +117,6 @@
   button:active{transform:scale(.98)}
   button:disabled{opacity:.45; cursor:default}
   #send{background:var(--text); color:#0a0a0c; border-color:transparent; flex:1}
-  #refresh{background:var(--panel); color:var(--text)}
 
   /* 방 코드 게이트 */
   #gate{position:fixed; inset:0; z-index:20; display:flex; align-items:center; justify-content:center;
@@ -125,7 +140,12 @@
     <h1><span class="s">초밥</span><span class="x">×</span><span class="k">키링</span> 대화방</h1>
     <button class="room" id="roomBadge" type="button" title="방 코드 복사">방 코드 · <span id="roomCode">—</span></button>
   </div>
-  <div class="status"><span class="dot" id="dot"></span><span id="statusText">연결 중…</span></div>
+  <div class="status">
+    <span class="dot" id="dot"></span><span id="statusText">연결 중…</span>
+    <button class="tweak" id="refresh" type="button" title="새로고침" aria-label="새로고침">↻</button>
+    <button class="tweak" id="nameBtn" type="button" title="이름 설정" aria-label="이름 설정"
+            aria-haspopup="true" aria-expanded="false" aria-controls="nickPop">✎</button>
+  </div>
 </header>
 
 <main id="scroller">
@@ -134,21 +154,22 @@
   <footer>최근 12시간 메시지만 남아 있어요 · 새로고침해도 그대로 보여요</footer>
 </main>
 
+<div class="nickpop" id="nickPop" hidden>
+  <label for="sender">이름 (선택)</label>
+  <input id="sender" name="sender" type="text" placeholder="비워 두면 이름 없이 보내요"
+         maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <div class="acts">
+    <button id="nickClear" type="button">지우기</button>
+    <button id="nickDone" type="button" class="main">확인</button>
+  </div>
+  <p>이름은 이 기기에만 저장돼요. 비워 두면 이름표 없이 올라갑니다.</p>
+</div>
+
 <form id="composer" autocomplete="off">
   <div class="field">
-    <div class="row">
-      <label for="sender" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">닉네임</label>
-      <button type="button" class="chip" data-name="초밥">초밥</button>
-      <button type="button" class="chip" data-name="키링">키링</button>
-      <input id="sender" name="sender" type="text" aria-label="닉네임"
-             placeholder="이름 입력 (예: 초밥, 키링)" maxlength="24"
-             autocomplete="off" autocapitalize="off" spellcheck="false">
-      <span class="hint" id="hint">Enter 로 보내기 · Shift+Enter 줄바꿈</span>
-    </div>
     <textarea id="message" name="message" rows="1" aria-label="메시지 입력" placeholder="메시지를 입력하세요"></textarea>
     <div class="buttons">
       <button id="send" type="submit">보내기</button>
-      <button id="refresh" type="button">새로고침</button>
     </div>
   </div>
 </form>
@@ -170,7 +191,6 @@
   var PREFIX = 'picklebridge-';
   var KNOWN_COLOR = { '초밥': '#ff8a4c', '키링': '#5ee0b0' };
   var MAX_NICK = 24;
-  var NO_NICK = '익명';
   var NICK_KEY = 'bridge.nick';
   var POLL_MS = 8000;
 
@@ -179,9 +199,10 @@
   var statusEl = $('statusText'), dotEl = $('dot'), roomEl = $('roomCode');
   var senderEl = $('sender'), textEl = $('message'), sendBtn = $('send'), refreshBtn = $('refresh');
   var gateEl = $('gate'), gateInput = $('gateInput'), gateGo = $('gateGo');
-  var chips = document.querySelectorAll('.chip');
+  var nameBtn = $('nameBtn'), nickPop = $('nickPop'), nickDone = $('nickDone'), nickClear = $('nickClear');
 
   var state = { key: '', topic: '', msgs: [], seen: {}, lastSig: '', timer: null, busy: false, es: null };
+  var sentIds = {};   /* 이 화면에서 방금 보낸 메시지 — 이름이 없어도 내 쪽에 붙인다 */
 
   /* ---------- 방 코드 ---------- */
   function readKey(){
@@ -201,7 +222,7 @@
     try { history.replaceState(null, '', url); } catch(e){}
   }
 
-  /* ---------- 닉네임 ---------- */
+  /* ---------- 이름 (선택) ---------- */
   function cleanNick(v){
     return String(v == null ? '' : v)
       .replace(/[\u0000-\u001f\u007f]/g, ' ')
@@ -210,7 +231,11 @@
       .slice(0, MAX_NICK);
   }
   function myNick(){ return cleanNick(senderEl.value); }
-  function nickOf(v){ return cleanNick(v) || '기타'; }
+  /* 예전 버전이 이름 없이 보낼 때 붙이던 '익명' 은 이름표로 쓰지 않는다 */
+  function shownName(v){
+    var n = cleanNick(v);
+    return (n === '익명') ? '' : n;
+  }
 
   /* 어떤 이름이든 같은 이름이면 늘 같은 색 (해시) */
   function colorOf(name){
@@ -229,12 +254,21 @@
       if (v !== state.renderedFor){ state.lastSig = ''; render(false); }   /* 내 메시지 정렬 다시 맞추기 */
     }, 250);
   }
-  function paintDecor(){
-    var v = myNick(), i;
-    for (i = 0; i < chips.length; i++){
-      if (chips[i].getAttribute('data-name') === v) chips[i].classList.add('on');
-      else chips[i].classList.remove('on');
-    }
+
+  var nameParam = '';
+  try { nameParam = cleanNick(new URLSearchParams(location.search).get('name')); } catch(e){}
+
+  function openNick(){
+    nickPop.hidden = false;
+    nameBtn.classList.add('on');
+    nameBtn.setAttribute('aria-expanded', 'true');
+    senderEl.value = myNick();
+    try { senderEl.focus(); senderEl.select(); } catch(e){}
+  }
+  function closeNick(){
+    nickPop.hidden = true;
+    nameBtn.classList.remove('on');
+    nameBtn.setAttribute('aria-expanded', 'false');
   }
 
   /* ---------- 렌더 ---------- */
@@ -260,27 +294,37 @@
     var mine = myNick();
     state.renderedFor = mine;
     state.msgs.forEach(function(m){
-      var color = colorOf(m.sender);
+      var named = !!m.sender;
       var li = document.createElement('li');
-      li.className = 'msg' + (mine && m.sender === mine ? ' me' : '');
+      var isMine = !!(sentIds[m.id] || (mine && m.sender === mine));
+      li.className = 'msg' + (isMine ? ' me' : '');
       li.setAttribute('data-sender', m.sender);
       li.setAttribute('data-id', m.id);
-
-      var meta = document.createElement('div'); meta.className = 'meta';
-      var dot = document.createElement('span'); dot.className = 'whodot';
-      dot.style.background = color;
-      var who = document.createElement('span');
-      who.className = 'who';
-      who.style.color = color;
-      who.textContent = m.sender;
-      var at = document.createElement('span'); at.className = 'at';
-      at.textContent = fmtTime(m.time);
-      meta.appendChild(dot); meta.appendChild(who); meta.appendChild(at);
 
       var body = document.createElement('div'); body.className = 'body';
       body.textContent = m.text;
 
-      li.appendChild(meta); li.appendChild(body);
+      if (named){
+        var color = colorOf(m.sender);
+        var meta = document.createElement('div'); meta.className = 'meta';
+        var dot = document.createElement('span'); dot.className = 'whodot';
+        dot.style.background = color;
+        var who = document.createElement('span');
+        who.className = 'who';
+        who.style.color = color;
+        who.textContent = m.sender;
+        var at = document.createElement('span'); at.className = 'at';
+        at.textContent = fmtTime(m.time);
+        meta.appendChild(dot); meta.appendChild(who); meta.appendChild(at);
+        li.appendChild(meta);
+        li.appendChild(body);
+      } else {
+        li.appendChild(body);
+        var tb = document.createElement('div'); tb.className = 'timebare';
+        tb.textContent = fmtTime(m.time);
+        li.appendChild(tb);
+      }
+
       frag.appendChild(li);
     });
 
@@ -308,7 +352,7 @@
     if (!d || d.event !== 'message' || !d.id) return null;
     var payload = null;
     try { payload = JSON.parse(d.message); } catch(e){ payload = null; }
-    var sender = nickOf(payload && payload.n);
+    var sender = shownName(payload && payload.n);
     var text = (payload && typeof payload.m === 'string') ? payload.m : (typeof d.message === 'string' ? d.message : '');
     if (!text) return null;
     return { id: d.id, time: Number(d.time) || Math.floor(Date.now()/1000), sender: sender, text: text };
@@ -361,7 +405,7 @@
     if (state.busy) return;
     var text = textEl.value.replace(/\s+$/g, '');
     if (!text) { textEl.focus(); return; }
-    var sender = myNick() || NO_NICK;
+    var sender = myNick();   /* 비어 있으면 그대로 '' — 이름표 없이 보낸다 */
     state.busy = true;
     sendBtn.disabled = true;
     setStatus('', '보내는 중…');
@@ -375,7 +419,11 @@
       if (!r.ok) throw new Error('http-' + r.status);
       textEl.value = '';
       textEl.style.height = 'auto';
-      return new Promise(function(res){ setTimeout(res, 350); }).then(load).then(function(){ scroller.scrollTop = scroller.scrollHeight; });
+      return r.json().catch(function(){ return null; }).then(function(res){
+        if (res && res.id) sentIds[res.id] = 1;
+      }).then(function(){
+        return new Promise(function(res){ setTimeout(res, 350); }).then(load).then(function(){ scroller.scrollTop = scroller.scrollHeight; });
+      });
     }).catch(function(err){
       setStatus('err', '전송 실패 (' + (err && err.message ? err.message : 'network') + ')');
     }).then(function(){
@@ -421,16 +469,29 @@
     textEl.style.height = 'auto';
     textEl.style.height = Math.min(textEl.scrollHeight, 150) + 'px';
   });
-  senderEl.addEventListener('input', function(){ saveNick(); paintDecor(); });
-  senderEl.addEventListener('change', saveNick);
-  senderEl.addEventListener('blur', saveNick);
-  for (var c = 0; c < chips.length; c++){
-    chips[c].addEventListener('click', function(){
-      senderEl.value = this.getAttribute('data-name');
-      saveNick(); paintDecor();
-      try { textEl.focus(); } catch(e){}
-    });
-  }
+
+  /* 이름 설정 — 연필을 눌렀을 때만 열린다 */
+  nameBtn.addEventListener('click', function(e){
+    e.stopPropagation();
+    if (nickPop.hidden) openNick(); else closeNick();
+  });
+  nickDone.addEventListener('click', function(){
+    saveNick(); closeNick();
+    try { textEl.focus(); } catch(e){}
+  });
+  nickClear.addEventListener('click', function(){
+    senderEl.value = '';
+    saveNick(); closeNick();
+    try { textEl.focus(); } catch(e){}
+  });
+  senderEl.addEventListener('input', saveNick);
+  senderEl.addEventListener('keydown', function(e){
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); nickDone.click(); }
+  });
+  nickPop.addEventListener('click', function(e){ e.stopPropagation(); });
+  document.addEventListener('click', function(){ if (!nickPop.hidden) closeNick(); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !nickPop.hidden) closeNick(); });
+
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) load(); });
 
   gateGo.addEventListener('click', function(){
@@ -449,12 +510,14 @@
     setTimeout(function(){ gateInput.focus(); }, 200);
   } else {
     setKey(key);
+    var saved = null;
     try {
-      var saved = localStorage.getItem(NICK_KEY);
+      saved = localStorage.getItem(NICK_KEY);
       if (saved == null) saved = localStorage.getItem('bridge.sender');   /* 예전 선택값 이어받기 */
-      senderEl.value = cleanNick(saved);
     } catch(e){}
-    paintDecor();
+    var boot = nameParam || cleanNick(saved);
+    senderEl.value = boot;
+    if (nameParam) { try { localStorage.setItem(NICK_KEY, nameParam); } catch(e){} }
     start();
   }
 })();
