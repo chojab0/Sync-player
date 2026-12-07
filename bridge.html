@@ -181,6 +181,9 @@
     background:rgba(11,15,20,.86); border-bottom:1px solid var(--hair);
     backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
   }
+  @media (min-width:640px){
+    .dhead{padding-left:calc((100% - 600px) / 2); padding-right:calc((100% - 600px) / 2)}
+  }
   .dback{
     display:inline-flex; align-items:center; gap:1px; margin-left:-7px; z-index:1;
     background:transparent; border:1px solid transparent; border-radius:10px;
@@ -202,7 +205,8 @@
   .dwho{display:flex; align-items:center; gap:10px; margin-bottom:10px}
   .dwho .av{flex:0 0 auto}
   .dname{font-size:14px; font-weight:700; letter-spacing:-.01em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-  .dtime{font-size:11px; color:var(--dim2); font-variant-numeric:tabular-nums; margin-left:auto; flex:0 0 auto}
+  .dtime{font-size:11px; color:var(--dim2); font-variant-numeric:tabular-nums; flex:0 0 auto}
+  .dwho .dtime{margin-left:2px}
   .dtext{font-size:16px; line-height:1.66; white-space:pre-wrap; word-break:break-word; overflow-wrap:anywhere}
   .dtext a{color:var(--link); text-decoration:none; border-bottom:1px solid rgba(143,183,255,.28)}
   .dacts{display:flex; align-items:center; gap:2px; margin:10px 0 2px -6px}
@@ -221,7 +225,7 @@
   .dreply .rbody{flex:1; min-width:0}
   .dreply .rhead{display:flex; align-items:baseline; gap:6px; margin-bottom:3px; min-width:0}
   .dreply .rname{font-size:12.5px; font-weight:650; letter-spacing:-.01em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-  .dreply .rtime{font-size:10.5px; color:var(--dim2); font-variant-numeric:tabular-nums; flex:0 0 auto; margin-left:auto}
+  .dreply .rtime{font-size:10.5px; color:var(--dim2); font-variant-numeric:tabular-nums; flex:0 0 auto}
   .dreply .rtext{font-size:14.5px; line-height:1.6; white-space:pre-wrap; word-break:break-word; overflow-wrap:anywhere}
   .dreply .rtext a{color:var(--link); text-decoration:none; border-bottom:1px solid rgba(143,183,255,.28)}
   .dnone{margin:2px 0 8px 2px; font-size:12.5px; color:var(--dim2)}
