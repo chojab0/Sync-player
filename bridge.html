@@ -3,20 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>초밥 × 키링 · 스레드</title>
+<title>이음줄 · 초밥 × 키링</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#08080a">
+<meta name="theme-color" content="#0b0f14">
 <style>
   :root{
-    --bg:#08080a; --panel:#131317; --panel2:#191920; --line:#26262e; --hair:#1c1c23;
-    --text:#f2f2f5; --dim:#8e8e96; --dim2:#66666e;
-    --seobab:#ff8a4c; --keyring:#5ee0b0; --like:#ff6b81; --link:#8fb7ff;
+    --bg:#0b0f14; --panel:#121922; --panel2:#172029; --panel3:#0e141b;
+    --line:#202a35; --hair:#1b242e;
+    --text:#e9eef4; --dim:#93a1ae; --dim2:#6c7a87;
+    --warm:#ffa06a; --warm-deep:#ff8a4c; --mint:#6fe4bb;
+    --seobab:#ff8a4c; --keyring:#5ee0b0; --link:#8fb7ff;
+    --ink:#231508;
   }
   *{box-sizing:border-box}
   html,body{height:100%}
   body{
-    margin:0; background:radial-gradient(120% 80% at 50% -10%,#17171d 0%,var(--bg) 55%);
+    margin:0;
+    background:
+      radial-gradient(120% 70% at 50% -12%, #17222c 0%, #0b0f14 58%),
+      radial-gradient(80% 60% at 100% 104%, rgba(111,228,187,.07), transparent 62%),
+      #0b0f14;
     color:var(--text);
     font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard",system-ui,sans-serif;
     -webkit-font-smoothing:antialiased;
@@ -25,32 +32,35 @@
   header{
     position:sticky; top:0; z-index:8;
     padding:calc(env(safe-area-inset-top) + 13px) 16px 11px;
-    background:rgba(8,8,10,.82); backdrop-filter:blur(18px);
+    background:rgba(11,15,20,.84); backdrop-filter:blur(18px);
     -webkit-backdrop-filter:blur(18px); border-bottom:1px solid var(--hair);
   }
   .top{display:flex; align-items:center; gap:10px; max-width:600px; margin:0 auto}
-  h1{margin:0; font-size:16.5px; letter-spacing:-.01em; font-weight:650; display:flex; align-items:baseline; gap:6px; min-width:0}
-  h1 .x{color:var(--dim2); font-weight:400; margin:0 1px}
-  h1 .s{color:var(--seobab)} h1 .k{color:var(--keyring)}
-  .tag{
-    font-size:10px; font-weight:650; letter-spacing:.06em; color:var(--dim);
-    border:1px solid var(--line); border-radius:999px; padding:2px 7px 3px;
-    align-self:center; margin-left:2px; flex:0 0 auto;
+  .brand{display:flex; align-items:center; gap:8px; min-width:0; margin:0}
+  .brand .mark{flex:0 0 auto; display:block; margin-top:1px}
+  .bname{
+    font-size:17px; font-weight:700; letter-spacing:-.02em;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   }
+  .bsub{
+    font-size:10.5px; font-weight:500; letter-spacing:.02em; color:var(--dim2);
+    white-space:nowrap; padding-left:2px;
+  }
+  .bsub .s{color:var(--seobab)} .bsub .k{color:var(--keyring)} .bsub .x{opacity:.6; margin:0 1px}
   .room{
     margin-left:auto; flex:0 0 auto; font-size:10.5px; color:var(--dim);
     border:1px solid var(--line); background:var(--panel);
     border-radius:999px; padding:4px 9px; font-variant-numeric:tabular-nums;
     letter-spacing:.03em; cursor:pointer; user-select:none;
-    max-width:44vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    max-width:40vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
   }
   .status{
     max-width:600px; margin:7px auto 0;
     font-size:11px; color:var(--dim2); display:flex; gap:8px; align-items:center;
   }
-  .dot{width:6px;height:6px;border-radius:50%;background:#3a3a42;flex:0 0 auto}
-  .dot.ok{background:var(--keyring); box-shadow:0 0 8px rgba(94,224,176,.55)}
-  .dot.err{background:#ff5f57}
+  .dot{width:6px;height:6px;border-radius:50%;background:#36414d;flex:0 0 auto}
+  .dot.ok{background:var(--mint); box-shadow:0 0 9px rgba(111,228,187,.55)}
+  .dot.err{background:#ff6f61}
   #statusText{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   /* 헤더 구석의 작은 보조 버튼 — 평소엔 눈에 거의 띄지 않는다 */
   .tweak{
@@ -69,8 +79,10 @@
 
   /* 새 글 작성 카드 */
   .composer{
-    background:var(--panel); border:1px solid var(--line); border-radius:20px;
+    background:linear-gradient(180deg,#141c26,#111821);
+    border:1px solid var(--line); border-radius:20px;
     padding:13px 14px 11px; margin:0 0 14px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.028), 0 10px 30px rgba(0,0,0,.16);
   }
   .composer textarea{
     display:block; width:100%; resize:none; background:transparent; color:var(--text);
@@ -85,20 +97,24 @@
     overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
   }
   #postBtn{
-    flex:0 0 auto; background:var(--text); color:#0a0a0c; border:1px solid transparent;
-    font-family:inherit; font-size:13.5px; font-weight:650; line-height:1;
-    padding:9px 18px; border-radius:999px; cursor:pointer;
-    transition:transform .08s ease, opacity .15s ease;
+    flex:0 0 auto; background:linear-gradient(180deg,#ffb07c,var(--warm));
+    color:var(--ink); border:1px solid rgba(255,255,255,.08);
+    font-family:inherit; font-size:13.5px; font-weight:700; line-height:1;
+    padding:10px 19px; border-radius:999px; cursor:pointer;
+    box-shadow:0 4px 14px rgba(255,138,76,.22);
+    transition:transform .08s ease, opacity .15s ease, box-shadow .15s ease;
   }
   #postBtn:active{transform:scale(.97)}
-  #postBtn:disabled{opacity:.35; cursor:default}
+  #postBtn:disabled{opacity:.3; box-shadow:none; cursor:default}
   button{font-family:inherit}
 
   /* 스레드 카드 */
   #feed{list-style:none; margin:0; padding:0}
   li.thread{
-    background:var(--panel); border:1px solid var(--line); border-radius:18px;
+    background:linear-gradient(180deg,#141c26,#111821);
+    border:1px solid var(--line); border-radius:18px;
     margin:0 0 11px; overflow:hidden; animation:in .2s ease-out;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.028), 0 8px 26px rgba(0,0,0,.14);
   }
   @keyframes in{from{opacity:0; transform:translateY(5px)} to{opacity:1; transform:none}}
   .post{padding:13px 15px 9px}
@@ -107,7 +123,7 @@
     flex:0 0 auto; border-radius:50%; display:flex; align-items:center; justify-content:center;
     font-weight:700; letter-spacing:-.02em; overflow:hidden; user-select:none;
   }
-  .av svg{display:block; opacity:.75}
+  .av svg{display:block; opacity:.7}
   .pname{
     font-size:13px; font-weight:650; letter-spacing:-.01em;
     max-width:46vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
@@ -132,16 +148,33 @@
   .act:hover{background:var(--panel2); color:var(--text)}
   .act:active{transform:scale(.94)}
   .act svg{fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; stroke-linecap:round; display:block}
-  .act.liked{color:var(--like)}
+  .act.liked{color:var(--warm)}
   .act.liked svg{fill:currentColor}
   .act .n{min-width:7px; color:inherit; opacity:.85}
 
-  /* 답글 */
-  .replies{border-top:1px solid var(--hair); margin:2px 0 0; padding:9px 15px 13px 45px; position:relative}
-  .replies::before{content:''; position:absolute; left:29px; top:0; bottom:13px; width:1px; background:var(--hair); border-radius:1px}
+  /* 답글 — 원글에서 얇은 세로선으로 이어진다 */
+  .replies{
+    border-top:1px solid var(--hair); margin:2px 0 0;
+    padding:9px 15px 13px 45px; position:relative;
+  }
+  .replies::before{
+    content:''; position:absolute; left:28px; top:-2px; bottom:14px; width:2px; border-radius:2px;
+    background:linear-gradient(180deg,
+      rgba(255,160,106,.05) 0%,
+      rgba(255,160,106,.5) 16%,
+      rgba(111,228,187,.42) 84%,
+      rgba(111,228,187,.04) 100%);
+    opacity:.9;
+  }
   .replies.none::before{display:none}
+  .more{
+    display:block; background:transparent; border:none; padding:2px 0 7px;
+    color:var(--dim); font-size:11.5px; font-weight:650; cursor:pointer;
+    letter-spacing:-.01em;
+  }
+  .more:hover{color:var(--text)}
   .reply{display:flex; gap:9px; padding:5px 0 6px; position:relative}
-  .reply .av{background:#1c1c23}
+  .reply .av{background:#1a222c}
   .rbody{flex:1; min-width:0}
   .rhead{display:flex; align-items:baseline; gap:6px; margin-bottom:2px; min-width:0}
   .rname{font-size:12px; font-weight:650; letter-spacing:-.01em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:45vw}
@@ -151,13 +184,13 @@
 
   .rcompose{display:flex; gap:7px; margin-top:7px}
   .rcompose input{
-    flex:1; min-width:0; background:#0e0e13; color:var(--text);
-    border:1px solid #20202a; border-radius:999px; padding:7px 13px;
+    flex:1; min-width:0; background:var(--panel3); color:var(--text);
+    border:1px solid #1e2833; border-radius:999px; padding:7px 13px;
     font-size:16px; font-family:inherit; outline:none; line-height:1.4;
     -webkit-appearance:none;
   }
   .rcompose input::placeholder{color:var(--dim2)}
-  .rcompose input:focus{border-color:#34343f; background:var(--panel2)}
+  .rcompose input:focus{border-color:#33404d; background:var(--panel2)}
   .rcompose button{
     flex:0 0 auto; background:transparent; color:var(--dim2);
     border:1px solid transparent; border-radius:999px; padding:0 11px;
@@ -168,15 +201,15 @@
   .rcompose button:disabled{cursor:default; opacity:.85}
 
   .empty{color:var(--dim2); font-size:13px; line-height:1.8; text-align:center; padding:34px 20px 30px; margin:0}
-  footer{max-width:600px; margin:0 auto; padding:16px 14px 12px; font-size:10.5px; color:#4c4c54; text-align:center}
+  footer{max-width:600px; margin:0 auto; padding:16px 14px 12px; font-size:10.5px; color:#4e5b67; text-align:center}
 
   /* 새 글 쓰기 — 스크롤 내려갔을 때만 */
   .fab{
     position:fixed; right:16px; bottom:calc(env(safe-area-inset-bottom) + 18px); z-index:7;
-    width:52px; height:52px; border-radius:50%; border:none;
-    background:var(--text); color:#0a0a0c; cursor:pointer;
+    width:52px; height:52px; border-radius:50%; border:1px solid rgba(255,255,255,.08);
+    background:linear-gradient(180deg,#ffb07c,var(--warm)); color:var(--ink); cursor:pointer;
     display:flex; align-items:center; justify-content:center;
-    box-shadow:0 10px 30px rgba(0,0,0,.5);
+    box-shadow:0 10px 28px rgba(0,0,0,.42), 0 0 0 1px rgba(255,138,76,.1);
     transition:opacity .18s ease, transform .18s ease;
   }
   .fab.hide{opacity:0; pointer-events:none; transform:translateY(10px) scale(.94)}
@@ -191,39 +224,49 @@
   .nickpop[hidden]{display:none}
   .nickpop label{display:block; font-size:11px; color:var(--dim2); margin-bottom:6px}
   .nickpop input{
-    width:100%; background:var(--bg); color:var(--text); border:1px solid var(--line);
+    width:100%; background:var(--panel3); color:var(--text); border:1px solid var(--line);
     border-radius:10px; padding:9px 11px; font-size:16px; font-family:inherit; outline:none;
   }
   .nickpop input::placeholder{color:var(--dim2)}
-  .nickpop input:focus{border-color:#3a3a46; background:var(--panel2)}
+  .nickpop input:focus{border-color:#33404d; background:var(--panel2)}
   .nickpop .acts{display:flex; gap:6px; margin-top:8px}
   .nickpop .acts button{
     flex:1; font-size:12px; padding:8px 10px; background:var(--panel2); color:var(--text);
     border:1px solid var(--line); border-radius:10px; cursor:pointer;
   }
-  .nickpop .acts button.main{background:var(--text); color:#0a0a0c; border-color:transparent}
+  .nickpop .acts button.main{background:var(--warm); color:var(--ink); border-color:transparent; font-weight:700}
   .nickpop p{margin:8px 2px 0; font-size:10.5px; color:var(--dim2); line-height:1.5}
 
   /* 방 코드 게이트 */
   #gate{position:fixed; inset:0; z-index:20; display:flex; align-items:center; justify-content:center;
-    background:rgba(8,8,10,.96); backdrop-filter:blur(10px); padding:24px}
+    background:rgba(11,15,20,.96); backdrop-filter:blur(10px); padding:24px}
   #gate[hidden]{display:none}
   .card{width:100%; max-width:340px; background:var(--panel); border:1px solid var(--line);
     border-radius:20px; padding:22px}
   .card h2{margin:0 0 6px; font-size:16px}
   .card p{margin:0 0 16px; font-size:12.5px; color:var(--dim); line-height:1.6}
-  .card input{width:100%; background:var(--bg); border:1px solid var(--line); color:var(--text);
+  .card input{width:100%; background:var(--panel3); border:1px solid var(--line); color:var(--text);
     border-radius:12px; padding:11px 13px; font-size:16px; font-family:inherit; outline:none;
     letter-spacing:.08em}
-  .card button{width:100%; margin-top:10px; background:var(--text); color:#0a0a0c;
-    border:1px solid transparent; border-radius:12px; padding:11px 16px; font-size:14px; font-weight:650; cursor:pointer}
+  .card button{width:100%; margin-top:10px; background:var(--warm); color:var(--ink);
+    border:1px solid transparent; border-radius:12px; padding:11px 16px; font-size:14px; font-weight:700; cursor:pointer}
 </style>
 </head>
 <body>
 
 <header>
   <div class="top">
-    <h1><span class="s">초밥</span><span class="x">×</span><span class="k">키링</span><span class="tag">스레드</span></h1>
+    <h1 class="brand">
+      <svg class="mark" viewBox="0 0 26 18" width="26" height="18" aria-hidden="true">
+        <defs><linearGradient id="eumm" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#ffa06a"/><stop offset="1" stop-color="#6fe4bb"/>
+        </linearGradient></defs>
+        <path d="M5 5.6c2.6 7.4 13.4 7.4 16 0" fill="none" stroke="url(#eumm)" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="5" cy="5.6" r="2.1" fill="#ffa06a"/><circle cx="21" cy="5.6" r="2.1" fill="#6fe4bb"/>
+      </svg>
+      <span class="bname">이음줄</span>
+      <span class="bsub"><span class="s">초밥</span><span class="x">×</span><span class="k">키링</span></span>
+    </h1>
     <button class="room" id="roomBadge" type="button" title="방 링크 복사">방 코드 · <span id="roomCode">—</span></button>
   </div>
   <div class="status">
@@ -288,6 +331,7 @@
   var NICK_KEY = 'bridge.nick';
   var LIKE_KEY = 'bridge.liked.';
   var POLL_MS = 8000;
+  var FOLD_AFTER = 3;   /* 답글이 이보다 많으면 최근 2개만 보이고 접힌다 */
 
   var $ = function(id){ return document.getElementById(id); };
   var scroller = $('scroller'), feed = $('feed'), emptyEl = $('empty');
@@ -304,8 +348,9 @@
   var drafts = {};       /* 답글 입력 중인 글자 — 다시 그려도 지워지지 않게 */
   var focusInfo = null;  /* 다시 그린 뒤 되돌려 줄 커서 위치 */
   var myLikes = {};      /* 이 기기에서 좋아요를 누른 글 */
-  var sending = {};      /* 지금 올리는 중인 답글 — 다시 그릴 때 글자를 되살리지 않는다 */
   var optimistic = {};   /* 아직 서버 응답이 돌아오지 않은 좋아요 */
+  var sending = {};      /* 지금 올리는 중인 답글 — 다시 그릴 때 글자를 되살리지 않는다 */
+  var expanded = {};     /* 접힌 답글을 펼쳐 둔 글 */
 
   /* ---------- 방 코드 ---------- */
   function readKey(){
@@ -345,11 +390,11 @@
   function colorOf(name){
     if (KNOWN_COLOR[name]) {
       var hex = KNOWN_COLOR[name];
-      return { fg: hex, bg: hex + '29' };
+      return { fg: hex, bg: hex + '2b' };
     }
     var h = 0, i;
     for (i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 360;
-    return { fg: 'hsl(' + h + ',72%,72%)', bg: 'hsla(' + h + ',66%,58%,.16)' };
+    return { fg: 'hsl(' + h + ',72%,74%)', bg: 'hsla(' + h + ',66%,58%,.18)' };
   }
 
   var nickTimer = null;
@@ -415,8 +460,8 @@
       a.style.fontSize = Math.round(size * 0.44) + 'px';
       a.textContent = Array.from(name)[0];
     } else {
-      a.style.background = '#1c1c23';
-      a.style.color = '#6a6a72';
+      a.style.background = '#1a222c';
+      a.style.color = '#68757f';
       a.innerHTML = PERSON_SVG;
     }
     return a;
@@ -559,7 +604,8 @@
   function buildSig(){
     var parts = [];
     state.order.forEach(function(p){
-      parts.push(p.pid + ',' + p.t + ',' + p.name + ',' + replyCount(p.pid) + ',' + likeCount(p.pid) + (myLikes[p.pid] ? '!' : ''));
+      parts.push(p.pid + ',' + p.t + ',' + p.name + ',' + replyCount(p.pid) + ',' + likeCount(p.pid)
+        + (myLikes[p.pid] ? '!' : '') + (expanded[p.pid] ? '^' : ''));
     });
     return parts.join('|');
   }
@@ -612,8 +658,21 @@
     li.appendChild(post);
 
     /* 답글 목록 + 인라인 답글 입력 */
-    var reps = el('div', 'replies' + ((state.replies[p.pid] || []).length ? '' : ' none'));
-    (state.replies[p.pid] || []).forEach(function(r){
+    var list = state.replies[p.pid] || [];
+    var open = !!expanded[p.pid];
+    var reps = el('div', 'replies' + (list.length ? '' : ' none'));
+
+    if (list.length > FOLD_AFTER) {
+      var more = el('button', 'more');
+      more.type = 'button';
+      more.setAttribute('data-act', open ? 'fold' : 'unfold');
+      more.setAttribute('data-pid', p.pid);
+      more.textContent = open ? '답글 접기' : '답글 ' + (list.length - 2) + '개 더 보기';
+      reps.appendChild(more);
+    }
+
+    var shown = (open || list.length <= FOLD_AFTER) ? list : list.slice(list.length - 2);
+    shown.forEach(function(r){
       var row = el('div', 'reply');
       row.appendChild(avatar(r.name, 24));
       var rb = el('div', 'rbody');
@@ -871,6 +930,7 @@
     if (!b) return;
     var pid = b.getAttribute('data-pid');
     var act = b.getAttribute('data-act');
+
     if (act === 'like') {
       like(pid);
     } else if (act === 'reply') {
@@ -880,6 +940,12 @@
         try { inp.focus(); } catch(err){}
         try { inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch(err){}
       }
+    } else if (act === 'unfold') {
+      expanded[pid] = 1;
+      render(true);
+    } else if (act === 'fold') {
+      delete expanded[pid];
+      render(true);
     }
   });
 
@@ -966,7 +1032,7 @@
 
   gateGo.addEventListener('click', function(){
     var v = gateInput.value.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
-    if (!/^[a-z0-9]{6,32}$/.test(v)) { gateInput.focus(); gateInput.style.borderColor = '#ff5f57'; return; }
+    if (!/^[a-z0-9]{6,32}$/.test(v)) { gateInput.focus(); gateInput.style.borderColor = '#ff6f61'; return; }
     gateEl.hidden = true;
     setKey(v);
     start();
