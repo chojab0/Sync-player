@@ -420,7 +420,11 @@
       textEl.value = '';
       textEl.style.height = 'auto';
       return r.json().catch(function(){ return null; }).then(function(res){
-        if (res && res.id) sentIds[res.id] = 1;
+        if (res && res.id) {
+          sentIds[res.id] = 1;
+          state.lastSig = '';   /* 실시간으로 먼저 붙었어도 내 쪽으로 다시 정렬 */
+          render(false);
+        }
       }).then(function(){
         return new Promise(function(res){ setTimeout(res, 350); }).then(load).then(function(){ scroller.scrollTop = scroller.scrollHeight; });
       });
