@@ -203,6 +203,7 @@
 
   var state = { key: '', topic: '', msgs: [], seen: {}, lastSig: '', timer: null, busy: false, es: null };
   var sentIds = {};   /* 이 화면에서 방금 보낸 메시지 — 이름이 없어도 내 쪽에 붙인다 */
+  var pending = [];   /* 방금 보낸 글: 서버에 돌아온 같은 글이 오면 내 쪽으로 정렬한다 */
 
   /* ---------- 방 코드 ---------- */
   function readKey(){
@@ -362,7 +363,16 @@
     var next = [], i, m;
     for (i = 0; i < lines.length; i++){
       m = parseLine(lines[i]);
-      if (m && !state.seen[m.id]) { state.seen[m.id] = 1; next.push(m); }
+      if (!m || state.seen[m.id]) continue;
+      state.seen[m.id] = 1;
+      next.push(m);
+      for (var j = 0; j < pending.length; j++){
+        if (pending[j].text === m.text && Date.now() - pending[j].at < 60000){
+          sentIds[m.id] = 1;
+          pending.splice(j, 1);
+          break;
+        }
+      }
     }
     if (!next.length) return 0;
     state.msgs = state.msgs.concat(next).sort(function(a, b){ return a.time - b.time; });
@@ -406,6 +416,9 @@
     var text = textEl.value.replace(/\s+$/g, '');
     if (!text) { textEl.focus(); return; }
     var sender = myNick();   /* 비어 있으면 그대로 '' — 이름표 없이 보낸다 */
+    var mine = { text: text, at: Date.now() };
+    pending = pending.filter(function(x){ return Date.now() - x.at < 60000; });
+    pending.push(mine);
     state.busy = true;
     sendBtn.disabled = true;
     setStatus('', '보내는 중…');
@@ -419,16 +432,10 @@
       if (!r.ok) throw new Error('http-' + r.status);
       textEl.value = '';
       textEl.style.height = 'auto';
-      return r.json().catch(function(){ return null; }).then(function(res){
-        if (res && res.id) {
-          sentIds[res.id] = 1;
-          state.lastSig = '';   /* 실시간으로 먼저 붙었어도 내 쪽으로 다시 정렬 */
-          render(false);
-        }
-      }).then(function(){
-        return new Promise(function(res){ setTimeout(res, 350); }).then(load).then(function(){ scroller.scrollTop = scroller.scrollHeight; });
-      });
+      return new Promise(function(res){ setTimeout(res, 350); }).then(load).then(function(){ scroller.scrollTop = scroller.scrollHeight; });
     }).catch(function(err){
+      var k = pending.indexOf(mine);
+      if (k > -1) pending.splice(k, 1);
       setStatus('err', '전송 실패 (' + (err && err.message ? err.message : 'network') + ')');
     }).then(function(){
       state.busy = false;
