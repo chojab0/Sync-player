@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>이음줄 · 초밥 × 키링</title>
+<title>이음줄</title>
+<meta name="description" content="여럿이 함께 쓰는 비공개 스레드">
 <meta name="robots" content="noindex,nofollow">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0b0f14">
@@ -13,7 +14,7 @@
     --line:#202a35; --hair:#1b242e;
     --text:#e9eef4; --dim:#93a1ae; --dim2:#6c7a87;
     --warm:#ffa06a; --warm-deep:#ff8a4c; --mint:#6fe4bb;
-    --seobab:#ff8a4c; --keyring:#5ee0b0; --link:#8fb7ff;
+    --link:#8fb7ff;
     --ink:#231508;
   }
   *{box-sizing:border-box}
@@ -46,7 +47,7 @@
     font-size:10.5px; font-weight:500; letter-spacing:.02em; color:var(--dim2);
     white-space:nowrap; padding-left:2px;
   }
-  .bsub .s{color:var(--seobab)} .bsub .k{color:var(--keyring)} .bsub .x{opacity:.6; margin:0 1px}
+  .bsub::before{content:"·"; margin-right:5px; opacity:.5}
   .room{
     margin-left:auto; flex:0 0 auto; font-size:10.5px; color:var(--dim);
     border:1px solid var(--line); background:var(--panel);
@@ -268,7 +269,7 @@
         <circle cx="5" cy="5.6" r="2.1" fill="#ffa06a"/><circle cx="21" cy="5.6" r="2.1" fill="#6fe4bb"/>
       </svg>
       <span class="bname">이음줄</span>
-      <span class="bsub"><span class="s">초밥</span><span class="x">×</span><span class="k">키링</span></span>
+      <span class="bsub">함께 쓰는 스레드</span>
     </h1>
     <button class="room" id="roomBadge" type="button" title="방 링크 복사">방 코드 · <span id="roomCode">—</span></button>
   </div>
@@ -317,7 +318,7 @@
 <div id="gate" hidden>
   <div class="card">
     <h2>방 코드를 입력해 주세요</h2>
-    <p>초밥과 키링이 함께 쓰는 비공개 방이에요. 링크에 들어 있던 코드를 그대로 넣으면 됩니다.</p>
+    <p>링크를 받은 사람이 함께 쓰는 비공개 방이에요. 링크에 들어 있던 코드를 그대로 넣으면 됩니다.</p>
     <input id="gateInput" aria-label="방 코드" placeholder="예: k7q2m9xd4f" autocapitalize="off" autocorrect="off" spellcheck="false">
     <button id="gateGo" type="button">입장</button>
   </div>
@@ -329,7 +330,7 @@
 
   var HOST = 'https://ntfy.sh';
   var PREFIX = 'picklebridge-';
-  var KNOWN_COLOR = { '초밥': '#ff8a4c', '키링': '#5ee0b0' };
+  var KNOWN_COLOR = {};   /* 이름별 고정 색을 두고 싶으면 여기에 추가, 없으면 해시 색 */
   var MAX_NICK = 24;
   var NICK_KEY = 'bridge.nick';
   var LIKE_KEY = 'bridge.liked.';
