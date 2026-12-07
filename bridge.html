@@ -42,7 +42,8 @@
   .dot.ok{background:var(--keyring); box-shadow:0 0 8px rgba(94,224,176,.55)}
   .dot.err{background:#ff5f57}
 
-  main{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:16px 14px 8px}
+  main{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:16px 14px 8px;
+    display:flex; flex-direction:column}
   #messages{list-style:none; margin:0 auto; padding:0; max-width:720px; display:flex; flex-direction:column; gap:10px}
   #messages:empty + .empty, .empty{max-width:720px; margin:0 auto}
   .empty{color:var(--dim2); font-size:13px; line-height:1.8; text-align:center; padding:48px 20px}
@@ -107,7 +108,7 @@
     border-radius:12px; padding:11px 13px; font-size:15px; font-family:inherit; outline:none;
     letter-spacing:.08em}
   .card button{width:100%; margin-top:10px; background:var(--text); color:#0a0a0c; border-color:transparent}
-  footer{max-width:720px; margin:0 auto; padding:0 14px 10px; font-size:10.5px; color:#4c4c54; text-align:center}
+  footer{max-width:720px; margin:auto auto 0; padding:18px 14px 10px; font-size:10.5px; color:#4c4c54; text-align:center; flex:0 0 auto}
 </style>
 </head>
 <body>
