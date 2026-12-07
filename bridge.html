@@ -460,6 +460,15 @@
     return frag;
   }
 
+  /* 글의 t 는 밀리초로 오기도 한다 — 초 단위로 맞춘다 */
+  function normTime(v, fallback){
+    var n = Number(v);
+    if (!isFinite(n) || n <= 0) return fallback;
+    if (n > 1e12) n = Math.floor(n / 1000);
+    if (n < 946684800) return fallback;          /* 2000년 이전 값은 서버 시각으로 */
+    return Math.floor(n);
+  }
+
   /* ---------- 읽어 들이기 ---------- */
   function parseLine(line){
     line = line.trim();
@@ -491,7 +500,7 @@
           kind: 'reply', key: d.id,
           rid: String(p.id || ('r_' + d.id)), pid: rpid,
           name: shownName(p.n), text: rtext,
-          t: Number(p.t) || t
+          t: normTime(p.t, t)
         };
       }
       /* type 없는 예전 메시지도 일반 글로 */
@@ -501,7 +510,7 @@
         kind: 'post', key: d.id,
         pid: String(p.id || ('p_' + d.id)),
         name: shownName(p.n), text: ptext,
-        t: Number(p.t) || t
+        t: normTime(p.t, t)
       };
     }
 
