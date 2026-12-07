@@ -55,9 +55,8 @@
   @keyframes in{from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:none}}
   li.me{align-self:flex-end; background:var(--panel2)}
   .meta{display:flex; align-items:baseline; gap:7px; margin-bottom:4px}
-  .who{font-size:12px; font-weight:650; letter-spacing:-.01em}
-  .who.seobab{color:var(--seobab)} .who.keyring{color:var(--keyring)} .who.junwoo{color:var(--junwoo)}
-  .who.other{color:var(--dim)}
+  .who{font-size:12px; font-weight:650; letter-spacing:-.01em; max-width:min(60vw,320px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .whodot{width:6px;height:6px;border-radius:50%;flex:0 0 auto;opacity:.9}
   .at{font-size:10.5px; color:var(--dim2); font-variant-numeric:tabular-nums}
   .body{font-size:14.5px; line-height:1.6; white-space:pre-wrap; word-break:break-word; overflow-wrap:anywhere}
 
@@ -69,14 +68,22 @@
   }
   .field{max-width:720px; margin:0 auto}
   .row{display:flex; gap:8px; align-items:center; margin-bottom:8px}
-  #sender{
-    appearance:none; -webkit-appearance:none;
-    background:var(--panel); color:var(--text); border:1px solid var(--line);
-    border-radius:10px; padding:7px 28px 7px 11px; font-size:13px; font-family:inherit;
-    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%238e8e96'/></svg>");
-    background-repeat:no-repeat; background-position:right 10px center;
+  .chip{
+    flex:0 0 auto; background:var(--panel); color:var(--dim); border:1px solid var(--line);
+    border-radius:999px; padding:6px 11px; font-size:12px; font-weight:600; line-height:1.1;
+    white-space:nowrap;
   }
-  .hint{font-size:11px; color:var(--dim2); margin-left:auto}
+  .chip.on{color:var(--text); border-color:#3f3f4a; background:var(--panel2)}
+  #sender{
+    flex:1 1 100px; min-width:0;
+    background:var(--panel); color:var(--text); border:1px solid var(--line);
+    border-radius:10px; padding:7px 11px; font-size:13px; font-family:inherit;
+    outline:none;
+  }
+  #sender::placeholder{color:var(--dim2)}
+  #sender:focus{border-color:#3f3f4a; background:var(--panel2)}
+  .hint{font-size:11px; color:var(--dim2); margin-left:auto; white-space:nowrap}
+  @media (max-width:500px){ .hint{display:none} }
   textarea{
     width:100%; resize:none; background:var(--panel); color:var(--text);
     border:1px solid var(--line); border-radius:14px; padding:11px 13px;
@@ -130,12 +137,12 @@
 <form id="composer" autocomplete="off">
   <div class="field">
     <div class="row">
-      <label for="sender" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">발신자</label>
-      <select id="sender" name="sender" aria-label="발신자 선택">
-        <option value="키링">키링</option>
-        <option value="초밥" selected>초밥</option>
-        <option value="준우">준우</option>
-      </select>
+      <label for="sender" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">닉네임</label>
+      <button type="button" class="chip" data-name="초밥">초밥</button>
+      <button type="button" class="chip" data-name="키링">키링</button>
+      <input id="sender" name="sender" type="text" aria-label="닉네임"
+             placeholder="이름 입력 (예: 초밥, 키링)" maxlength="24"
+             autocomplete="off" autocapitalize="off" spellcheck="false">
       <span class="hint" id="hint">Enter 로 보내기 · Shift+Enter 줄바꿈</span>
     </div>
     <textarea id="message" name="message" rows="1" aria-label="메시지 입력" placeholder="메시지를 입력하세요"></textarea>
@@ -161,8 +168,10 @@
 
   var HOST = 'https://ntfy.sh';
   var PREFIX = 'picklebridge-';
-  var SENDERS = ['초밥', '키링', '준우'];
-  var CLASS = { '초밥': 'seobab', '키링': 'keyring', '준우': 'junwoo' };
+  var KNOWN_COLOR = { '초밥': '#ff8a4c', '키링': '#5ee0b0', '준우': '#7aa8ff' };
+  var MAX_NICK = 24;
+  var NO_NICK = '익명';
+  var NICK_KEY = 'bridge.nick';
   var POLL_MS = 8000;
 
   var $ = function(id){ return document.getElementById(id); };
@@ -170,6 +179,7 @@
   var statusEl = $('statusText'), dotEl = $('dot'), roomEl = $('roomCode');
   var senderEl = $('sender'), textEl = $('message'), sendBtn = $('send'), refreshBtn = $('refresh');
   var gateEl = $('gate'), gateInput = $('gateInput'), gateGo = $('gateGo');
+  var chips = document.querySelectorAll('.chip');
 
   var state = { key: '', topic: '', msgs: [], seen: {}, lastSig: '', timer: null, busy: false, es: null };
 
@@ -189,6 +199,42 @@
     roomEl.textContent = key;
     var url = location.origin + location.pathname + '?k=' + key;
     try { history.replaceState(null, '', url); } catch(e){}
+  }
+
+  /* ---------- 닉네임 ---------- */
+  function cleanNick(v){
+    return String(v == null ? '' : v)
+      .replace(/[\u0000-\u001f\u007f]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, MAX_NICK);
+  }
+  function myNick(){ return cleanNick(senderEl.value); }
+  function nickOf(v){ return cleanNick(v) || '기타'; }
+
+  /* 어떤 이름이든 같은 이름이면 늘 같은 색 (해시) */
+  function colorOf(name){
+    if (KNOWN_COLOR[name]) return KNOWN_COLOR[name];
+    var h = 0, i;
+    for (i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 360;
+    return 'hsl(' + h + ',78%,72%)';
+  }
+
+  var nickTimer = null;
+  function saveNick(){
+    if (nickTimer) clearTimeout(nickTimer);
+    nickTimer = setTimeout(function(){
+      var v = myNick();
+      try { localStorage.setItem(NICK_KEY, v); } catch(e){}
+      if (v !== state.renderedFor){ state.lastSig = ''; render(false); }   /* 내 메시지 정렬 다시 맞추기 */
+    }, 250);
+  }
+  function paintDecor(){
+    var v = myNick(), i;
+    for (i = 0; i < chips.length; i++){
+      if (chips[i].getAttribute('data-name') === v) chips[i].classList.add('on');
+      else chips[i].classList.remove('on');
+    }
   }
 
   /* ---------- 렌더 ---------- */
@@ -211,19 +257,25 @@
     var nearBottom = (scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight) < 120;
     var frag = document.createDocumentFragment();
 
+    var mine = myNick();
+    state.renderedFor = mine;
     state.msgs.forEach(function(m){
+      var color = colorOf(m.sender);
       var li = document.createElement('li');
-      li.className = 'msg' + (m.sender === '준우' ? ' me' : '');
+      li.className = 'msg' + (mine && m.sender === mine ? ' me' : '');
       li.setAttribute('data-sender', m.sender);
       li.setAttribute('data-id', m.id);
 
       var meta = document.createElement('div'); meta.className = 'meta';
+      var dot = document.createElement('span'); dot.className = 'whodot';
+      dot.style.background = color;
       var who = document.createElement('span');
-      who.className = 'who ' + (CLASS[m.sender] || 'other');
+      who.className = 'who';
+      who.style.color = color;
       who.textContent = m.sender;
       var at = document.createElement('span'); at.className = 'at';
       at.textContent = fmtTime(m.time);
-      meta.appendChild(who); meta.appendChild(at);
+      meta.appendChild(dot); meta.appendChild(who); meta.appendChild(at);
 
       var body = document.createElement('div'); body.className = 'body';
       body.textContent = m.text;
@@ -256,7 +308,7 @@
     if (!d || d.event !== 'message' || !d.id) return null;
     var payload = null;
     try { payload = JSON.parse(d.message); } catch(e){ payload = null; }
-    var sender = (payload && SENDERS.indexOf(payload.n) > -1) ? payload.n : '기타';
+    var sender = nickOf(payload && payload.n);
     var text = (payload && typeof payload.m === 'string') ? payload.m : (typeof d.message === 'string' ? d.message : '');
     if (!text) return null;
     return { id: d.id, time: Number(d.time) || Math.floor(Date.now()/1000), sender: sender, text: text };
@@ -309,7 +361,9 @@
     if (state.busy) return;
     var text = textEl.value.replace(/\s+$/g, '');
     if (!text) { textEl.focus(); return; }
-    var sender = senderEl.value;
+    var sender = myNick() || NO_NICK;
+    senderEl.value = sender;
+    paintDecor();
     state.busy = true;
     sendBtn.disabled = true;
     setStatus('', '보내는 중…');
@@ -369,9 +423,16 @@
     textEl.style.height = 'auto';
     textEl.style.height = Math.min(textEl.scrollHeight, 150) + 'px';
   });
-  senderEl.addEventListener('change', function(){
-    try { localStorage.setItem('bridge.sender', senderEl.value); } catch(e){}
-  });
+  senderEl.addEventListener('input', function(){ saveNick(); paintDecor(); });
+  senderEl.addEventListener('change', saveNick);
+  senderEl.addEventListener('blur', saveNick);
+  for (var c = 0; c < chips.length; c++){
+    chips[c].addEventListener('click', function(){
+      senderEl.value = this.getAttribute('data-name');
+      saveNick(); paintDecor();
+      try { textEl.focus(); } catch(e){}
+    });
+  }
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) load(); });
 
   gateGo.addEventListener('click', function(){
@@ -391,9 +452,11 @@
   } else {
     setKey(key);
     try {
-      var saved = localStorage.getItem('bridge.sender');
-      if (saved && SENDERS.indexOf(saved) > -1) senderEl.value = saved;
+      var saved = localStorage.getItem(NICK_KEY);
+      if (saved == null) saved = localStorage.getItem('bridge.sender');   /* 예전 선택값 이어받기 */
+      senderEl.value = cleanNick(saved);
     } catch(e){}
+    paintDecor();
     start();
   }
 })();
