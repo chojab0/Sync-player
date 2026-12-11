@@ -1527,9 +1527,10 @@ body.tap-edit .tap-tracks,body.tap-edit .tap-rates{display:none}
   display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 6px;
   min-height:34px;text-align:center;font-size:26px;line-height:1.32;font-weight:700;letter-spacing:-.035em;
   word-break:keep-all;
-  /* 민 손을 떼면 탱글하게 제자리로 (살짝 지나쳤다 돌아오는 스프링) */
+  /* 민 손을 떼면 탱글하게 제자리로 (살짝 지나쳤다 돌아오는 스프링)
+     · will-change:transform 은 쓰지 않는다 — 이 줄을 계속 합성 레이어로 들고 있다가
+       줄이 바뀌어 글자를 다시 그릴 때 레이어가 빈 채로 남았다(12/12 제보: 패드 글자가 빔) */
   transition:transform .38s cubic-bezier(.22, 1.5, .36, 1);
-  will-change:transform;
 }
 .tap-pad.drag .tap-pad-line{transition:none}
 .tap-pad-line.sm{font-size:21px}
@@ -1593,7 +1594,7 @@ body.tap-edit .tap-tracks,body.tap-edit .tap-rates{display:none}
   color:var(--dim2);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
 }
 .tap-gap-del:hover{color:var(--bad,#ff453a);border-color:rgba(255,69,58,.45);background:rgba(255,69,58,.12)}
-.tap-gap-del:active{transform:scale(.94)}
+.tap-gap-del:active{background:rgba(255,255,255,.14)}
 .tap-line-no{flex:0 0 auto;width:14px;font-size:9.5px;font-variant-numeric:tabular-nums;color:var(--dim2)}
 .tap-line-tx{flex:1;min-width:0;font-size:12px;font-weight:600;color:#f5f5f7;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tap-line-st{flex:0 0 auto;font-size:9.5px;font-weight:700;color:var(--mint);letter-spacing:-.01em}
@@ -1609,11 +1610,16 @@ body.tap-edit .tap-tracks,body.tap-edit .tap-rates{display:none}
   display:block;width:100%;margin-top:10px;height:68px;border-radius:16px;font-size:15px;font-weight:800;letter-spacing:.14em;
   color:#04150e;background:linear-gradient(180deg,var(--mint),var(--mint-dim));
   box-shadow:0 10px 30px rgba(34,211,138,.28);
-  transition:transform .08s ease, box-shadow .12s ease;
+  transition:box-shadow .12s ease;
   touch-action:manipulation;
 }
-.tap-big:active{transform:scale(.975);box-shadow:0 4px 14px rgba(34,211,138,.34)}
+/* 12/12 — 눌릴 때 scale 로 줄이던 것을 걷어냈다.
+   시트(.tap-scroll) 안에서 탭마다 transform 레이어가 생겼다 사라지고, 그때 iOS WKWebView 가
+   스크롤 레이어 타일을 비운 채 한두 프레임 그려 시트 위쪽 UI 가 통째로 사라졌다(제보 영상).
+   transform·filter·opacity 는 모두 합성 레이어를 만들기 때문에 쓰지 않고, 배경색으로만 눌림을 보여 준다 */
+.tap-big:active{background:linear-gradient(180deg,var(--mint-dim),var(--mint-dim));box-shadow:0 4px 14px rgba(34,211,138,.34)}
 .tap-big.done{background:rgba(255,255,255,.1);color:var(--dim2);box-shadow:none}
+.tap-big.done:active{background:rgba(255,255,255,.16)}
 .tap-acts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 .tap-btn{
   flex:1 1 calc(33.333% - 6px);min-width:0;height:40px;border-radius:12px;font-size:12.5px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;
@@ -5089,9 +5095,17 @@ html.is-native body:not(.ui-classic) .ghost-btn:active,
 html.is-native body:not(.ui-classic) .icon-btn:active,
 html.is-native body:not(.ui-classic) .seg-btn:active,
 html.is-native body:not(.ui-classic) .sheet-btn:active,
-html.is-native body:not(.ui-classic) .tap-big:active,
 html.is-native body:not(.ui-classic) .hq-btn:active,
 html.is-native body:not(.ui-classic) .upd-link:active{transform:scale(.96)}
+/* 싱크 찍기 시트의 TAP — 시트 안 스크롤 상자에서 누를 때마다 transform 레이어가
+   새로 만들어졌다 없어지며 위쪽 UI 가 1~2프레임 비었다(12/12 제보 영상).
+   이 버튼만 transform 없이 유리에 밝기를 더해 눌림을 보여 준다 */
+html.is-native body:not(.ui-classic) .tap-big:active{
+  transform:none;background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.22);
+}
+html.is-native body:not(.ui-classic) .tap-big{
+  transition:background .16s ease, border-color .16s ease, box-shadow .12s ease;
+}
 html.is-native body:not(.ui-classic)[data-theme="light"] .mode-btn,
 html.is-native body:not(.ui-classic)[data-theme="light"] .ghost-btn,
 html.is-native body:not(.ui-classic)[data-theme="light"] .icon-btn,
@@ -14827,7 +14841,7 @@ function tapSwitchMode(mode){
   return true;
 }
 
-var TAP_UI = { now: '', cur: '', big: '', sub: '' };   /* 마지막으로 그린 글 — 같은 글을 다시 쓰지 않는다 (12/03) */
+var TAP_UI = { now: '', cur: '', curKind: '', curTxt: null, curEm: null, big: '', sub: '' };   /* 마지막으로 그린 글 — 같은 글을 다시 쓰지 않는다 (12/03) */
 function tapPaint(active){
   var n = TAP.items.length, i = TAP.idx;
   var now = $('tap-now');
@@ -14846,12 +14860,29 @@ function tapPaint(active){
   tapRefPaint();
   var box = $('tap-curline');
   if (box) {
-    /* 탭할 때마다 innerHTML 을 다시 쓰면 스타일 재계산이 생긴다 — 바뀐 때만 */
-    var curHtml;
-    if (!n) curHtml = '가사를 준비해 주세요 · <em>가사 넣기</em>로 붙여넣을 수 있어요';
-    else if (i >= n) curHtml = '<em>다 찍었어요</em> · 미리보기로 확인하고 제출하세요';
-    else curHtml = '다음 · <em>' + escHtml(TAP.items[i].text) + '</em>';
-    if (TAP_UI.cur !== curHtml) { TAP_UI.cur = curHtml; box.innerHTML = curHtml; }
+    /* 12/12 — 글자별 모드는 탭할 때마다 '다음 · <한 글자>' 가 바뀐다.
+       그때마다 innerHTML 로 노드를 부수고 다시 만들면 시트 스크롤 레이어를 매번 다시 그려야 해서
+       탭이 빠를 때 타일이 비었다(제보 영상). 같은 종류면 만들어 둔 <em> 의 글자만 고친다 */
+    var curKind, emTxt;
+    if (!n) { curKind = 'empty'; emTxt = '가사 넣기'; }
+    else if (i >= n) { curKind = 'done'; emTxt = '다 찍었어요'; }
+    else { curKind = 'next'; emTxt = String(TAP.items[i].text == null ? '' : TAP.items[i].text); }
+    if (TAP_UI.curKind !== curKind) {
+      TAP_UI.curKind = curKind;
+      TAP_UI.curTxt = null;
+      TAP_UI.curEm = null;
+      box.innerHTML = (curKind === 'empty')
+        ? '가사를 준비해 주세요 · <em>가사 넣기</em>로 붙여넣을 수 있어요'
+        : ((curKind === 'done') ? '<em>다 찍었어요</em> · 미리보기로 확인하고 제출하세요'
+                               : '다음 · <em></em>');
+      if (box.querySelector) TAP_UI.curEm = box.querySelector('em');
+    }
+    if (TAP_UI.curTxt !== emTxt) {
+      TAP_UI.curTxt = emTxt;
+      var em = TAP_UI.curEm;
+      if (!em || em.parentNode !== box) { em = box.querySelector ? box.querySelector('em') : null; TAP_UI.curEm = em; }
+      if (em) em.textContent = emTxt;
+    }
   }
   var big = $('tap-big');
   if (big) {
@@ -15057,6 +15088,9 @@ function tapPadPaint(active){
       box.className = 'tap-pad-line' + (char ? ' char' : '') + (txt.length > 40 ? ' xs' : (txt.length > 26 ? ' sm' : ''));
       box.setAttribute('data-line', String(L));
       box.setAttribute('data-mode', TAP.mode);
+      /* 줄이 바뀌면 인라인 transform 을 걷는다 — 남아 있으면 이 줄이 합성 레이어로 그려져
+         새 글자가 레이어에 안 올라오는 경우가 있었다 (12/12). 끌고 있는 중에는 그대로 둔다 */
+      if (!(TAP.slide && TAP.slide.active) && box.style && box.style.transform) { try { box.style.transform = ''; } catch (eT) {} }
       /* 만든 스팬을 잡아 둔다 — 다음 탭부터는 querySelector 없이 바로 만진다 */
       TAP_PAD = { line: L, mode: TAP.mode, n: TAP.items.length, rev: (TAP.rev || 0), spans: box.querySelectorAll('.tap-pad-w'), active: null };
       tapPadRectsClear();
@@ -15069,12 +15103,26 @@ function tapPadPaint(active){
   if (guide) guide.hidden = !!TAP.guided;
 }
 
-/* 끌어당긴 만큼 가사를 살짝 오른쪽으로 (손을 떼면 스프링으로 제자리) */
+/* 끌어당긴 만큼 가사를 살짝 오른쪽으로 (손을 떼면 스프링으로 제자리)
+   · 12/12 — 제자리로 갈 때 translateX(0px) 를 인라인으로 남겨 두면 iOS WKWebView 가 이 줄을
+     합성 레이어로 계속 들고 있다. 그 상태로 줄이 바뀌어 글자를 다시 그리면 레이어가 빈 채로 남아
+     패드 글자가 안 보였다(제보 영상 37~47/242 구간). 스프링이 끝나면 인라인 transform 을 지운다 */
+var TAP_PUSH = { t: 0 };
 function tapPadPush(px){
   var line = $('tap-pad-line');
   if (!line || !line.style) return;
   var v = Math.round(Math.min(14, Math.max(0, px)) * 10) / 10;
-  line.style.transform = 'translateX(' + v + 'px)';
+  if (TAP_PUSH.t) { try { clearTimeout(TAP_PUSH.t); } catch (e0) {} TAP_PUSH.t = 0; }
+  if (v > 0.05) { line.style.transform = 'translateX(' + v + 'px)'; return; }
+  if (!line.style.transform) return;                       /* 이미 제자리 */
+  line.style.transform = 'translateX(0px)';                /* 스프링 시작 (CSS transition) */
+  TAP_PUSH.t = setTimeout(function(){
+    TAP_PUSH.t = 0;
+    var el = $('tap-pad-line');
+    if (!el || !el.style) return;
+    if (TAP.slide && TAP.slide.active) return;             /* 다시 끌고 있으면 그대로 둔다 */
+    try { el.style.transform = ''; } catch (e1) {}         /* 레이어에서 내린다 */
+  }, 460);
 }
 /* 전체 가사 줄 목록 — 아직 안 찍은 뒷줄까지 다 보이고, 눌러서 그 줄부터 이어 찍기
    ---------------------------------------------------------
@@ -15928,7 +15976,7 @@ function tapOpenUI(){
   /* 뒤에서 돌던 가사 추적(60fps)·이퀄라이저 그리기를 멈춘다 — 싱크 찍는 동안은 패드가 제일 중요하다 (12/03) */
   try { lyrLoopOn(false); } catch (eL) {}
   try { if (EQ.raf) { cancelAnimationFrame(EQ.raf); EQ.raf = 0; } EQ.last = 0; EQ.sig = ''; } catch (eQ) {}
-  TAP_UI = { now: '', cur: '', big: '', sub: '' };
+  TAP_UI = { now: '', cur: '', curKind: '', curTxt: null, curEm: null, big: '', sub: '' };
   try { document.body && document.body.classList && document.body.classList.add('tap-open'); } catch (eB) {}
   /* 다시 열면 다듬기 패널은 접어 둔다 (11/30) */
   if (TAP.tune) { TAP.tune = false; TAP.sel = {}; TAP.tuneStack = []; TAP.tuneBase = null; }
