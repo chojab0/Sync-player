@@ -12783,7 +12783,14 @@ function lyrLineWords(line, nextT){
       if (sw && sw.spaceBefore) srun = null;
       if (stx.length === 1 && /[A-Za-z0-9'’.,!?…&\-]/.test(stx)) {
         if (!srun) { srun = { text: '', spaceBefore: !!sw.spaceBefore, t: sw.t }; src.push(srun); }
+        var sBefore = String(srun.text);
         srun.text += stx;
+        /* 하이픈 자리에서도 단어를 끊는다 (12/12 — na- · na- · na 로 따로 채워지게)
+           · 연속 하이픈(--)은 묶음 끝에서 한 번만, 맨 앞 하이픈(-oh)은 뒤 글자에 붙여 둔다 */
+        if (tapIsHyph(stx) && sBefore.length && !tapIsHyph(sBefore.charAt(0))) {
+          var nw2 = line.words[si + 1], ntx2 = String(nw2 && nw2.text != null ? nw2.text : '');
+          if (!(ntx2.length === 1 && tapIsHyph(ntx2))) srun = null;
+        }
         continue;
       }
       srun = null;
@@ -12801,6 +12808,26 @@ function lyrLineWords(line, nextT){
       else lastT = out[i].t;
     }
     var end = (gap > 0) ? nextT : null;
+    /* 한 칸에 하이픈이 남아 있는 낱말(단어 시각만 있는 LRC — oh-ah)도 하이픈 자리에서 나눈다 (12/12)
+       · 그 낱말의 [자기 시각, 다음 칸 시각) 을 글자 수 비례로 나눠 조각마다 시각을 준다
+       · 다음 시각(줄 끝 포함)을 모르면 나누지 않는다 — 시각 없이 나누면 한꺼번에 차올라 어색하다 */
+    var hsplit = [], hany = false;
+    for (i = 0; i < out.length; i++) {
+      var htxt = String(out[i].text || ''), hparts = null;
+      if (htxt.length > 1) { hparts = tapWordTokens(htxt); if (hparts.length < 2) hparts = null; }
+      if (!hparts) { hsplit.push(out[i]); continue; }
+      var hnext = end, hj;
+      for (hj = i + 1; hj < out.length; hj++) if (out[hj].t > out[i].t) { hnext = out[hj].t; break; }
+      if (hnext == null || !(hnext > out[i].t)) { hsplit.push(out[i]); continue; }
+      var hwin = hnext - out[i].t, hacc = 0;
+      for (hj = 0; hj < hparts.length; hj++) {
+        hsplit.push({ text: hparts[hj], spaceBefore: (hj === 0 ? !!out[i].spaceBefore : false),
+          t: out[i].t + hwin * (hacc / htxt.length), e: null });
+        hacc += hparts[hj].length;
+      }
+      hany = true;
+    }
+    if (hany) out = hsplit;
     /* 마지막 토큰의 끝을 '다음 줄 시작'으로 그대로 쓰면, 다음 줄까지 쉼이 길 때
        마지막 글자가 몇 초씩 천천히 차오른다 (11/30 제보 — 다음 가사 직전에야 밝아짐)
        → 앞 토큰들의 평균 간격과 글자 수로 자연스러운 상한을 둔다 */
@@ -12826,8 +12853,17 @@ function lyrLineWords(line, nextT){
   }
   if (lineT == null || !line.text) return out;
   var toks = String(line.text).split(/\s+/);
-  var total = 0;
-  for (i = 0; i < toks.length; i++) { if (!toks[i]) continue; out.push({ text: toks[i], spaceBefore: false, t: null, e: null, w: toks[i].length }); total += toks[i].length; }
+  var total = 0, tp, ti;
+  /* 단어 시각이 없는 줄도 하이픈 자리에서 나눈다 (12/12) — oh-ah 가 한 칸으로 뭉치지 않게
+     · 나뉜 조각은 공백 없이 이어지고, 글자 수 비례라 조각 길이만큼만 차오른다 */
+  for (i = 0; i < toks.length; i++) {
+    if (!toks[i]) continue;
+    tp = tapWordTokens(toks[i]);
+    for (ti = 0; ti < tp.length; ti++) {
+      out.push({ text: tp[ti], spaceBefore: (ti === 0 ? out.length > 0 : false), t: null, e: null, w: tp[ti].length });
+      total += tp[ti].length;
+    }
+  }
   if (!out.length || !total) return [];
   /* 실제 발성 시간에 맞춘다 (11/29)
      — 예전 cap(1.1 + 0.28 × 글자수)은 33글자면 10초가 넘어, 1~2초 만에 부르고 쉬는 줄이
@@ -12837,7 +12873,7 @@ function lyrLineWords(line, nextT){
   if (gap > 0 && span < Math.min(gap, 0.55)) span = Math.min(gap, 0.55);
   var acc = 0;
   for (i = 0; i < out.length; i++) {
-    out[i].spaceBefore = (i > 0);
+    /* spaceBefore 는 위에서 정한 대로 둔다 — 하이픈으로 나뉜 조각 사이에는 공백이 없다 */
     out[i].t = lineT + span * (acc / total);
     acc += out[i].w;
     out[i].e = lineT + span * (acc / total);
@@ -14230,16 +14266,24 @@ function tapBgDetect(lines){
   return out;
 }
 
+/* 하이픈인가 — - – — 에 더해 유니코드 하이픈(- ‑)과 빼기(−)도 같은 자리로 본다 (11/29 보강) */
+function tapIsHyph(ch){
+  return (ch === '-' || ch === '\u2010' || ch === '\u2011' || ch === '\u2013' || ch === '\u2014' || ch === '\u2212');
+}
 /* 하이픈으로 나뉜 낱말을 찍을 단위로 쪼갠다 (11/29)
    · oh-ah · la-la-la 처럼 음도 가사도 다른데 한 낱말로 묶여 있던 것을 각각 찍게 한다
    · 하이픈은 앞 토큰에 붙여 두고 뒤 토큰은 공백 없이 잇는다 → 원문 'oh-ah' 그대로
-   · - – — 에 더해 유니코드 하이픈(- ‑)과 빼기(−)도 같은 자리로 본다 (11/29 보강) */
+   · 12/12 — 연속 하이픈(na--na)은 묶음 끝에서 한 번만 끊고, 맨 앞 하이픈(-oh)은 뒤 글자에
+     붙여 둔다. 하이픈 하나만 남은 토큰이 생기지 않게 */
 function tapWordTokens(word){
-  var out = [], buf = '', i, ch;
+  var out = [], buf = '', i, j, ch, lead = true;   /* lead — 아직 글자가 없어 맨 앞 하이픈을 붙여 두는 중 */
   for (i = 0; i < word.length; i++) {
     ch = word.charAt(i);
-    buf += ch;
-    if (ch === '-' || ch === '\u2010' || ch === '\u2011' || ch === '\u2013' || ch === '\u2014' || ch === '\u2212') { out.push(buf); buf = ''; }
+    if (!tapIsHyph(ch)) { buf += ch; lead = false; continue; }
+    for (j = i; j < word.length && tapIsHyph(word.charAt(j)); j++) buf += word.charAt(j);   /* -- 도 한 묶음 */
+    i = j - 1;
+    if (lead) continue;            /* 맨 앞 하이픈 — 뒤에 오는 글자와 한 토큰 */
+    out.push(buf); buf = '';
   }
   if (buf) out.push(buf);
   if (!out.length) out.push(word);
@@ -14267,7 +14311,13 @@ function tapBuildItems(text, mode, bgFlags, track){
         if (/[A-Za-z]/.test(ch)) {
           var word2 = ch, k2 = k + 1;
           while (k2 < lines[i].length && /^[A-Za-z0-9'’.,!?…&\-]$/.test(lines[i].charAt(k2))) { word2 += lines[i].charAt(k2); k2++; }
-          items.push({ line: i, text: word2, spaceBefore: sp, at: k });
+          /* 영단어 한 덩어리도 하이픈 자리에서 나눈다 (12/12 — yeah-yeah-yeah → yeah- · yeah- · yeah)
+             · at 에는 줄 안 글자 자리를 그대로 넣어 두어, 모드를 바꿔도 찍은 시각이 제자리로 돌아온다 */
+          var wparts = tapWordTokens(word2), woff = 0, wpi;
+          for (wpi = 0; wpi < wparts.length; wpi++) {
+            items.push({ line: i, text: wparts[wpi], spaceBefore: (wpi === 0 ? sp : false), at: k + woff });
+            woff += wparts[wpi].length;
+          }
           sp = false; k = k2 - 1;
           continue;
         }
