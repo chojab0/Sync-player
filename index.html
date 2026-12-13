@@ -5726,6 +5726,8 @@ html.is-native #auth-host .sheet-group{
      않는다 — .home-main 은 display:contents 로 예전과 같은 흐름을 만든다.
    ========================================================= */
 html.is-native .home-main{display:contents}
+/* 클래식 화면 스타일 — 예전과 같은 흐름(가운데 정렬 + 38px 간격)을 그대로 준다 */
+body.ui-classic #screen-home .home-main{display:flex;flex-direction:column;align-items:center;gap:38px;width:100%}
 
 html:not(.is-native) body:not(.ui-classic) #screen-home{
   justify-content:flex-start;align-items:stretch;gap:0;
