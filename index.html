@@ -5688,6 +5688,10 @@ body:not(.fs-open) #yt-stage.yt-fs-pin{
 .auth-link{margin-top:14px;display:inline-block;padding:2px 4px;background:none;border:0;
   font-size:13px;font-weight:600;letter-spacing:-.012em;color:var(--acc)}
 .auth-link:active{opacity:.6}
+/* 메일 인증 코드 시트(12/13) — 2단계 인증과 같은 6칸을 쓰고, 버튼만 링크형으로 둔다 */
+.auth-link[disabled]{opacity:.45;pointer-events:none}
+.auth-codefield .auth-code{pointer-events:none}
+#otp-desc{overflow-wrap:anywhere}
 
 /* 라이트 · 에어로 테마 대비 */
 html[data-theme="light"] .auth-host-top strong,html[data-theme="aero"] .auth-host-top strong,
@@ -6764,6 +6768,33 @@ html.is-native #auth-host .sheet-group{
       <p class="authl-foot" id="authl-appnote" hidden>앱에서는 이메일 로그인을 써 주세요 · 소셜 로그인은 웹(Safari)에서 열려요</p>
     </div>
     <button class="sheet-btn" id="authl-cancel" type="button">나중에</button>
+  </div>
+</div>
+
+<!-- ───────── 메일 인증: 회원가입 6자리 코드 (12/13) ───────── -->
+<div class="sheet-wrap hidden" id="sheet-auth-otp">
+  <div class="sheet-backdrop" id="otp-backdrop"></div>
+  <div class="sheet auth-sheet" role="dialog" aria-modal="true" aria-labelledby="otp-title">
+    <div class="sheet-group auth-pane">
+      <div class="auth-2fa-head">
+        <strong id="otp-title">메일 인증</strong>
+        <p id="otp-desc">로 보낸 6자리 인증 코드를 입력해 주세요</p>
+      </div>
+      <div class="auth-codefield">
+        <div class="auth-code" id="otp-boxes" aria-hidden="true">
+          <span class="code-box auth-box"></span><span class="code-box auth-box"></span><span class="code-box auth-box"></span>
+          <span class="code-box auth-box"></span><span class="code-box auth-box"></span><span class="code-box auth-box"></span>
+        </div>
+        <input class="auth-input" id="otp-input" type="text" inputmode="numeric" pattern="[0-9]*"
+               maxlength="6" autocomplete="one-time-code" autocapitalize="off" spellcheck="false"
+               aria-label="6자리 인증 코드">
+      </div>
+      <p class="auth-err" id="otp-err" hidden></p>
+      <p class="authl-note" id="otp-note" hidden></p>
+      <button class="auth-link" id="otp-resend" type="button">인증 코드 다시 보내기</button>
+    </div>
+    <button class="sheet-btn auth-blue" id="otp-go" type="button" disabled>확인</button>
+    <button class="sheet-btn" id="otp-back" type="button">다른 이메일로 돌아가기</button>
   </div>
 </div>
 
@@ -20712,6 +20743,8 @@ var ACC = {
   pin: '', pinMode: '', pinTmp: '', pinErr: '', pinTries: 0, pinLock: 0, recovery: false,
   faceBusy: false, faceId: '', faceCb: null, faceT: null,
   handleTimer: null, handleState: '', songs: -1,
+  /* 메일 인증 코드(OTP) — 가입 응답이 미인증이면 이 칸으로 이어진다 (12/13) */
+  otp: { email: '', code: '', err: '', note: '', busy: false, cool: 0, timer: 0, from: 'signup' },
   lb: { rows: [], loading: false, err: '', mine: -1 }
 };
 var ACC_STORE = 'sync.auth';
@@ -20890,10 +20923,14 @@ function accInitial(name){
   var s = String(name || '').trim();
   return s ? s.charAt(0).toUpperCase() : '♪';
 }
+/* 응답의 오류 코드·문구를 한 줄로 합친 것 — 'email_not_confirmed' 같은 코드를 찾을 때 */
+function accErrCode(r){
+  return (String((r && r.code) || '') + ' ' + String((r && r.error) || '')).toLowerCase();
+}
 function accErrMsg(r){
-  var s = (String((r && r.code) || '') + ' ' + String((r && r.error) || '')).toLowerCase();
+  var s = accErrCode(r);
   if (s.indexOf('invalid_credentials') >= 0 || s.indexOf('invalid login') >= 0) return '이메일이나 비밀번호가 맞지 않아요';
-  if (s.indexOf('email_not_confirmed') >= 0) return '메일 확인이 아직이에요 · 받은 메일의 확인 링크를 눌러 주세요';
+  if (s.indexOf('email_not_confirmed') >= 0) return '메일 확인이 아직이에요 · 받은 메일의 인증 코드를 입력해 주세요';
   if (s.indexOf('user_already_exists') >= 0 || s.indexOf('already been registered') >= 0 || s.indexOf('already registered') >= 0 || s.indexOf('email_exists') >= 0) return '이미 가입된 이메일이에요 · 로그인해 주세요';
   if (s.indexOf('weak_password') >= 0 || s.indexOf('password should be') >= 0) return '비밀번호가 너무 쉬워요 · 6자 이상으로 해 주세요';
   if (s.indexOf('rate limit') >= 0 || s.indexOf('over_email_send_rate_limit') >= 0 || s.indexOf('too many') >= 0) return '요청이 너무 많아요 · 잠시 뒤 다시 시도해 주세요';
@@ -20939,17 +20976,160 @@ function accEmailAuth(mode){
   var path = (mode === 'signup') ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password';
   sbCall(path, { method:'POST', body:{ email: email, password: pass }, timeout: 15000 }).then(function(r){
     ACC.busy = false; accBusyPaint(false);
-    if (!r.ok) { accErr(accErrMsg(r)); return; }
+    if (!r.ok) {
+      /* 확인 메일을 안 누른 계정이면 코드 화면으로 넘겨 바로 마칠 수 있게 한다 */
+      if (mode !== 'signup' && accErrCode(r).indexOf('email_not_confirmed') >= 0) {
+        accOpenOtp(email, '메일 확인이 아직이에요 · 인증 코드를 입력하거나 다시 받아 주세요', 'signin');
+        return;
+      }
+      accErr(accErrMsg(r)); return;
+    }
     var d = r.data || {};
+    /* Confirm email 이 꺼져 있으면 signup 응답에 바로 토큰이 온다 — 코드 화면을 건너뛰고 로그인 */
     if (d.access_token) { accBegin(d); return; }
     if (mode === 'signup') {
-      ACC.mode = 'signin'; accPaint();
-      accErr('확인 메일을 보냈어요 · 메일함에서 링크를 누른 뒤 로그인해 주세요');
       var pw2 = $('authl-pass'); if (pw2) pw2.value = '';
+      accOpenOtp(email, '', 'signup');
       return;
     }
     accErr('로그인 응답을 받지 못했어요 · 다시 시도해 주세요');
   }, function(){ ACC.busy = false; accBusyPaint(false); accErr('인터넷 연결을 확인해 주세요'); });
+}
+
+/* ---------- 메일 인증 코드 (회원가입 6자리 · 12/13) ----------
+   · 가입 응답에 토큰이 없으면(Confirm email 켜짐) 이 화면으로 이어진다
+   · 코드 확인은 /auth/v1/verify(type:signup), 성공하면 accBegin 이 기존 로그인과 같은 길로 태운다
+   · 코드가 오지 않으면 /auth/v1/resend 로 다시 받는다(30초 대기) */
+function accOtpDesc(){
+  var o = ACC.otp;
+  return (o.email || '이메일') + '로 보낸 6자리 인증 코드를 입력해 주세요';
+}
+function accOtpBoxes(){
+  var wrap = $('otp-boxes');
+  if (!wrap || !wrap.children) return;
+  var v = String(ACC.otp.code || ''), i;
+  for (i = 0; i < 6; i++) {
+    var b = wrap.children[i];
+    if (!b) continue;
+    var ch = v.charAt(i) || '';
+    if (b.textContent !== ch) b.textContent = ch;
+    b.classList.toggle('filled', i < v.length);
+    b.classList.toggle('active', i === v.length);
+  }
+}
+function accOtpPaint(){
+  var o = ACC.otp;
+  var d = $('otp-desc');
+  if (d) d.textContent = accOtpDesc();
+  var err = $('otp-err');
+  if (err) { err.textContent = o.err || ''; err.hidden = !o.err; }
+  var note = $('otp-note');
+  if (note) { note.textContent = o.note || ''; note.hidden = !o.note; }
+  var go = $('otp-go');
+  if (go) { go.disabled = !!o.busy || o.code.length !== 6; go.textContent = o.busy ? '확인하는 중…' : '확인'; }
+  var rs = $('otp-resend');
+  if (rs) {
+    var left = Math.ceil(((o.cool || 0) - Date.now()) / 1000);
+    var wait = left > 0;
+    rs.disabled = wait || !!o.busy;
+    rs.textContent = wait ? ('인증 코드 다시 보내기 (' + left + '초)') : '인증 코드 다시 보내기';
+  }
+  accOtpBoxes();
+}
+function accOtpTick(){
+  var o = ACC.otp;
+  clearTimeout(o.timer);
+  accOtpPaint();
+  if (o.cool && Date.now() < o.cool) o.timer = setTimeout(accOtpTick, 1000);
+}
+function accOpenOtp(email, note, from){
+  var em = String(email || '').trim();
+  if (!em) { accErr('이메일 주소를 확인해 주세요'); return; }
+  var o = ACC.otp;
+  var changed = (o.email !== em);
+  o.email = em;
+  o.code = ''; o.err = ''; o.note = note || ''; o.busy = false;
+  o.from = (from === 'signin') ? 'signin' : 'signup';
+  /* 같은 주소를 다시 부르면 30초 대기를 그대로 지키고, 다른 주소면 새로 센다 */
+  if (changed) o.cool = 0;
+  ACC.busy = false; accBusyPaint(false);
+  ACC.err = ''; ACC.notice = '';
+  var inp = $('otp-input');
+  if (inp) inp.value = '';
+  accClose('sheet-auth-login');
+  accOtpPaint();
+  accOpen('sheet-auth-otp');
+  if (inp) setTimeout(function(){ try { inp.focus(); } catch (e) {} }, 340);
+  accOtpTick();
+}
+function accOtpSubmit(){
+  var o = ACC.otp;
+  if (o.busy || !o.email || o.code.length !== 6) return;
+  o.busy = true; o.err = ''; o.note = '';
+  accOtpPaint();
+  sbCall('/auth/v1/verify', { method:'POST', body:{ type:'signup', email:o.email, token:o.code }, timeout: 15000 }).then(function(r){
+    o.busy = false;
+    if (!r.ok) {
+      o.err = accOtpErrMsg(r);
+      o.code = '';
+      var i1 = $('otp-input'); if (i1) i1.value = '';
+      accOtpPaint();
+      if (i1) { try { i1.focus(); } catch (e1) {} }
+      return;
+    }
+    var d = r.data || {};
+    if (!d.access_token) {
+      o.err = '인증은 됐는데 로그인 정보를 받지 못했어요 · 잠시 뒤 다시 시도해 주세요';
+      accOtpPaint();
+      return;
+    }
+    o.code = ''; o.err = ''; o.note = ''; o.cool = 0;
+    clearTimeout(o.timer);
+    var i2 = $('otp-input'); if (i2) i2.value = '';
+    accClose('sheet-auth-otp');
+    toast('메일 인증을 마쳤어요', 2000);
+    accBegin(d);
+  }, function(){
+    o.busy = false; o.err = '인터넷 연결을 확인해 주세요'; accOtpPaint();
+  });
+}
+function accOtpResend(){
+  var o = ACC.otp;
+  if (o.busy || !o.email) return;
+  if (o.cool && Date.now() < o.cool) return;
+  o.busy = true; o.err = ''; o.note = '인증 코드를 보내는 중…';
+  accOtpPaint();
+  sbCall('/auth/v1/resend', { method:'POST', body:{ type:'signup', email:o.email }, timeout: 15000 }).then(function(r){
+    o.busy = false;
+    if (!r.ok) {
+      o.note = '';
+      o.err = (r.status === 429) ? '메일을 너무 자주 보냈어요 · 조금 뒤에 다시 시도해 주세요'
+                                 : '인증 코드를 다시 보내지 못했어요 · 잠시 뒤 다시 시도해 주세요';
+      accOtpPaint();
+      return;
+    }
+    o.err = '';
+    o.note = (o.email || '메일') + '로 새 인증 코드를 보냈어요 · 메일함을 확인해 주세요';
+    o.cool = Date.now() + 30000;
+    accOtpTick();
+  }, function(){
+    o.busy = false; o.note = ''; o.err = '인터넷 연결을 확인해 주세요'; accOtpPaint();
+  });
+}
+function accOtpBack(){
+  var o = ACC.otp;
+  clearTimeout(o.timer);
+  var em = o.email, from = o.from;
+  o.code = ''; o.err = ''; o.note = ''; o.busy = false;
+  var inp = $('otp-input'); if (inp) inp.value = '';
+  accClose('sheet-auth-otp');
+  accOpenLogin(from === 'signin' ? 'signin' : 'signup');
+  var e = $('authl-email'); if (e && em) e.value = em;
+  var pw = $('authl-pass'); if (pw) pw.value = '';
+}
+function accOtpErrMsg(r){
+  if (r && r.status === 429) return '시도가 너무 많아요 · 잠시 뒤 다시 시도해 주세요';
+  return '코드가 맞지 않거나 만료됐어요';
 }
 function accProviderLoad(){
   sbCall('/auth/v1/settings', {}).then(function(r){
@@ -21548,7 +21728,10 @@ function accCatchRedirect(){
   }
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e3) { try { location.hash = ''; } catch (e4) {} }
   if (o.error || o.error_description) {
-    var msg = (o.error === 'access_denied') ? '로그인을 취소했어요' : (accErrMsg({ code: o.error_code || o.error, error: o.error_description || o.error }) );
+    var ec = String(o.error_code || o.error || '').toLowerCase();
+    var msg = (o.error === 'access_denied' && ec.indexOf('otp_expired') < 0) ? '로그인을 취소했어요'
+            : (ec.indexOf('otp_expired') >= 0 ? '인증 링크가 만료됐어요 · 로그인 화면에서 6자리 코드를 다시 받아 주세요'
+            : accErrMsg({ code: o.error_code || o.error, error: o.error_description || o.error }));
     accOpenLogin('signin');
     accErr(msg);
     return true;
@@ -21616,6 +21799,35 @@ function accBind(){
   if ($('authl-email')) $('authl-email').addEventListener('keydown', function(e){
     if (e.key === 'Enter') { e.preventDefault(); var pw = $('authl-pass'); if (pw) { try { pw.focus(); } catch (e2) {} } }
   });
+  /* 메일 인증 코드 — 6자리를 다 치면 바로 확인, 다시 보내기는 30초 대기 */
+  if ($('otp-back')) $('otp-back').addEventListener('click', accOtpBack);
+  if ($('otp-backdrop')) $('otp-backdrop').addEventListener('click', accOtpBack);
+  if ($('otp-resend')) $('otp-resend').addEventListener('click', accOtpResend);
+  if ($('otp-go')) $('otp-go').addEventListener('click', function(){
+    var i = $('otp-input');
+    ACC.otp.code = String((i && i.value) || '').replace(/[^0-9]/g, '').slice(0, 6);
+    accOtpSubmit();
+  });
+  if ($('otp-input')) {
+    $('otp-input').addEventListener('input', function(){
+      var v = String(this.value || '').replace(/[^0-9]/g, '').slice(0, 6);
+      if (v !== this.value) this.value = v;
+      ACC.otp.code = v; ACC.otp.err = '';
+      accOtpPaint();
+      if (v.length === 6) accOtpSubmit();
+    });
+    $('otp-input').addEventListener('keydown', function(e){
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        ACC.otp.code = String(this.value || '').replace(/[^0-9]/g, '').slice(0, 6);
+        accOtpSubmit();
+      }
+    });
+    $('otp-input').addEventListener('focus', accOtpBoxes);
+    $('otp-input').addEventListener('blur', accOtpBoxes);
+  }
+  var otpc = document.querySelector ? document.querySelector('#sheet-auth-otp .auth-codefield') : null;
+  if (otpc) otpc.addEventListener('click', function(){ var i = $('otp-input'); if (i) { try { i.focus(); } catch (e) {} } });
   var ob = document.querySelectorAll ? document.querySelectorAll('[data-oauth]') : [];
   for (var i = 0; i < ob.length; i++) {
     (function(btn){ btn.addEventListener('click', function(){ accOAuth(btn.getAttribute('data-oauth')); }); })(ob[i]);
@@ -23948,7 +24160,12 @@ try {
     /* 계정·기여자 차트 (12/13) — 로그인 없이 상태·화면만 검사할 때 */
     account: function(){ return { user: ACC.user, prof: ACC.prof, sess: !!(ACC.sess && ACC.sess.access_token), songs: ACC.songs, lb: ACC.lb }; },
     openLogin: function(m){ return accOpenLogin(m); },
-    leaderboard: function(){ return accOpenLeaderboard(); }
+    leaderboard: function(){ return accOpenLeaderboard(); },
+    /* 메일 인증 코드 (12/13) — 코드 화면 상태를 직접 본다 */
+    otp: function(){ return { email: ACC.otp.email, code: ACC.otp.code, err: ACC.otp.err, note: ACC.otp.note, cool: ACC.otp.cool, from: ACC.otp.from }; },
+    openOtp: function(mail, note, from){ return accOpenOtp(mail, note, from); },
+    otpSubmit: function(c){ if (c != null) ACC.otp.code = String(c); return accOtpSubmit(); },
+    otpResend: function(){ return accOtpResend(); }
   };
 } catch (eAPI) {}
 
