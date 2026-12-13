@@ -2493,6 +2493,10 @@ html[data-theme="light"] .qr-box{box-shadow:0 8px 22px rgba(0,0,0,.14);border:1p
 .oauth-btn svg{width:17px;height:17px;flex:0 0 auto}
 .oauth-btn.apple{background:#0b0b0d;border-color:#0b0b0d;color:#fff}
 .oauth-btn.apple:active{background:#1c1c1f}
+/* 켜지지 않은 로그인 방법은 숨긴다 — [hidden] 만으로는 display:flex 에 밀린다 */
+.oauth-btn[hidden]{display:none}
+.authl-provnote{margin:2px 4px 0;text-align:center;font-size:10.5px;font-weight:500;line-height:1.5;letter-spacing:-.01em;color:var(--dim2);word-break:keep-all}
+.authl-provnote[hidden]{display:none}
 .authl-or{display:flex;align-items:center;gap:10px;padding:15px 2px 12px}
 .authl-or::before,.authl-or::after{content:'';flex:1 1 auto;height:1px;background:var(--ink-line,rgba(255,255,255,.12))}
 .authl-or span{flex:0 0 auto;font-size:10px;font-weight:600;letter-spacing:.06em;color:var(--dim2)}
@@ -6745,6 +6749,7 @@ html.is-native #auth-host .sheet-group{
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.2 2h3.3l-7.2 8.3L23 22h-6.6l-5.2-6.8L5.2 22H1.9l7.7-8.8L1 2h6.8l4.7 6.2L18.2 2zm-1.2 18h1.8L6.9 3.9H5L17 20z"/></svg>
           X로 계속하기
         </button>
+        <p class="authl-provnote" id="authl-provnote" hidden>소셜 로그인은 준비 중이에요 · 지금은 이메일로 로그인해 주세요</p>
       </div>
       <div class="authl-or"><span>또는 이메일</span></div>
       <div class="authl-form">
@@ -20710,6 +20715,9 @@ var ACC = {
 };
 var ACC_STORE = 'sync.auth';
 var ACC_HANDLE_RE = /^[a-z0-9_]{3,20}$/;
+/* Supabase 프로젝트에서 실제로 켜 둔 로그인 방법 — /auth/v1/settings 에서 읽는다
+   (꺼 둔 방법을 누르면 Supabase 가 JSON 오류 페이지로 보내 버리므로 버튼을 숨긴다) */
+var ACC_PROV = { loaded: false, apple: false, google: false, twitter: false };
 
 /* ---------- Supabase 호출 (Auth·REST 공통) ---------- */
 function sbCall(path, opt){
@@ -20908,6 +20916,7 @@ function accPaint(){
   if (go && !ACC.busy) go.textContent = signup ? '회원가입' : '로그인';
   var note = $('authl-appnote');
   if (note) note.hidden = !accNativeApp();
+  accPaintProviders();
   accErr(ACC.err);
   accNotice(ACC.notice);
 }
@@ -20941,9 +20950,35 @@ function accEmailAuth(mode){
     accErr('로그인 응답을 받지 못했어요 · 다시 시도해 주세요');
   }, function(){ ACC.busy = false; accBusyPaint(false); accErr('인터넷 연결을 확인해 주세요'); });
 }
+function accProviderLoad(){
+  sbCall('/auth/v1/settings', {}).then(function(r){
+    if (!r.ok || !r.data || !r.data.external) return;
+    var ex = r.data.external;
+    ACC_PROV.apple = !!ex.apple; ACC_PROV.google = !!ex.google; ACC_PROV.twitter = !!ex.twitter;
+    ACC_PROV.loaded = true;
+    accPaintProviders();
+  }, function(){});
+}
+function accPaintProviders(){
+  /* 설정을 아직 못 읽었으면(OFFLINE 포함) 버튼을 건드리지 않는다 */
+  if (!ACC_PROV.loaded) return;
+  var keys = ['apple', 'google', 'twitter'], any = false, i;
+  for (i = 0; i < keys.length; i++) {
+    var on = !!ACC_PROV[keys[i]];
+    if (on) any = true;
+    var b = document.querySelector ? document.querySelector('[data-oauth="' + keys[i] + '"]') : null;
+    if (b) b.hidden = !on;
+  }
+  var note = $('authl-provnote');
+  if (note) note.hidden = !(ACC_PROV.loaded && !any);
+}
 function accOAuth(provider){
   var p = (provider === 'google') ? 'google' : (provider === 'twitter' ? 'twitter' : 'apple');
   if (ACC.busy) return;
+  if (ACC_PROV.loaded && !ACC_PROV[p]) {
+    accNotice('이 로그인 방법은 아직 준비 중이에요 · 지금은 이메일로 로그인해 주세요');
+    return;
+  }
   if (accNativeApp()) {
     accNotice('앱에서는 소셜 로그인이 웹으로 열려요 · 지금은 이메일로 로그인해 주세요');
     return;
@@ -21536,6 +21571,7 @@ function accInit(){
   accBind();
   accPaint();
   accPaintSettings();
+  accProviderLoad();
   if (accCatchRedirect()) return;
   var sess = accReadSess();
   if (!sess) return;
