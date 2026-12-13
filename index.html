@@ -21177,7 +21177,7 @@ function accRecoverPin(){
   accPinNote('메일을 보내는 중…');
   var redirect = '';
   try { redirect = location.origin + location.pathname; } catch (e) { redirect = ''; }
-  sbCall('/auth/v1/recover', { method: 'POST', body: { email: em } }).then(function(r){
+  sbCall('/auth/v1/recover', { method: 'POST', body: { email: em, redirect_to: redirect } }).then(function(r){
     accPinNote(r.ok ? '확인 메일을 보냈어요 · 메일의 링크를 누르면 새 PIN을 정할 수 있어요'
                     : '메일을 보내지 못했어요 · 잠시 뒤 다시 시도해 주세요');
   }, function(){ accPinNote('메일을 보내지 못했어요 · 잠시 뒤 다시 시도해 주세요'); });
