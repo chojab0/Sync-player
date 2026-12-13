@@ -2442,6 +2442,132 @@ html.on-intro .theme-glow{display:none !important}
 html[data-theme="light"] .share-pane{background:rgba(0,0,0,.035);border-color:rgba(0,0,0,.07)}
 html[data-theme="light"] .qr-url{background:rgba(0,0,0,.05);border-color:rgba(0,0,0,.08)}
 html[data-theme="light"] .qr-box{box-shadow:0 8px 22px rgba(0,0,0,.14);border:1px solid rgba(0,0,0,.08)}
+/* ---------- 계정: 로그인 · 프로필 · 2단계 인증 · 기여자 차트 (12/13) ----------
+   · 색은 테마 변수만 쓴다 — --ink 는 화이트·에어로에서만 정의되어 있어
+     다크·네온·표지색에서는 fallback(밝은 글자)이 쓰인다 */
+.acc-card{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:16px;
+  background:var(--ink-soft,rgba(255,255,255,.055));border:1px solid var(--ink-line,rgba(255,255,255,.10))}
+.acc-ava{flex:0 0 auto;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:16px;font-weight:750;letter-spacing:-.03em;color:#fff;
+  background:linear-gradient(160deg,#0a84ff 0%,#5e5ce6 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+.acc-ava.off{background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.07));color:var(--dim);
+  box-shadow:none;border:1px solid var(--ink-line,rgba(255,255,255,.12))}
+.acc-id{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.acc-name{font-size:14.5px;font-weight:700;letter-spacing:-.022em;color:var(--ink,#f5f5f7);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc-sub{font-size:11.5px;font-weight:500;letter-spacing:-.012em;color:var(--dim2);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc-sub b{font-weight:700;color:rgba(var(--mint-rgb),.95)}
+.acc-btn{width:100%;height:40px;padding:0 12px;border-radius:12px;font-size:13px;font-weight:650;letter-spacing:-.014em;
+  background:var(--ink-soft,rgba(255,255,255,.06));border:1px solid var(--ink-line,rgba(255,255,255,.10));
+  color:var(--ink,#f5f5f7);transition:transform .16s ease,background .16s ease}
+.acc-btn:active{transform:scale(.978)}
+.acc-btn.primary{background:var(--acc);border-color:transparent;color:#fff}
+.acc-btn.primary:active{background:#0070dd}
+.acc-btn.danger{background:transparent;border-color:rgba(255,69,58,.26);color:#ff453a}
+.acc-row{display:flex;gap:8px}
+.acc-row .acc-btn{flex:1 1 0;min-width:0}
+.acc-2fa{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:14px;
+  background:var(--ink-soft,rgba(255,255,255,.045));border:1px solid var(--ink-line,rgba(255,255,255,.09))}
+.acc-2fa-tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.acc-2fa-tx span{font-size:12.5px;font-weight:650;letter-spacing:-.014em;color:var(--ink,#f5f5f7)}
+.acc-2fa-tx small{font-size:10px;line-height:1.4;font-weight:400;color:var(--dim2);word-break:keep-all}
+.acc-2fa .set-seg{flex:0 0 auto}
+.acc-2fa .set-seg button{height:28px;padding:0 11px;font-size:11.5px}
+
+/* 로그인 시트 */
+.authl-sheet{max-width:392px}
+.authl-card{position:relative;padding:20px 18px 16px}
+.authl-x{position:absolute;right:10px;top:10px;width:28px;height:28px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:11px;line-height:1;
+  background:var(--ink-soft,rgba(255,255,255,.08));color:var(--dim)}
+.authl-head{padding:0 22px 16px;text-align:center}
+.authl-head strong{display:block;font-size:19px;font-weight:750;letter-spacing:-.032em;color:var(--ink,#f5f5f7)}
+.authl-head p{margin:7px 0 0;font-size:11.5px;line-height:1.5;letter-spacing:-.012em;color:var(--dim2);word-break:keep-all}
+.authl-prov{display:flex;flex-direction:column;gap:8px}
+.oauth-btn{display:flex;align-items:center;justify-content:center;gap:9px;height:46px;
+  border-radius:13px;font-size:13.5px;font-weight:650;letter-spacing:-.014em;
+  background:var(--ink-soft,rgba(255,255,255,.055));border:1px solid var(--ink-line,rgba(255,255,255,.12));
+  color:var(--ink,#f5f5f7);transition:transform .16s ease,background .16s ease}
+.oauth-btn:active{transform:scale(.985)}
+.oauth-btn svg{width:17px;height:17px;flex:0 0 auto}
+.oauth-btn.apple{background:#0b0b0d;border-color:#0b0b0d;color:#fff}
+.oauth-btn.apple:active{background:#1c1c1f}
+.authl-or{display:flex;align-items:center;gap:10px;padding:15px 2px 12px}
+.authl-or::before,.authl-or::after{content:'';flex:1 1 auto;height:1px;background:var(--ink-line,rgba(255,255,255,.12))}
+.authl-or span{flex:0 0 auto;font-size:10px;font-weight:600;letter-spacing:.06em;color:var(--dim2)}
+.authl-form{display:flex;flex-direction:column;gap:8px}
+.authl-input{width:100%;height:44px;padding:0 13px;border-radius:12px;font-family:inherit;
+  font-size:13.5px;font-weight:500;letter-spacing:-.012em;color:var(--ink,#f5f5f7);
+  background:var(--ink-soft,rgba(255,255,255,.06));border:1px solid var(--ink-line,rgba(255,255,255,.12));
+  -webkit-appearance:none;appearance:none}
+.authl-input::placeholder{color:var(--dim2);font-weight:400}
+.authl-input:focus{outline:none;border-color:rgba(10,132,255,.55)}
+.authl-go{height:44px;border-radius:12px;font-size:14px;font-weight:700;letter-spacing:-.014em;
+  background:var(--acc);color:#fff;transition:transform .16s ease,background .16s ease}
+.authl-go:active{background:#0070dd;transform:scale(.985)}
+.authl-go[disabled]{opacity:.55}
+.authl-err{margin:4px 2px 0;text-align:center;font-size:11px;font-weight:600;line-height:1.45;letter-spacing:-.01em;color:#ff6a5e;word-break:keep-all}
+.authl-err[hidden]{display:none}
+.authl-note{margin:2px 2px 0;text-align:center;font-size:11px;font-weight:600;line-height:1.45;letter-spacing:-.01em;color:rgba(var(--mint-rgb),.95);word-break:keep-all}
+.authl-note[hidden]{display:none}
+.authl-switch{width:100%;margin-top:12px;padding:6px;font-size:11.5px;font-weight:650;letter-spacing:-.012em;color:var(--acc);background:none}
+.authl-foot{margin:10px 2px 0;font-size:10px;line-height:1.5;letter-spacing:-.01em;color:var(--dim2);text-align:center;word-break:keep-all}
+.authl-foot[hidden]{display:none}
+
+/* 프로필 설정 */
+.pset-card{padding:18px 16px 16px}
+.pset-field{display:flex;flex-direction:column;gap:7px}
+.pset-field + .pset-field{margin-top:12px}
+.pset-label{font-size:10.5px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--dim2)}
+.pset-wrap{position:relative;display:flex;align-items:center}
+.pset-at{position:absolute;left:13px;font-size:13.5px;font-weight:600;color:var(--dim2);pointer-events:none}
+.pset-wrap .authl-input.has-at{padding-left:27px}
+.pset-state{margin:0;font-size:10.5px;line-height:1.45;font-weight:500;letter-spacing:-.01em;color:var(--dim2);word-break:keep-all}
+.pset-state.ok{color:rgba(var(--mint-rgb),.95);font-weight:650}
+.pset-state.bad{color:#ff6a5e;font-weight:650}
+.pset-msg{margin:10px 2px 0;text-align:center;font-size:11px;font-weight:600;line-height:1.45;color:#ff6a5e;word-break:keep-all}
+.pset-msg.ok{color:rgba(var(--mint-rgb),.95)}
+.pset-msg[hidden]{display:none}
+
+/* 2단계 인증 PIN (게스트 이중 인증과 같은 칸 모양을 쓴다) */
+.fam-hint{margin:12px 0 0;font-size:10.5px;line-height:1.5;text-align:center;color:var(--dim2);letter-spacing:-.01em;word-break:keep-all}
+.fam-hint[hidden]{display:none}
+.fam-face{margin-top:14px;display:flex;justify-content:center}
+.fam-face button{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:38px;padding:0 15px;border-radius:999px;
+  font-size:12px;font-weight:650;letter-spacing:-.012em;color:var(--ink,#f5f5f7);
+  background:var(--ink-soft,rgba(255,255,255,.07));border:1px solid var(--ink-line,rgba(255,255,255,.12))}
+.fam-face button[hidden]{display:none}
+.auth-link[hidden]{display:none}
+
+/* 기여자 차트 */
+.lb-sheet{max-width:396px}
+.lb-list{display:flex;flex-direction:column;gap:5px;padding:10px 10px 12px;max-height:min(54vh,430px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.lb-list::-webkit-scrollbar{display:none}
+.lb-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:13px;
+  background:var(--ink-soft,rgba(255,255,255,.04));border:1px solid transparent}
+.lb-row.me{background:rgba(10,132,255,.12);border-color:rgba(10,132,255,.40)}
+.lb-rank{flex:0 0 auto;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:11.5px;font-weight:800;letter-spacing:-.02em;color:var(--dim);
+  background:var(--ink-soft,rgba(255,255,255,.07));border:1px solid var(--ink-line,rgba(255,255,255,.10))}
+.lb-rank.r1{background:linear-gradient(160deg,#ffe08a,#e0a100);border-color:rgba(224,161,0,.5);color:#3a2600;font-size:13px}
+.lb-rank.r2{background:linear-gradient(160deg,#f2f2f7,#b8b8c1);border-color:rgba(0,0,0,.14);color:#2c2c31}
+.lb-rank.r3{background:linear-gradient(160deg,#efb98d,#b06a35);border-color:rgba(176,106,53,.45);color:#2f1707}
+.lb-id{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.lb-name{font-size:13px;font-weight:650;letter-spacing:-.016em;color:var(--ink,#f5f5f7);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-handle{font-size:10.5px;font-weight:500;letter-spacing:-.01em;color:var(--dim2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-songs{flex:0 0 auto;font-size:11.5px;font-weight:750;letter-spacing:-.01em;color:var(--ink,#f5f5f7);opacity:.8;font-variant-numeric:tabular-nums}
+.lb-empty{padding:30px 20px;text-align:center;font-size:12px;line-height:1.6;color:var(--dim2);word-break:keep-all}
+.lb-me{margin:0 10px 2px;padding:10px 12px;border-radius:13px;display:flex;align-items:center;gap:9px;
+  background:rgba(10,132,255,.10);border:1px solid rgba(10,132,255,.28)}
+.lb-me[hidden]{display:none}
+.lb-me-rank{flex:0 0 auto;font-size:10px;font-weight:750;letter-spacing:.04em;color:var(--acc);text-transform:uppercase}
+.lb-me-tx{flex:1 1 auto;min-width:0;font-size:11.5px;font-weight:600;letter-spacing:-.012em;color:var(--ink,#f5f5f7);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-me-tx b{font-weight:800}
+.lb-foot{padding:0 10px 10px}
+.lb-refresh{width:100%;height:38px;border-radius:12px;font-size:11.5px;font-weight:600;color:var(--dim);
+  background:var(--ink-soft,rgba(255,255,255,.04));border:1px solid var(--ink-line,rgba(255,255,255,.08))}
+
 /* ---------- 설정 시트 (11/29) ---------- */
 .set-btn{flex:0 0 auto;width:30px;height:30px;padding:0;font-size:14px;line-height:1;border-radius:50%}
 .set-sheet{max-width:400px;max-height:calc(100vh - 26px);max-height:calc(100dvh - 26px)}
@@ -6403,6 +6529,11 @@ html.is-native #auth-host .sheet-group{
       </div>
     </div>
     <div class="sheet-group set-body">
+      <!-- 계정 — 로그인/프로필/2단계 인증/기여자 차트 (12/13 · accPaintSettings 가 #acc-body 를 그린다) -->
+      <div class="set-block" id="acc-block">
+        <p class="set-label">계정</p>
+        <div id="acc-body"></div>
+      </div>
       <div class="set-block">
         <p class="set-label">가사 스타일</p>
         <div class="lyr-style set-seg" role="group" aria-label="가사 강조 스타일">
@@ -6588,6 +6719,123 @@ html.is-native #auth-host .sheet-group{
     </div>
     <button class="sheet-btn auth-blue" id="auth-submit" type="button" disabled>확인</button>
     <button class="sheet-btn" id="auth-cancel" type="button">취소</button>
+  </div>
+</div>
+
+<!-- ───────── 계정: 로그인 · 회원가입 (12/13) ───────── -->
+<div class="sheet-wrap hidden" id="sheet-auth-login">
+  <div class="sheet-backdrop" id="authl-backdrop"></div>
+  <div class="sheet authl-sheet" role="dialog" aria-modal="true" aria-labelledby="authl-title">
+    <div class="sheet-group authl-card">
+      <button class="authl-x" id="authl-close" type="button" aria-label="닫기">✕</button>
+      <div class="authl-head">
+        <strong id="authl-title">SYNC 로그인</strong>
+        <p id="authl-sub">기여한 싱크가 내 이름으로 쌓여요</p>
+      </div>
+      <div class="authl-prov">
+        <button class="oauth-btn apple" data-oauth="apple" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M16.7 12.9c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.8-3-.8-1.5 0-2.9.9-3.7 2.3-1.6 2.7-.4 6.8 1.1 9 .8 1.1 1.6 2.3 2.8 2.2 1.1 0 1.5-.7 2.9-.7 1.3 0 1.7.7 2.9.7 1.2 0 2-1.1 2.7-2.2.9-1.3 1.2-2.5 1.2-2.6-.1 0-2.3-.9-2.3-3.5zM14.4 5.9c.6-.8 1.1-1.8 1-2.9-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.1-.5 2.7-1.3z"/></svg>
+          Apple로 계속하기
+        </button>
+        <button class="oauth-btn" data-oauth="google" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9H1.4v3.1C3.4 21.4 7.4 24 12 24z"/><path fill="#FBBC05" d="M5.4 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.6.4-2.4V6.5H1.4C.5 8.2 0 10 0 12s.5 3.8 1.4 5.5l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.5 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.4 0 3.4 2.6 1.4 6.5l4 3.1c.9-2.8 3.5-4.8 6.6-4.8z"/></svg>
+          Google로 계속하기
+        </button>
+        <button class="oauth-btn" data-oauth="twitter" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.2 2h3.3l-7.2 8.3L23 22h-6.6l-5.2-6.8L5.2 22H1.9l7.7-8.8L1 2h6.8l4.7 6.2L18.2 2zm-1.2 18h1.8L6.9 3.9H5L17 20z"/></svg>
+          X로 계속하기
+        </button>
+      </div>
+      <div class="authl-or"><span>또는 이메일</span></div>
+      <div class="authl-form">
+        <input class="authl-input" id="authl-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="이메일" aria-label="이메일">
+        <input class="authl-input" id="authl-pass" type="password" autocomplete="current-password" placeholder="비밀번호 (6자 이상)" aria-label="비밀번호">
+        <button class="authl-go" id="authl-go" type="button">로그인</button>
+        <p class="authl-err" id="authl-err" hidden></p>
+        <p class="authl-note" id="authl-note" hidden></p>
+      </div>
+      <button class="authl-switch" id="authl-mode" type="button">처음이에요 · 회원가입</button>
+      <p class="authl-foot" id="authl-appnote" hidden>앱에서는 이메일 로그인을 써 주세요 · 소셜 로그인은 웹(Safari)에서 열려요</p>
+    </div>
+    <button class="sheet-btn" id="authl-cancel" type="button">나중에</button>
+  </div>
+</div>
+
+<!-- ───────── 프로필 설정: 닉네임 + @아이디 (12/13) ───────── -->
+<div class="sheet-wrap hidden" id="sheet-profile-setup">
+  <div class="sheet-backdrop" id="pset-backdrop"></div>
+  <div class="sheet authl-sheet" role="dialog" aria-modal="true" aria-labelledby="pset-title">
+    <div class="sheet-group pset-card">
+      <div class="authl-head">
+        <strong id="pset-title">프로필 만들기</strong>
+        <p id="pset-sub">기여자 차트에 이 이름이 보여요 · 언제든 바꿀 수 있어요</p>
+      </div>
+      <div class="pset-field">
+        <label class="pset-label" for="pset-name">닉네임</label>
+        <input class="authl-input" id="pset-name" type="text" maxlength="16" placeholder="예: 준우" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="닉네임">
+      </div>
+      <div class="pset-field">
+        <label class="pset-label" for="pset-handle">@아이디</label>
+        <div class="pset-wrap">
+          <span class="pset-at" aria-hidden="true">@</span>
+          <input class="authl-input has-at" id="pset-handle" type="text" maxlength="20" placeholder="junwoo" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="@아이디">
+        </div>
+        <p class="pset-state" id="pset-state">영문 소문자·숫자·밑줄 3~20자</p>
+      </div>
+      <p class="pset-msg" id="pset-msg" hidden></p>
+    </div>
+    <button class="sheet-btn primary" id="pset-save" type="button">시작하기</button>
+    <button class="sheet-btn" id="pset-later" type="button">나중에 하기</button>
+  </div>
+</div>
+
+<!-- ───────── 2단계 인증: 6자리 보안 PIN (12/13) ───────── -->
+<div class="sheet-wrap hidden" id="sheet-2fa">
+  <div class="sheet-backdrop" id="fam-backdrop"></div>
+  <div class="sheet auth-sheet" role="dialog" aria-modal="true" aria-labelledby="fam-title">
+    <div class="sheet-group auth-pane">
+      <div class="auth-2fa-head">
+        <strong id="fam-title">2단계 인증</strong>
+        <p id="fam-desc">6자리 보안 PIN을 입력해 주세요.</p>
+      </div>
+      <div class="auth-codefield">
+        <div class="auth-boxes" id="fam-boxes" aria-hidden="true">
+          <span class="auth-box"></span><span class="auth-box"></span><span class="auth-box"></span>
+          <span class="auth-box"></span><span class="auth-box"></span><span class="auth-box"></span>
+        </div>
+        <input class="auth-input" id="fam-input" type="text" inputmode="numeric" pattern="[0-9]*"
+               maxlength="6" autocomplete="one-time-code" autocapitalize="off" spellcheck="false"
+               aria-label="6자리 보안 PIN">
+      </div>
+      <p class="auth-err" id="fam-err" hidden></p>
+      <p class="fam-hint" id="fam-hint" hidden>다른 기기에서 로그인할 때도 이 PIN을 써요 · 잊어버렸다면 아래에서 메일로 다시 정할 수 있어요</p>
+      <p class="fam-hint" id="fam-note" hidden></p>
+      <button class="auth-link" id="fam-forgot" type="button" hidden>PIN을 잊었어요</button>
+      <div class="fam-face"><button id="fam-face" type="button" hidden>Face ID로 확인</button></div>
+    </div>
+    <button class="sheet-btn auth-blue" id="fam-go" type="button" disabled>확인</button>
+    <button class="sheet-btn" id="fam-cancel" type="button">취소</button>
+  </div>
+</div>
+
+<!-- ───────── 기여자 차트 (12/13) ───────── -->
+<div class="sheet-wrap hidden" id="sheet-leaderboard">
+  <div class="sheet-backdrop" id="lb-backdrop"></div>
+  <div class="sheet lb-sheet" role="dialog" aria-modal="true" aria-labelledby="lb-title">
+    <div class="sheet-group tap-top">
+      <div class="tap-head">
+        <div class="tap-head-txt">
+          <strong id="lb-title">🏆 기여자 차트</strong>
+          <p class="tap-sub" id="lb-sub">승인된 가사의 곡 수로 매겨요 · 같은 곡은 한 번만 세요</p>
+        </div>
+        <button class="tap-x" id="lb-close" type="button" aria-label="닫기">✕</button>
+      </div>
+    </div>
+    <div class="sheet-group">
+      <div class="lb-list" id="lb-list"><p class="lb-empty">불러오는 중…</p></div>
+      <div class="lb-me" id="lb-me" hidden></div>
+      <div class="lb-foot"><button class="lb-refresh" id="lb-refresh" type="button">새로고침</button></div>
+    </div>
   </div>
 </div>
 
@@ -15961,6 +16209,14 @@ function tapSubmitOpen(anon){
   if (!tapBuildLrc()) { tapMsg('먼저 싱크를 찍어 주세요', 'err'); return false; }
   var key = lyrTrackKey();
   if (!key) { tapMsg('곡을 먼저 골라 주세요 (유튜브 영상이나 내 음원)', 'err'); return false; }
+  /* 싱크 기여는 로그인한 사람만 — 기여자 차트에 이름이 쌓인다 (12/13) */
+  if (!ACC || !ACC.sess) {
+    tapMsg('싱크 기여를 하려면 로그인이 필요해요', 'err');
+    toast('싱크 기여를 하려면 로그인이 필요해요', 2600);
+    ACC.afterLogin = 'submit';
+    accOpenLogin('signin');
+    return false;
+  }
   var meta = lyrTrackMeta();
   var ti = $('tap-title-in'), ai = $('tap-artist-in');
   var st = $('tap-sub-title'), sa = $('tap-sub-artist'), sn = $('tap-sub-nick');
@@ -15969,10 +16225,12 @@ function tapSubmitOpen(anon){
   if (sn) {
     var saved = '';
     try { saved = localStorage.getItem('sync.nick') || ''; } catch (e) {}
-    sn.value = saved || ($('tap-nick') ? String($('tap-nick').value || '') : '');
+    var mine = (ACC.prof && ACC.prof.display_name) ? String(ACC.prof.display_name) : '';
+    sn.value = mine || saved || ($('tap-nick') ? String($('tap-nick').value || '') : '');
   }
   var sum = $('tap-submit-sum');
-  if (sum) sum.textContent = '가사 ' + TAP.lines.length + '줄 · 찍은 싱크 ' + tapUserTapCount() + '개 · 검수 후 모두에게 적용돼요';
+  if (sum) sum.textContent = '가사 ' + TAP.lines.length + '줄 · 찍은 싱크 ' + tapUserTapCount() + '개 · 검수 후 모두에게 적용돼요' +
+    ((ACC.prof && ACC.prof.handle) ? ' · @' + ACC.prof.handle : '');
   var sheet = $('tap-submit-sheet');
   if (sheet) sheet.classList.remove('hidden');
   try { if (sn) { sn.focus(); sn.select(); } } catch (eF) {}
@@ -16003,12 +16261,20 @@ function tapSubmitDo(anon){
   var mainT = $('tap-title-in'), mainA = $('tap-artist-in');
   if (mainT && st) mainT.value = String(st.value || '');
   if (mainA && sa) mainA.value = String(sa.value || '');
-  var byline = anon ? '익명' : (nick || '익명');
+  var byline = anon ? '익명' : (nick || (ACC.prof && ACC.prof.display_name) || '익명');
+  /* 로그인한 이름으로 올리면 계정과 연결한다 — 익명으로 올리면 연결하지 않는다 */
+  var body = { video_id: key, title: title, artist: artist, lrc_text: raw, author_name: byline, status: 'pending' };
+  if (!anon && ACC.sess && ACC.user && ACC.user.id) {
+    body.user_id = ACC.user.id;
+    if (ACC.prof && ACC.prof.handle) body.author_handle = ACC.prof.handle;
+  }
   TAP.busy = true;
   tapMsg('제출하는 중…', '');
-  lydbFetch('POST', LYDB.table, {
-    video_id: key, title: title, artist: artist, lrc_text: raw,
-    author_name: byline, status: 'pending'
+  /* 아직 author_handle/user_id 칸이 없는 DB면(400) 예전 칸만으로 한 번 더 */
+  lydbFetch('POST', LYDB.table, body).then(function(res){
+    if (res.ok || !body.user_id || res.status !== 400) return res;
+    var old = { video_id: key, title: title, artist: artist, lrc_text: raw, author_name: byline, status: 'pending' };
+    return lydbFetch('POST', LYDB.table, old);
   }).then(function(res){
     TAP.busy = false;
     tapSubmitClose();
@@ -16016,6 +16282,7 @@ function tapSubmitDo(anon){
     tapMsg('제출 완료! (' + byline + ') 검수 후 모두에게 적용돼요', 'ok');
     toast('제출 완료! 검수 후 모두에게 적용돼요', 2600);
     lyrPvHide();
+    try { if (ACC && ACC.sess) accLoadSongs(); } catch (eA) {}
   });
 }
 
@@ -18904,6 +19171,8 @@ window.__nativeBiometricResult = function(id, ok, reason){
   var rid = '', why = '';
   try { rid = String(id == null ? '' : id); } catch (e) { rid = ''; }
   try { why = String(reason == null ? '' : reason); } catch (e2) { why = ''; }
+  /* 계정 2단계 인증(acc…)이 먼저 가져간다 — 아니면 아래 게스트 참여 인증으로 */
+  try { if (accFaceResult(rid, !!ok, why)) return; } catch (eA) {}
   if (!AUTH2.faceId || rid !== AUTH2.faceId) return;
   AUTH2.faceId = '';
   AUTH2.faceBusy = false;
@@ -20422,6 +20691,943 @@ var QRCODE = (function(){
   return { matrix: matrix, svg: svg };
 })();
 
+/* =========================================================
+   계정 — 로그인 · 프로필 · 2단계 인증 · 기여자 차트 (12/13)
+   ---------------------------------------------------------
+   · Supabase Auth 로 로그인한다 — Apple/Google/X 소셜 + 이메일/비밀번호
+   · 소셜은 /auth/v1/authorize 로 보내고, 돌아온 주소의 #access_token 을 읽는다
+   · 프로필(@아이디·닉네임)은 profiles, 보안 PIN 해시는 profile_secrets(본인만 읽기)
+   · 2단계 인증 — 앱(아이폰)은 syncBiometric(Face ID), 웹은 6자리 보안 PIN
+   · 기여자 차트 — 승인된 가사의 고유 곡 수 · 뷰가 없으면 승인 목록에서 직접 센다
+   ========================================================= */
+var ACC = {
+  user: null, prof: null, sess: null, tmpSess: null, refreshing: null,
+  mode: 'signin', err: '', notice: '', busy: false, afterLogin: '',
+  pin: '', pinMode: '', pinTmp: '', pinErr: '', pinTries: 0, pinLock: 0, recovery: false,
+  faceBusy: false, faceId: '', faceCb: null, faceT: null,
+  handleTimer: null, handleState: '', songs: -1,
+  lb: { rows: [], loading: false, err: '', mine: -1 }
+};
+var ACC_STORE = 'sync.auth';
+var ACC_HANDLE_RE = /^[a-z0-9_]{3,20}$/;
+
+/* ---------- Supabase 호출 (Auth·REST 공통) ---------- */
+function sbCall(path, opt){
+  opt = opt || {};
+  var f = null;
+  try { f = (window && typeof window.fetch === 'function') ? window.fetch : (typeof fetch === 'function' ? fetch : null); } catch (e) { f = null; }
+  if (!f) return Promise.resolve({ ok: false, status: 0, data: null, error: 'no-fetch', code: '' });
+  var headers = { apikey: LYDB.key };
+  if (opt.token) headers['Authorization'] = 'Bearer ' + opt.token;
+  var init = { method: opt.method || 'GET', headers: headers };
+  if (opt.body != null) { headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(opt.body); }
+  if (opt.prefer) headers['Prefer'] = opt.prefer;
+  var ctl = null;
+  try { if (typeof AbortController === 'function') ctl = new AbortController(); } catch (e2) { ctl = null; }
+  if (ctl) init.signal = ctl.signal;
+  var timer = setTimeout(function(){ if (ctl) { try { ctl.abort(); } catch (e3) {} } }, opt.timeout || 12000);
+  /* '/auth/...' 는 그대로, 'profiles?...' 같은 REST 경로는 /rest/v1/ 을 붙인다 */
+  var full = (path.charAt(0) === '/') ? (LYDB.url + path) : (LYDB.url + '/rest/v1/' + path);
+  return new Promise(function(resolve){
+    function done(r){ clearTimeout(timer); resolve(r); }
+    var p;
+    try { p = f.call(window, full, init); } catch (e4) { done({ ok:false, status:0, data:null, error:'throw', code:'' }); return; }
+    if (!p || !p.then) { done({ ok:false, status:0, data:null, error:'no-promise', code:'' }); return; }
+    p.then(function(res){
+      var status = (res && res.status) || 0;
+      var jp = null;
+      try { jp = (res && res.json) ? res.json() : null; } catch (e5) { jp = null; }
+      function settle(data){
+        if (res && res.ok) { done({ ok:true, status:status, data:(data == null ? '' : data), error:'', code:'' }); return; }
+        var msg = '', code = '';
+        if (data && typeof data === 'object') {
+          msg = data.msg || data.message || data.error_description || data.error || '';
+          code = data.error_code || data.code || '';
+        } else if (typeof data === 'string') msg = data.slice(0, 200);
+        done({ ok:false, status:status, data:data, error:(msg || ('http-' + status)), code:String(code || '') });
+      }
+      if (jp && jp.then) jp.then(function(d){ settle(d); }, function(){ settle(null); });
+      else settle(null);
+    }, function(){ done({ ok:false, status:0, data:null, error:'reject', code:'' }); });
+  });
+}
+
+/* ---------- 세션 저장 ---------- */
+function accSessionObj(d){
+  var st = d || {}, u = st.user || {};
+  return {
+    access_token: st.access_token || '',
+    refresh_token: st.refresh_token || '',
+    expires_at: Date.now() + ((parseInt(st.expires_in, 10) || 3600) * 1000),
+    user: { id: String(u.id || ''), email: String(u.email || '') }
+  };
+}
+function accSaveSess(sess){
+  try {
+    if (sess) localStorage.setItem(ACC_STORE, JSON.stringify(sess));
+    else localStorage.removeItem(ACC_STORE);
+  } catch (e) {}
+}
+function accReadSess(){
+  try {
+    var raw = localStorage.getItem(ACC_STORE);
+    if (!raw) return null;
+    var o = JSON.parse(raw);
+    if (!o || !o.access_token || !o.refresh_token) return null;
+    if (!o.user || !o.user.id) return null;
+    return o;
+  } catch (e) { return null; }
+}
+function accToken(){
+  var s = ACC.sess;
+  if (!s || !s.access_token) return '';
+  if (s.expires_at && Date.now() > s.expires_at - 90000) { try { accRefresh(); } catch (e) {} }
+  return s.access_token;
+}
+function accRefresh(){
+  if (ACC.refreshing) return ACC.refreshing;
+  var s = ACC.sess;
+  if (!s || !s.refresh_token) return Promise.resolve(false);
+  ACC.refreshing = sbCall('/auth/v1/token?grant_type=refresh_token', { method:'POST', body:{ refresh_token:s.refresh_token }, timeout: 12000 }).then(function(r){
+    ACC.refreshing = null;
+    if (!r.ok || !r.data || !r.data.access_token) return false;
+    var ns = accSessionObj(r.data);
+    if (!ns.refresh_token) ns.refresh_token = s.refresh_token;
+    if (!ns.user.id) ns.user = s.user;
+    ACC.sess = ns; ACC.user = ns.user;
+    accSaveSess(ns);
+    accPaintSettings();
+    return true;
+  }, function(){ ACC.refreshing = null; return false; });
+  return ACC.refreshing;
+}
+/* 로그인 토큰이 필요한 REST 호출 — 만료면 한 번 새로 받아 다시 보낸다 */
+function accApi(path, method, body, prefer){
+  var tok = accToken();
+  if (!tok) return Promise.resolve({ ok:false, status:401, data:null, error:'no-session', code:'' });
+  var pf = prefer || ((method === 'POST' || method === 'PATCH') ? 'return=representation' : '');
+  function send(t){
+    return sbCall(path, { method: method || 'GET', body: body, token: t, prefer: pf });
+  }
+  return send(tok).then(function(r){
+    if (r.status !== 401) return r;
+    return accRefresh().then(function(ok){ return ok ? send(ACC.sess.access_token) : r; });
+  });
+}
+/* JWT 의 sub — 소셜 리다이렉트가 user_id 를 안 돌려줄 때 쓴다 */
+function accJwtSub(tok){
+  try {
+    var p = String(tok || '').split('.');
+    if (p.length < 2) return '';
+    var b = p[1].replace(/-/g, '+').replace(/_/g, '/');
+    while (b.length % 4) b += '=';
+    var json = decodeURIComponent(escape(atob(b)));
+    var o = JSON.parse(json);
+    return o && o.sub ? String(o.sub) : '';
+  } catch (e) { return ''; }
+}
+function accResolveUser(sess){
+  if (sess.user && sess.user.id) return Promise.resolve(sess.user);
+  return sbCall('/auth/v1/user', { token: sess.access_token }).then(function(r){
+    if (r.ok && r.data && r.data.id) {
+      sess.user = { id: String(r.data.id), email: String(r.data.email || '') };
+      return sess.user;
+    }
+    var sub = accJwtSub(sess.access_token);
+    if (sub) { sess.user = { id: sub, email: '' }; return sess.user; }
+    return null;
+  });
+}
+function accProfileFor(tok, uid){
+  if (!tok || !uid) return Promise.resolve(null);
+  return sbCall('profiles?id=eq.' + encodeURIComponent(uid) + '&select=id,handle,display_name,twofa_enabled', { token: tok }).then(function(r){
+    if (r.ok && r.data && r.data.length) return r.data[0];
+    return null;
+  });
+}
+function accSecretFor(tok, uid){
+  if (!tok || !uid) return Promise.resolve(null);
+  return sbCall('profile_secrets?user_id=eq.' + encodeURIComponent(uid) + '&select=pin_hash,twofa_method', { token: tok }).then(function(r){
+    if (r.ok && r.data && r.data.length) return r.data[0];
+    return null;
+  });
+}
+
+/* ---------- 작은 도구들 ---------- */
+function accOpen(id){ var el = $(id); if (el && el.classList) el.classList.remove('hidden'); }
+function accClose(id){ var el = $(id); if (el && el.classList) el.classList.add('hidden'); }
+function accNativeApp(){
+  try { if (window.__nativeTabBar) return true; } catch (e) {}
+  try { if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return true; } catch (e2) {}
+  return false;
+}
+function accErr(t){
+  ACC.err = t || '';
+  var el = $('authl-err');
+  if (el) { el.textContent = ACC.err; el.hidden = !ACC.err; }
+}
+function accNotice(t){
+  ACC.notice = t || '';
+  var el = $('authl-note');
+  if (el) { el.textContent = ACC.notice; el.hidden = !ACC.notice; }
+}
+function accBusyPaint(on){
+  var go = $('authl-go');
+  if (!go) return;
+  go.disabled = !!on;
+  go.textContent = on ? '잠시만요…' : (ACC.mode === 'signup' ? '회원가입' : '로그인');
+}
+function accInitial(name){
+  var s = String(name || '').trim();
+  return s ? s.charAt(0).toUpperCase() : '♪';
+}
+function accErrMsg(r){
+  var s = (String((r && r.code) || '') + ' ' + String((r && r.error) || '')).toLowerCase();
+  if (s.indexOf('invalid_credentials') >= 0 || s.indexOf('invalid login') >= 0) return '이메일이나 비밀번호가 맞지 않아요';
+  if (s.indexOf('email_not_confirmed') >= 0) return '메일 확인이 아직이에요 · 받은 메일의 확인 링크를 눌러 주세요';
+  if (s.indexOf('user_already_exists') >= 0 || s.indexOf('already been registered') >= 0 || s.indexOf('already registered') >= 0 || s.indexOf('email_exists') >= 0) return '이미 가입된 이메일이에요 · 로그인해 주세요';
+  if (s.indexOf('weak_password') >= 0 || s.indexOf('password should be') >= 0) return '비밀번호가 너무 쉬워요 · 6자 이상으로 해 주세요';
+  if (s.indexOf('rate limit') >= 0 || s.indexOf('over_email_send_rate_limit') >= 0 || s.indexOf('too many') >= 0) return '요청이 너무 많아요 · 잠시 뒤 다시 시도해 주세요';
+  if (s.indexOf('provider is not enabled') >= 0 || s.indexOf('not enabled') >= 0) return '이 로그인 방법은 아직 켜지지 않았어요';
+  if (s.indexOf('invalid email') >= 0) return '이메일 주소를 확인해 주세요';
+  if (s.indexOf('does not exist') >= 0 || s.indexOf('could not find the table') >= 0 || s.indexOf('schema cache') >= 0) return '서버 표가 아직 없어요 · Supabase에서 SQL을 먼저 실행해 주세요';
+  if (r && r.status === 401) return '로그인이 만료됐어요 · 다시 로그인해 주세요';
+  if (r && r.status === 409) return '이미 쓰고 있는 값이에요';
+  if (r && r.status) return '처리하지 못했어요 (' + r.status + ')';
+  return '인터넷 연결을 확인해 주세요';
+}
+
+/* ---------- 로그인 시트 ---------- */
+function accPaint(){
+  var signup = ACC.mode === 'signup';
+  var t = $('authl-title'), s = $('authl-sub'), sw = $('authl-mode');
+  if (t) t.textContent = signup ? 'SYNC 시작하기' : 'SYNC 로그인';
+  if (s) s.textContent = signup ? '기여한 싱크가 내 이름으로 쌓이고, 차트에서 겨뤄요' : '기여한 싱크가 내 이름으로 쌓여요';
+  if (sw) sw.textContent = signup ? '이미 계정이 있어요 · 로그인' : '처음이에요 · 회원가입';
+  var go = $('authl-go');
+  if (go && !ACC.busy) go.textContent = signup ? '회원가입' : '로그인';
+  var note = $('authl-appnote');
+  if (note) note.hidden = !accNativeApp();
+  accErr(ACC.err);
+  accNotice(ACC.notice);
+}
+function accOpenLogin(mode){
+  ACC.mode = mode === 'signup' ? 'signup' : 'signin';
+  ACC.err = ''; ACC.notice = '';
+  accPaint();
+  accOpen('sheet-auth-login');
+  /* 입력칸은 자동으로 잡지 않는다 — 소셜 버튼이 키보드에 가리지 않게 */
+}
+function accEmailAuth(mode){
+  if (ACC.busy) return;
+  var em = $('authl-email'), pw = $('authl-pass');
+  var email = String((em && em.value) || '').trim();
+  var pass = String((pw && pw.value) || '');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { accErr('이메일 주소를 확인해 주세요'); return; }
+  if (pass.length < 6) { accErr('비밀번호는 6자 이상으로 해 주세요'); return; }
+  ACC.busy = true; accErr(''); accNotice(''); accBusyPaint(true);
+  var path = (mode === 'signup') ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password';
+  sbCall(path, { method:'POST', body:{ email: email, password: pass }, timeout: 15000 }).then(function(r){
+    ACC.busy = false; accBusyPaint(false);
+    if (!r.ok) { accErr(accErrMsg(r)); return; }
+    var d = r.data || {};
+    if (d.access_token) { accBegin(d); return; }
+    if (mode === 'signup') {
+      ACC.mode = 'signin'; accPaint();
+      accErr('확인 메일을 보냈어요 · 메일함에서 링크를 누른 뒤 로그인해 주세요');
+      var pw2 = $('authl-pass'); if (pw2) pw2.value = '';
+      return;
+    }
+    accErr('로그인 응답을 받지 못했어요 · 다시 시도해 주세요');
+  }, function(){ ACC.busy = false; accBusyPaint(false); accErr('인터넷 연결을 확인해 주세요'); });
+}
+function accOAuth(provider){
+  var p = (provider === 'google') ? 'google' : (provider === 'twitter' ? 'twitter' : 'apple');
+  if (ACC.busy) return;
+  if (accNativeApp()) {
+    accNotice('앱에서는 소셜 로그인이 웹으로 열려요 · 지금은 이메일로 로그인해 주세요');
+    return;
+  }
+  var redirect = '';
+  try { redirect = location.origin + location.pathname; } catch (e) { redirect = ''; }
+  var url = LYDB.url + '/auth/v1/authorize?provider=' + p + '&flow_type=implicit' +
+            (redirect ? ('&redirect_to=' + encodeURIComponent(redirect)) : '');
+  ACC.busy = true; accErr(''); accNotice((p === 'apple' ? 'Apple' : (p === 'google' ? 'Google' : 'X')) + '로 이동하는 중…');
+  /* 뒤로 가기로 돌아오면(bFCache) 다시 누를 수 있게 잠금을 풀어 둔다 */
+  setTimeout(function(){ ACC.busy = false; }, 6000);
+  try { location.assign(url); } catch (e2) { try { location.href = url; } catch (e3) { ACC.busy = false; accErr('로그인 페이지를 열지 못했어요'); } }
+}
+
+/* ---------- 로그인 시작 · 2단계 ---------- */
+function accBegin(d, recovery){
+  var sess = accSessionObj(d);
+  if (!sess.access_token) { accErr('로그인 정보를 받지 못했어요'); return; }
+  ACC.recovery = !!recovery;
+  ACC.busy = true; accBusyPaint(true); accErr('');
+  accResolveUser(sess).then(function(u){
+    ACC.busy = false; accBusyPaint(false);
+    if (!u || !u.id) { accErr('로그인 정보를 받지 못했어요'); return; }
+    ACC.tmpSess = sess; ACC.user = u; ACC.prof = null;
+    accProfileFor(sess.access_token, u.id).then(function(p){
+      ACC.prof = p;
+      /* 메일 링크로 본인 확인한 경우(recovery)에는 PIN을 새로 정하도록 통과시킨다 */
+      if (p && p.twofa_enabled && !ACC.recovery) { accStartSecond(); return; }
+      accFinishLogin();
+    });
+  });
+}
+function accStartSecond(){
+  ACC.pin = ''; ACC.pinTmp = ''; ACC.pinErr = ''; ACC.pinTries = 0; ACC.pinMode = 'verify';
+  accPaintSecond();
+  accOpen('sheet-2fa');
+  var inp = $('fam-input');
+  if (inp) { inp.value = ''; setTimeout(function(){ try { inp.focus(); } catch (e) {} }, 320); }
+  /* 앱(아이폰)에서는 Face ID로 먼저 확인한다 — 실패하면 아래 PIN 칸으로 넘어간다 */
+  if (auth2FaceSupported()) setTimeout(function(){ try { accFaceRun(); } catch (e) {} }, 420);
+}
+function accPaintSecond(){
+  var mode = ACC.pinMode;
+  var t = $('fam-title'), d = $('fam-desc'), hint = $('fam-hint'), fb = $('fam-face');
+  var forgot = $('fam-forgot'), note = $('fam-note');
+  if (t) t.textContent = (mode === 'verify') ? '2단계 인증' : (mode === 'confirm' ? 'PIN을 한 번 더' : '2단계 인증 켜기');
+  if (d) d.textContent = (mode === 'verify')
+    ? '이 계정은 2단계 인증이 켜져 있어요 · 6자리 보안 PIN을 입력해 주세요.'
+    : (mode === 'confirm' ? '방금 정한 6자리를 다시 입력해 주세요.' : '로그인할 때 한 번 더 확인할 6자리 보안 PIN을 정해 주세요.');
+  if (hint) hint.hidden = (mode !== 'set');
+  if (fb) fb.hidden = !(auth2FaceSupported() && mode === 'verify');
+  if (forgot) forgot.hidden = !(mode === 'verify' && !!(ACC.user && ACC.user.email));
+  if (note && mode !== 'verify') { note.hidden = true; note.textContent = ''; }
+  var err = $('fam-err');
+  if (err) { err.textContent = ACC.pinErr || ''; err.hidden = !ACC.pinErr; }
+  var go = $('fam-go');
+  if (go) { go.disabled = ACC.pin.length !== 6 || ACC.busy; go.textContent = (mode === 'set') ? '다음' : '확인'; }
+  famPaint();
+}
+function famPaint(){
+  var wrap = $('fam-boxes');
+  if (!wrap || !wrap.children) return;
+  var v = String(ACC.pin || ''), i;
+  for (i = 0; i < 6; i++) {
+    var b = wrap.children[i];
+    if (!b) continue;
+    var ch = v.charAt(i) || '';
+    if (b.textContent !== ch) b.textContent = ch;
+    b.classList.toggle('filled', i < v.length);
+    b.classList.toggle('active', i === v.length);
+  }
+}
+function accPinReset(){
+  ACC.pin = '';
+  var i = $('fam-input'); if (i) i.value = '';
+  accPaintSecond();
+}
+function accPinErr(t){ ACC.pinErr = t || ''; accPaintSecond(); }
+function accPinSubmit(){
+  if (ACC.pin.length !== 6 || ACC.busy) return;
+  var code = ACC.pin;
+  if (ACC.pinMode === 'verify') { accVerifyPin(code); return; }
+  if (ACC.pinMode === 'set') {
+    ACC.pinTmp = code; ACC.pin = ''; ACC.pinMode = 'confirm'; ACC.pinErr = '';
+    var i = $('fam-input'); if (i) i.value = '';
+    accPaintSecond();
+    if (i) { try { i.focus(); } catch (e) {} }
+    return;
+  }
+  if (ACC.pinMode === 'confirm') {
+    if (code !== ACC.pinTmp) {
+      ACC.pinMode = 'set'; ACC.pinTmp = ''; ACC.pin = '';
+      var j = $('fam-input'); if (j) j.value = '';
+      accPinErr('PIN이 서로 달라요 · 다시 정해 주세요');
+      return;
+    }
+    accSetSecret(true, auth2FaceSupported() ? 'faceid' : 'pin', code);
+  }
+}
+function accHashPin(code, uid){
+  var txt = 'sync:' + uid + ':' + code;
+  try {
+    if (window.crypto && window.crypto.subtle && window.crypto.subtle.digest && window.TextEncoder) {
+      var buf = new TextEncoder().encode(txt);
+      return window.crypto.subtle.digest('SHA-256', buf).then(function(h){
+        var b = new Uint8Array(h), s = '', i;
+        for (i = 0; i < b.length; i++) s += (b[i] < 16 ? '0' : '') + b[i].toString(16);
+        return s;
+      }, function(){ return ''; });
+    }
+  } catch (e) {}
+  return Promise.resolve('');
+}
+function accVerifyPin(code){
+  var uid = ACC.user && ACC.user.id;
+  var tok = ACC.tmpSess && ACC.tmpSess.access_token;
+  if (!uid || !tok) { accPinErr('로그인 정보가 없어요 · 다시 로그인해 주세요'); return; }
+  if (ACC.pinLock && Date.now() < ACC.pinLock) {
+    accPinErr('잠시 뒤 다시 시도해 주세요 (' + Math.ceil((ACC.pinLock - Date.now()) / 1000) + '초)');
+    return;
+  }
+  ACC.busy = true; accPinErr('');
+  accSecretFor(tok, uid).then(function(sec){
+    if (!sec || !sec.pin_hash) {
+      ACC.busy = false;
+      accPinErr('이 계정에는 보안 PIN이 없어요 · 앱/웹에서 2단계 인증을 다시 설정해 주세요');
+      return;
+    }
+    accHashPin(code, uid).then(function(h){
+      ACC.busy = false;
+      if (!h) { accPinErr('이 브라우저에서는 PIN을 확인할 수 없어요'); return; }
+      if (h === sec.pin_hash) { accFinishLogin(); return; }
+      ACC.pinTries++;
+      ACC.pin = '';
+      var inp = $('fam-input'); if (inp) inp.value = '';
+      if (ACC.pinTries >= 5) {
+        ACC.pinTries = 0; ACC.pinLock = Date.now() + 30000;
+        accPinErr('5번 틀렸어요 · 30초 뒤 다시 시도해 주세요');
+      } else {
+        accPinErr('PIN이 맞지 않아요 · ' + (5 - ACC.pinTries) + '번 더 시도할 수 있어요');
+      }
+    });
+  });
+}
+function accFaceRun(){
+  var bridge = auth2FaceBridge();
+  if (!bridge || ACC.faceBusy) return;
+  var id = 'acc' + Date.now().toString(36);
+  ACC.faceBusy = true; ACC.faceId = id; ACC.faceCb = null;
+  ACC.faceCb = function(res){
+    ACC.faceCb = null; ACC.faceBusy = false;
+    if (res === 'ok') { accFinishLogin(); return; }
+    ACC.pinErr = (res === 'cancel') ? 'Face ID 확인을 취소했어요 · PIN으로 확인해 주세요'
+                                   : 'Face ID로 확인하지 못했어요 · PIN으로 확인해 주세요';
+    ACC.pinMode = 'verify';
+    accPaintSecond();
+    var inp = $('fam-input'); if (inp) { try { inp.focus(); } catch (e) {} }
+  };
+  clearTimeout(ACC.faceT);
+  ACC.faceT = setTimeout(function(){
+    if (ACC.faceId !== id) return;
+    ACC.faceId = ''; ACC.faceBusy = false;
+    var f = ACC.faceCb; ACC.faceCb = null;
+    if (f) f('timeout');
+  }, 25000);
+  try {
+    bridge.postMessage({ type: 'auth', id: id, reason: 'SYNC 2단계 인증을 확인해요' });
+  } catch (e2) {
+    ACC.faceBusy = false; ACC.faceId = ''; ACC.faceCb = null;
+    accPinErr('Face ID를 부르지 못했어요 · PIN으로 확인해 주세요');
+  }
+}
+function accFaceResult(id, ok, why){
+  if (!ACC.faceId || String(id || '') !== ACC.faceId) return false;
+  ACC.faceId = ''; ACC.faceBusy = false;
+  clearTimeout(ACC.faceT);
+  var cb = ACC.faceCb; ACC.faceCb = null;
+  if (!cb) return true;
+  if (ok) { cb('ok'); return true; }
+  if (why === 'cancel' || why === 'userCancel' || why === 'systemCancel' || why === 'appCancel') { cb('cancel'); return true; }
+  cb('fail');
+  return true;
+}
+/* PIN을 잊었을 때 — 메일로 본인 확인하고 새 PIN을 정한다 */
+function accPinNote(t){
+  var el = $('fam-note');
+  if (el) { el.textContent = t || ''; el.hidden = !t; }
+}
+function accRecoverPin(){
+  var em = (ACC.user && ACC.user.email) ? String(ACC.user.email) : '';
+  if (!em) { accPinNote('이 계정에는 이메일이 없어요 · 앱 설정에서 PIN을 다시 정해 주세요'); return; }
+  accPinNote('메일을 보내는 중…');
+  var redirect = '';
+  try { redirect = location.origin + location.pathname; } catch (e) { redirect = ''; }
+  sbCall('/auth/v1/recover', { method: 'POST', body: { email: em } }).then(function(r){
+    accPinNote(r.ok ? '확인 메일을 보냈어요 · 메일의 링크를 누르면 새 PIN을 정할 수 있어요'
+                    : '메일을 보내지 못했어요 · 잠시 뒤 다시 시도해 주세요');
+  }, function(){ accPinNote('메일을 보내지 못했어요 · 잠시 뒤 다시 시도해 주세요'); });
+}
+function accCancelPin(){
+  var enabling = (ACC.pinMode === 'set' || ACC.pinMode === 'confirm');
+  ACC.pin = ''; ACC.pinTmp = ''; ACC.pinMode = ''; ACC.pinErr = ''; ACC.busy = false;
+  accClose('sheet-2fa');
+  if (enabling) return;
+  ACC.tmpSess = null;
+  accOpenLogin('signin');
+  accErr('2단계 인증을 마치지 않아 로그인하지 않았어요');
+}
+function accFinishLogin(){
+  var sess = ACC.tmpSess || ACC.sess;
+  if (!sess) return;
+  ACC.tmpSess = null; ACC.busy = false;
+  ACC.sess = sess; ACC.user = sess.user || ACC.user;
+  accSaveSess(sess);
+  ACC.pin = ''; ACC.pinTmp = ''; ACC.pinMode = ''; ACC.pinErr = ''; ACC.pinTries = 0;
+  accClose('sheet-2fa');
+  accClose('sheet-auth-login');
+  accErr(''); accNotice('');
+  var prof = ACC.prof;
+  if (prof && prof.display_name) {
+    try { SETP.nick = prof.display_name; localStorage.setItem('sync.nick', prof.display_name); } catch (e) {}
+  }
+  accPaintSettings();
+  accLoadSongs();
+  if (!prof) { accOpenSetup(true); return; }
+  if (ACC.recovery && prof && prof.twofa_enabled) {
+    ACC.recovery = false;
+    toast('본인 확인됐어요 · 새 PIN을 정해 주세요', 2600);
+    ACC.pin = ''; ACC.pinTmp = ''; ACC.pinErr = ''; ACC.pinMode = 'set';
+    accPaintSecond();
+    accOpen('sheet-2fa');
+    return;
+  }
+  toast((prof.display_name || '로그인') + '님, 반가워요', 2200);
+  if (ACC.afterLogin === 'submit') { ACC.afterLogin = ''; setTimeout(function(){ try { tapSubmitOpen(); } catch (e) {} }, 260); }
+}
+function accSignOut(){
+  ACC.sess = null; ACC.user = null; ACC.prof = null; ACC.tmpSess = null;
+  ACC.songs = -1; ACC.lb.rows = []; ACC.lb.mine = -1;
+  accSaveSess(null);
+  accClose('sheet-leaderboard');
+  accPaintSettings();
+  toast('로그아웃했어요', 1800);
+}
+
+/* ---------- 프로필 설정 (@아이디 · 닉네임) ---------- */
+function accSetupMsg(t, kind){
+  var el = $('pset-msg');
+  if (el) { el.textContent = t || ''; el.hidden = !t; el.className = 'pset-msg' + (kind ? ' ' + kind : ''); }
+}
+function accOpenSetup(first){
+  var has = !!(ACC.prof && ACC.prof.handle);
+  var t = $('pset-title'), s = $('pset-sub'), save = $('pset-save');
+  if (t) t.textContent = has ? '프로필 수정' : '프로필 만들기';
+  if (s) s.textContent = has ? '바꾼 이름은 기여자 차트에 바로 반영돼요' : '기여자 차트에 이 이름이 보여요 · 언제든 바꿀 수 있어요';
+  if (save) save.textContent = has ? '저장' : '시작하기';
+  var nn = $('pset-name'), hh = $('pset-handle');
+  if (nn) nn.value = (ACC.prof && ACC.prof.display_name) || SETP.nick || '';
+  if (hh) hh.value = (ACC.prof && ACC.prof.handle) || '';
+  ACC.handleState = (ACC.prof && ACC.prof.handle) ? 'ok' : '';
+  accSetupMsg('', '');
+  accPaintSetup();
+  accOpen('sheet-profile-setup');
+  if (!has) setTimeout(function(){ try { if ($('pset-name')) $('pset-name').focus(); } catch (e) {} }, 320);
+}
+function accPaintSetup(){
+  var el = $('pset-state');
+  if (!el) return;
+  var v = '';
+  try { v = String(($('pset-handle') && $('pset-handle').value) || ''); } catch (e) { v = ''; }
+  var st = ACC.handleState, t = '영문 소문자·숫자·밑줄 3~20자', cls = '';
+  if (st === 'short') { t = '@아이디는 3자 이상으로 해 주세요'; cls = 'bad'; }
+  else if (st === 'taken') { t = '이미 누가 쓰고 있어요 · 다른 아이디를 써 주세요'; cls = 'bad'; }
+  else if (st === 'checking') { t = '쓸 수 있는지 확인하는 중…'; }
+  else if (st === 'err') { t = '중복 확인을 못 했어요 · 그대로 저장해 볼 수 있어요'; }
+  else if (st === 'ok') { t = '@' + v + ' · 쓸 수 있어요'; cls = 'ok'; }
+  el.textContent = t;
+  el.className = 'pset-state' + (cls ? ' ' + cls : '');
+}
+function accHandleCheck(){
+  var hh = $('pset-handle');
+  if (!hh) return;
+  var v = String(hh.value || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20);
+  if (hh.value !== v) hh.value = v;
+  ACC.handleState = '';
+  clearTimeout(ACC.handleTimer);
+  if (!v) { accPaintSetup(); return; }
+  if (v.length < 3) { ACC.handleState = 'short'; accPaintSetup(); return; }
+  if (ACC.prof && ACC.prof.handle && String(ACC.prof.handle).toLowerCase() === v) { ACC.handleState = 'ok'; accPaintSetup(); return; }
+  ACC.handleState = 'checking'; accPaintSetup();
+  ACC.handleTimer = setTimeout(function(){
+    sbCall('profiles?handle=eq.' + encodeURIComponent(v) + '&select=id', {}).then(function(r){
+      try { if (String(($('pset-handle') && $('pset-handle').value) || '') !== v) return; } catch (e) {}
+      if (!r.ok) ACC.handleState = 'err';
+      else if (r.data && r.data.length) ACC.handleState = 'taken';
+      else ACC.handleState = 'ok';
+      accPaintSetup();
+    });
+  }, 380);
+}
+function accSaveProfile(){
+  if (ACC.busy) return;
+  var uid = ACC.user && ACC.user.id;
+  if (!uid || !ACC.sess) { accOpenLogin('signin'); return; }
+  var nn = $('pset-name'), hh = $('pset-handle');
+  var name = String((nn && nn.value) || '').trim().slice(0, 16);
+  var h = String((hh && hh.value) || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20);
+  if (!name) { accSetupMsg('닉네임을 입력해 주세요', 'bad'); if (nn) { try { nn.focus(); } catch (e) {} } return; }
+  if (!ACC_HANDLE_RE.test(h)) { accSetupMsg('@아이디는 영문·숫자·밑줄 3~20자로 해 주세요', 'bad'); return; }
+  if (ACC.handleState === 'taken') { accSetupMsg('이미 쓰고 있는 @아이디예요', 'bad'); return; }
+  ACC.busy = true; accSetupMsg('저장하는 중…', '');
+  var has = !!(ACC.prof && ACC.prof.id);
+  var req = has
+    ? accApi('profiles?id=eq.' + encodeURIComponent(uid), 'PATCH', { handle: h, display_name: name })
+    : accApi('profiles', 'POST', { id: uid, handle: h, display_name: name });
+  req.then(function(r){
+    ACC.busy = false;
+    if (!r.ok) {
+      if (r.status === 409 || String(r.code) === '23505') {
+        ACC.handleState = 'taken'; accPaintSetup();
+        accSetupMsg('이미 쓰고 있는 @아이디예요', 'bad');
+        return;
+      }
+      accSetupMsg(accErrMsg(r), 'bad');
+      return;
+    }
+    var row = (r.data && r.data[0]) ? r.data[0] : null;
+    ACC.prof = row || { id: uid, handle: h, display_name: name, twofa_enabled: !!(ACC.prof && ACC.prof.twofa_enabled) };
+    try { SETP.nick = name; localStorage.setItem('sync.nick', name); setPrefPaint(); } catch (e) {}
+    accClose('sheet-profile-setup');
+    accPaintSettings();
+    accLoadSongs();
+    toast('프로필을 저장했어요 · @' + h, 2200);
+    if (ACC.afterLogin === 'submit') { ACC.afterLogin = ''; setTimeout(function(){ try { tapSubmitOpen(); } catch (e) {} }, 260); }
+  });
+}
+
+/* ---------- 설정 시트의 계정 칸 ---------- */
+function accPaintSettings(){
+  var box = $('acc-body');
+  if (!box) return;
+  var html = '', logged = !!(ACC.sess && ACC.user && ACC.user.id);
+  if (!logged) {
+    html = '<div class="acc-card"><span class="acc-ava off" aria-hidden="true">♪</span>' +
+      '<div class="acc-id"><span class="acc-name">로그인하지 않았어요</span>' +
+      '<span class="acc-sub">싱크를 기여하려면 로그인이 필요해요</span></div></div>' +
+      '<button class="acc-btn primary" data-acc="login" type="button">로그인 · 회원가입</button>' +
+      '<div class="acc-row"><button class="acc-btn" data-acc="leaderboard" type="button">🏆 기여자 차트</button></div>';
+  } else {
+    var name = (ACC.prof && ACC.prof.display_name) || (ACC.user.email ? String(ACC.user.email).split('@')[0] : 'SYNC 사용자');
+    var handle = (ACC.prof && ACC.prof.handle) ? ('@' + ACC.prof.handle) : '프로필을 마저 만들어 주세요';
+    var songs = (ACC.songs < 0) ? '기여 곡 확인 중…'
+              : (ACC.songs > 0 ? '<b>기여 ' + ACC.songs + '곡</b>' : '아직 승인된 기여가 없어요');
+    var two = !!(ACC.prof && ACC.prof.twofa_enabled);
+    html = '<div class="acc-card"><span class="acc-ava" aria-hidden="true">' + escHtml(accInitial(name)) + '</span>' +
+      '<div class="acc-id"><span class="acc-name">' + escHtml(name) + '</span>' +
+      '<span class="acc-sub">' + escHtml(handle) + ' · ' + songs + '</span></div></div>' +
+      '<div class="acc-2fa"><div class="acc-2fa-tx"><span>2단계 인증</span><small>' +
+      (two ? '켜짐 · 로그인할 때 한 번 더 확인해요' : '로그인할 때 Face ID / PIN으로 한 번 더') +
+      '</small></div><div class="lyr-style set-seg" role="group" aria-label="2단계 인증">' +
+      '<button type="button" data-acc2fa="on" class="' + (two ? 'on' : '') + '" aria-pressed="' + (two ? 'true' : 'false') + '">켜기</button>' +
+      '<button type="button" data-acc2fa="off" class="' + (two ? '' : 'on') + '" aria-pressed="' + (two ? 'false' : 'true') + '">끄기</button>' +
+      '</div></div>' +
+      '<div class="acc-row"><button class="acc-btn" data-acc="profile" type="button">프로필 수정</button>' +
+      '<button class="acc-btn" data-acc="leaderboard" type="button">🏆 기여자 차트</button></div>' +
+      '<button class="acc-btn danger" data-acc="logout" type="button">로그아웃</button>';
+  }
+  box.innerHTML = html;
+}
+
+/* ---------- 2단계 인증 켜기/끄기 ---------- */
+function accToggle2fa(on){
+  if (ACC.busy) return;
+  if (!ACC.sess) { accOpenLogin('signin'); return; }
+  if (!ACC.prof) { accOpenSetup(true); return; }
+  if (!on) { accSetSecret(false, 'pin', ''); return; }
+  ACC.pin = ''; ACC.pinTmp = ''; ACC.pinErr = ''; ACC.pinMode = 'set';
+  accPaintSecond();
+  accOpen('sheet-2fa');
+  var inp = $('fam-input');
+  if (inp) { inp.value = ''; setTimeout(function(){ try { inp.focus(); } catch (e) {} }, 300); }
+}
+function accSetSecret(on, method, code){
+  var uid = ACC.user && ACC.user.id;
+  if (!uid) { accOpenLogin('signin'); return; }
+  ACC.busy = true; accPinErr('');
+  function write(hash){
+    var body = { user_id: uid, twofa_method: (method === 'faceid' ? 'faceid' : 'pin') };
+    if (on) body.pin_hash = hash; else body.pin_hash = null;
+    /* user_id 기본키에 upsert — 켜고 끌 때마다 같은 줄을 덮어쓴다 */
+    accApi('profile_secrets?on_conflict=user_id', 'POST', body, 'resolution=merge-duplicates,return=representation').then(function(r3){
+      if (!r3 || !r3.ok) { ACC.busy = false; accPinErr(accErrMsg(r3)); return; }
+      accApi('profiles?id=eq.' + encodeURIComponent(uid), 'PATCH', { twofa_enabled: !!on }).then(function(r4){
+        ACC.busy = false;
+        if (!r4.ok) { accPinErr(accErrMsg(r4)); return; }
+        if (ACC.prof) ACC.prof.twofa_enabled = !!on;
+        ACC.pin = ''; ACC.pinTmp = ''; ACC.pinMode = ''; ACC.pinErr = '';
+        accClose('sheet-2fa');
+        accPaintSettings();
+        toast(on ? '2단계 인증을 켰어요' : '2단계 인증을 껐어요', 2200);
+      });
+    });
+  }
+  if (!on) { write(null); return; }
+  accHashPin(code, uid).then(function(h){
+    if (!h) { ACC.busy = false; accPinErr('이 브라우저에서는 보안 PIN을 만들 수 없어요'); return; }
+    write(h);
+  });
+}
+
+/* ---------- 기여자 차트 ---------- */
+function accOpenLeaderboard(){
+  accOpen('sheet-leaderboard');
+  accLeaderboard(true);
+}
+function accLeaderboard(force){
+  if (ACC.lb.loading) return;
+  ACC.lb.loading = true; ACC.lb.err = '';
+  if (force) ACC.lb.rows = [];
+  accLbPaint();
+  sbCall('sync_contributor_leaderboard?select=contributor_key,user_id,handle,display_name,songs&order=songs.desc&limit=100', {}).then(function(r){
+    if (r.ok && r.data && r.data.length !== undefined) {
+      var rows = r.data, i, out = [];
+      for (i = 0; i < rows.length; i++) {
+        var o = rows[i] || {};
+        var h = String(o.handle || '').replace(/^@/, '');
+        var n = String(o.display_name || '').trim();
+        if (!o.user_id && !h && (!n || n === '익명')) continue;
+        out.push({ user_id: o.user_id ? String(o.user_id) : '', handle: h, display_name: n || (h ? '@' + h : '기여자'), count: parseInt(o.songs, 10) || 0 });
+      }
+      ACC.lb.rows = out;
+      ACC.lb.mine = accLbFindMine();
+      ACC.lb.loading = false;
+      accLbPaint();
+      return;
+    }
+    accLbFallback();
+  }, function(){ accLbFallback(); });
+}
+function accLbFallback(){
+  sbCall('lyrics_submissions?status=eq.approved&select=video_id,author_name,author_handle,user_id&limit=1000', {}).then(function(r){
+    if (r.ok && r.data && r.data.length !== undefined) return r;
+    /* 아직 author_handle/user_id 칸이 없으면 예전 칸만으로 센다 */
+    return sbCall('lyrics_submissions?status=eq.approved&select=video_id,author_name&limit=1000', {});
+  }).then(function(r){
+    ACC.lb.loading = false;
+    if (!r || !r.ok || !r.data || r.data.length === undefined) {
+      ACC.lb.err = '차트를 불러오지 못했어요';
+      accLbPaint();
+      return;
+    }
+    ACC.lb.rows = accLbAggregate(r.data);
+    ACC.lb.mine = accLbFindMine();
+    accLbPaint();
+  }, function(){
+    ACC.lb.loading = false; ACC.lb.err = '차트를 불러오지 못했어요'; accLbPaint();
+  });
+}
+function accLbAggregate(rows){
+  var map = {}, out = [], i, k;
+  for (i = 0; i < (rows || []).length; i++) {
+    var r = rows[i] || {};
+    var h = String(r.author_handle || '').replace(/^@/, '').trim();
+    var n = String(r.author_name || '').trim();
+    var uid = r.user_id ? String(r.user_id) : '';
+    if (!uid && !h && (!n || n === '익명')) continue;
+    var key = uid ? ('u:' + uid) : ('n:' + (h || n));
+    if (!map[key]) map[key] = { user_id: uid, handle: h, display_name: (n && n !== '익명') ? n : (h ? '@' + h : '기여자'), vids: {}, count: 0 };
+    var e = map[key];
+    if (h) e.handle = h;
+    if (n && n !== '익명') e.display_name = n;
+    var vid = String(r.video_id || '');
+    if (vid && !e.vids[vid]) { e.vids[vid] = 1; e.count++; }
+  }
+  for (k in map) if (Object.prototype.hasOwnProperty.call(map, k)) out.push(map[k]);
+  out.sort(function(a, b){
+    if (b.count !== a.count) return b.count - a.count;
+    return String(a.display_name).localeCompare(String(b.display_name));
+  });
+  return out;
+}
+function accLbFindMine(){
+  var uid = ACC.user && ACC.user.id;
+  var h = ACC.prof && ACC.prof.handle ? String(ACC.prof.handle).toLowerCase() : '';
+  if (!uid && !h) return -1;
+  for (var i = 0; i < ACC.lb.rows.length; i++) {
+    var r = ACC.lb.rows[i];
+    if (uid && r.user_id && String(r.user_id) === String(uid)) return i;
+    if (h && r.handle && String(r.handle).toLowerCase() === h) return i;
+  }
+  return -1;
+}
+function accLbPaint(){
+  var list = $('lb-list'), me = $('lb-me');
+  if (!list) return;
+  if (ACC.lb.loading && !ACC.lb.rows.length) { list.innerHTML = '<p class="lb-empty">불러오는 중…</p>'; }
+  else if (ACC.lb.err && !ACC.lb.rows.length) { list.innerHTML = '<p class="lb-empty">' + escHtml(ACC.lb.err) + '<br>잠시 뒤 새로고침해 주세요</p>'; }
+  else if (!ACC.lb.rows.length) { list.innerHTML = '<p class="lb-empty">아직 승인된 기여가 없어요<br>첫 곡의 싱크를 찍어 1위를 차지해 보세요</p>'; }
+  else {
+    var html = '', i;
+    for (i = 0; i < ACC.lb.rows.length; i++) {
+      var r = ACC.lb.rows[i], rank = i + 1;
+      var cls = rank === 1 ? 'r1' : (rank === 2 ? 'r2' : (rank === 3 ? 'r3' : ''));
+      var isMe = (i === ACC.lb.mine);
+      html += '<div class="lb-row' + (isMe ? ' me' : '') + '">' +
+        '<span class="lb-rank ' + cls + '" aria-hidden="true">' + (rank === 1 ? '🏆' : rank) + '</span>' +
+        '<div class="lb-id"><span class="lb-name">' + escHtml(r.display_name || '기여자') + '</span>' +
+        (r.handle ? '<span class="lb-handle">@' + escHtml(r.handle) + '</span>' : '') + '</div>' +
+        '<span class="lb-songs">' + r.count + '곡</span></div>';
+    }
+    list.innerHTML = html;
+  }
+  if (!me) return;
+  var logged = !!(ACC.sess && ACC.user && ACC.user.id);
+  if (ACC.lb.mine >= 0) {
+    var m = ACC.lb.rows[ACC.lb.mine];
+    me.hidden = false;
+    me.innerHTML = '<span class="lb-me-rank">내 순위</span><span class="lb-me-tx"><b>' + (ACC.lb.mine + 1) + '위</b> · ' +
+      escHtml(m.display_name || '') + (m.handle ? ' @' + escHtml(m.handle) : '') + ' · ' + m.count + '곡</span>';
+  } else if (logged) {
+    me.hidden = false;
+    me.innerHTML = '<span class="lb-me-rank">내 순위</span><span class="lb-me-tx">아직 없어요 · 싱크를 기여하고 승인받으면 여기에 나와요</span>';
+  } else {
+    me.hidden = false;
+    me.innerHTML = '<span class="lb-me-rank">내 순위</span><span class="lb-me-tx">로그인하면 내 순위가 보여요</span>';
+  }
+}
+/* 내가 승인받은 곡 수 (같은 곡은 한 번) */
+function accLoadSongs(){
+  var uid = ACC.user && ACC.user.id;
+  var h = ACC.prof && ACC.prof.handle ? String(ACC.prof.handle) : '';
+  if (!uid) { ACC.songs = -1; accPaintSettings(); return; }
+  ACC.songs = -1;
+  accPaintSettings();
+  sbCall('lyrics_submissions?status=eq.approved&user_id=eq.' + encodeURIComponent(uid) + '&select=video_id&limit=1000', {}).then(function(r){
+    if (!r.ok && h) return sbCall('lyrics_submissions?status=eq.approved&author_handle=eq.' + encodeURIComponent(h) + '&select=video_id&limit=1000', {});
+    return r;
+  }).then(function(r){
+    if (!r || !r.ok || !r.data || r.data.length === undefined) { ACC.songs = 0; accPaintSettings(); return; }
+    var seen = {}, n = 0, i;
+    for (i = 0; i < r.data.length; i++) {
+      var v = String((r.data[i] && r.data[i].video_id) || '');
+      if (v && !seen[v]) { seen[v] = 1; n++; }
+    }
+    ACC.songs = n;
+    accPaintSettings();
+  }, function(){ ACC.songs = 0; accPaintSettings(); });
+}
+
+/* ---------- 소셜 로그인 리다이렉트에서 돌아왔을 때 ---------- */
+function accCatchRedirect(){
+  var h = '';
+  try { h = String(location.hash || ''); } catch (e) { return false; }
+  if (!h || h.length < 2) return false;
+  var q = h.charAt(0) === '#' ? h.slice(1) : h;
+  if (!/(access_token|error|error_description)=/.test(q)) return false;
+  var o = {};
+  var parts = q.split('&');
+  for (var i = 0; i < parts.length; i++) {
+    var kv = parts[i], j = kv.indexOf('=');
+    if (j < 0) continue;
+    try { o[decodeURIComponent(kv.slice(0, j))] = decodeURIComponent(kv.slice(j + 1).replace(/\+/g, ' ')); } catch (e2) {}
+  }
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e3) { try { location.hash = ''; } catch (e4) {} }
+  if (o.error || o.error_description) {
+    var msg = (o.error === 'access_denied') ? '로그인을 취소했어요' : (accErrMsg({ code: o.error_code || o.error, error: o.error_description || o.error }) );
+    accOpenLogin('signin');
+    accErr(msg);
+    return true;
+  }
+  if (!o.access_token) return false;
+  accBegin({ access_token: o.access_token, refresh_token: o.refresh_token || '',
+             expires_in: parseInt(o.expires_in, 10) || 3600, user: { id: o.user_id || '', email: '' } },
+           String(o.type || '') === 'recovery');
+  return true;
+}
+
+/* ---------- 부트 · 이벤트 ---------- */
+function accBootSession(){
+  var uid = ACC.user && ACC.user.id;
+  if (!uid) return;
+  accProfileFor(accToken(), uid).then(function(p){
+    ACC.prof = p;
+    if (p && p.display_name) { try { SETP.nick = p.display_name; localStorage.setItem('sync.nick', p.display_name); } catch (e) {} }
+    accPaintSettings();
+    accLoadSongs();
+  });
+}
+function accInit(){
+  accBind();
+  accPaint();
+  accPaintSettings();
+  if (accCatchRedirect()) return;
+  var sess = accReadSess();
+  if (!sess) return;
+  ACC.sess = sess; ACC.user = sess.user || null;
+  if (!ACC.user || !ACC.user.id) { ACC.sess = null; accSaveSess(null); return; }
+  if (Date.now() > ((sess.expires_at || 0) - 60000)) {
+    accRefresh().then(function(ok){ if (ok) accBootSession(); else accSignOut(); });
+    return;
+  }
+  accBootSession();
+}
+function accBind(){
+  var box = $('acc-block');
+  if (box && box.addEventListener) box.addEventListener('click', function(e){
+    var b = (e.target && e.target.closest) ? e.target.closest('[data-acc],[data-acc2fa]') : null;
+    if (!b) return;
+    try { haptic(); } catch (eh) {}
+    var a = b.getAttribute('data-acc');
+    var t = b.getAttribute('data-acc2fa');
+    if (a === 'login') { ACC.afterLogin = ''; accOpenLogin('signin'); }
+    else if (a === 'profile') accOpenSetup(false);
+    else if (a === 'leaderboard') accOpenLeaderboard();
+    else if (a === 'logout') accSignOut();
+    if (t) accToggle2fa(t === 'on');
+  });
+  if ($('authl-close')) $('authl-close').addEventListener('click', function(){ accClose('sheet-auth-login'); });
+  if ($('authl-backdrop')) $('authl-backdrop').addEventListener('click', function(){ accClose('sheet-auth-login'); });
+  if ($('authl-cancel')) $('authl-cancel').addEventListener('click', function(){ ACC.afterLogin = ''; accClose('sheet-auth-login'); });
+  if ($('authl-mode')) $('authl-mode').addEventListener('click', function(){
+    ACC.mode = (ACC.mode === 'signup') ? 'signin' : 'signup';
+    ACC.err = ''; ACC.notice = '';
+    accPaint();
+  });
+  if ($('authl-go')) $('authl-go').addEventListener('click', function(){ accEmailAuth(ACC.mode); });
+  if ($('authl-pass')) $('authl-pass').addEventListener('keydown', function(e){
+    if (e.key === 'Enter') { e.preventDefault(); accEmailAuth(ACC.mode); }
+  });
+  if ($('authl-email')) $('authl-email').addEventListener('keydown', function(e){
+    if (e.key === 'Enter') { e.preventDefault(); var pw = $('authl-pass'); if (pw) { try { pw.focus(); } catch (e2) {} } }
+  });
+  var ob = document.querySelectorAll ? document.querySelectorAll('[data-oauth]') : [];
+  for (var i = 0; i < ob.length; i++) {
+    (function(btn){ btn.addEventListener('click', function(){ accOAuth(btn.getAttribute('data-oauth')); }); })(ob[i]);
+  }
+  /* 프로필 설정 */
+  if ($('pset-backdrop')) $('pset-backdrop').addEventListener('click', function(){ accClose('sheet-profile-setup'); });
+  if ($('pset-handle')) $('pset-handle').addEventListener('input', accHandleCheck);
+  if ($('pset-handle')) $('pset-handle').addEventListener('change', accHandleCheck);
+  if ($('pset-name')) $('pset-name').addEventListener('keydown', function(e){
+    if (e.key === 'Enter') { e.preventDefault(); var hh = $('pset-handle'); accHandleCheck(); if (hh) { try { hh.focus(); } catch (e2) {} } }
+  });
+  if ($('pset-handle')) $('pset-handle').addEventListener('keydown', function(e){
+    if (e.key === 'Enter') { e.preventDefault(); accSaveProfile(); }
+  });
+  if ($('pset-save')) $('pset-save').addEventListener('click', accSaveProfile);
+  if ($('pset-later')) $('pset-later').addEventListener('click', function(){
+    accClose('sheet-profile-setup');
+    if (ACC.afterLogin === 'submit') { ACC.afterLogin = ''; setTimeout(function(){ try { tapSubmitOpen(); } catch (e) {} }, 220); }
+  });
+  /* 2단계 인증 */
+  if ($('fam-backdrop')) $('fam-backdrop').addEventListener('click', accCancelPin);
+  if ($('fam-cancel')) $('fam-cancel').addEventListener('click', accCancelPin);
+  if ($('fam-go')) $('fam-go').addEventListener('click', function(){ ACC.pin = String(($('fam-input') && $('fam-input').value) || '').replace(/[^0-9]/g, '').slice(0, 6); accPinSubmit(); });
+  if ($('fam-face')) $('fam-face').addEventListener('click', function(){ accFaceRun(); });
+  if ($('fam-forgot')) $('fam-forgot').addEventListener('click', accRecoverPin);
+  if ($('fam-input')) {
+    $('fam-input').addEventListener('input', function(){
+      if (!ACC.pinMode) return;
+      var v = String(this.value || '').replace(/[^0-9]/g, '').slice(0, 6);
+      if (v !== this.value) this.value = v;
+      ACC.pin = v;
+      ACC.pinErr = '';
+      accPaintSecond();
+      if (v.length === 6) accPinSubmit();
+    });
+    $('fam-input').addEventListener('keydown', function(e){
+      if (e.key === 'Enter') { e.preventDefault(); ACC.pin = String(this.value || '').replace(/[^0-9]/g, '').slice(0, 6); accPinSubmit(); }
+    });
+    $('fam-input').addEventListener('focus', function(){ famPaint(); });
+    $('fam-input').addEventListener('blur', function(){ famPaint(); });
+  }
+  var codefield = document.querySelector ? document.querySelector('#sheet-2fa .auth-codefield') : null;
+  if (codefield) codefield.addEventListener('click', function(){ var inp = $('fam-input'); if (inp) { try { inp.focus(); } catch (e) {} } });
+  /* 기여자 차트 */
+  if ($('lb-close')) $('lb-close').addEventListener('click', function(){ accClose('sheet-leaderboard'); });
+  if ($('lb-backdrop')) $('lb-backdrop').addEventListener('click', function(){ accClose('sheet-leaderboard'); });
+  if ($('lb-refresh')) $('lb-refresh').addEventListener('click', function(){ accLeaderboard(true); });
+}
+
+/* 계정 초기화 — 저장된 세션 복구 · 소셜 리다이렉트 수신 · 화면 맞추기 (12/13) */
+try { accInit(); } catch (eAccInit) {}
+
 /* 설정 시트 — 가사 스타일 · 테마 · 글씨 두께를 한 곳에 (11/29) */
 function openSettingsSheet(){
   var el = $('set-overlay');
@@ -20431,6 +21637,9 @@ function openSettingsSheet(){
   fontWghtPaint();
   setPrefLoad();
   setPrefPaint();
+  /* 계정 칸 — 로그인 상태·프로필·기여 곡 수를 열 때마다 맞춘다 (12/13) */
+  try { accPaintSettings(); } catch (eAcc) {}
+  try { if (ACC && ACC.sess) accLoadSongs(); } catch (eAcc2) {}
   el.classList.remove('hidden');
 }
 function closeSettingsSheet(){
@@ -22695,7 +23904,11 @@ try {
     trackSyncInfo: function(){ return { gen: S.trackGen, timers: S.trackTimers.length, until: S.trackSyncUntil, steps: TRACK_SYNC.steps.slice(), drift: S.drift }; },
     trackSyncOffset: function(offset, rtt){ return trackSyncOffset(offset, rtt); },
     hostAnchorAlign: function(){ return hostAnchorAlign(S.startGen); },
-    hostAnchorSoon: function(){ return hostAnchorSoon(S.startGen); }
+    hostAnchorSoon: function(){ return hostAnchorSoon(S.startGen); },
+    /* 계정·기여자 차트 (12/13) — 로그인 없이 상태·화면만 검사할 때 */
+    account: function(){ return { user: ACC.user, prof: ACC.prof, sess: !!(ACC.sess && ACC.sess.access_token), songs: ACC.songs, lb: ACC.lb }; },
+    openLogin: function(m){ return accOpenLogin(m); },
+    leaderboard: function(){ return accOpenLeaderboard(); }
   };
 } catch (eAPI) {}
 
