@@ -11921,7 +11921,7 @@ function sgPlayItem(it){
   if (!it || !qIdOf(it.id)) return false;
   unlockAudio();
   sugCloseAll();
-  try { if ($('yt-url')) $('yt-url').value = it.title || it.id; } catch (e) {}
+  try { if ($('yt-url')) $('yt-url').value = it.title || ('https://youtu.be/' + it.id); } catch (e) {}
   if (S.role === 'guest') return requestSong(it);
   if (S.role !== 'host') return false;
   searchPlay(it);
