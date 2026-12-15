@@ -5600,12 +5600,12 @@ body:not(.fs-open) #yt-stage.yt-fs-pin{
 }
 
 /* =========================================================
-   13. 게스트 참여 2차 인증 (12/04)
+   13. 친구 참여 2차 인증 (12/04)
    ---------------------------------------------------------
-   · 호스트가 켜면 게스트는 4자리 방 코드 뒤에 6자리 인증 코드를 한 번 더 넣는다
-   · 6자리 코드는 호스트 기기 화면에만 보이고, 중계 서버로 나가지 않는다
-   · 평소 방 화면에는 아무것도 없다 — 게스트가 참여를 시도할 때만 아래에서 시트가 올라온다
-   · 호스트가 '계속'을 누르면 Face ID(앱) → 통과하면 6자리 코드가 드러난다
+   · 방장이 켜면 친구는 4자리 방 코드 뒤에 6자리 인증 코드를 한 번 더 넣는다
+   · 6자리 코드는 방장 기기 화면에만 보이고, 중계 서버로 나가지 않는다
+   · 평소 방 화면에는 아무것도 없다 — 친구가 참여를 시도할 때만 아래에서 시트가 올라온다
+   · 방장이 '계속'을 누르면 Face ID(앱) → 통과하면 6자리 코드가 드러난다
    ========================================================= */
 
 /* ── 6자리 숫자 칸 (호스트 표시 · 게스트 입력 공용) ── */
@@ -6092,6 +6092,242 @@ html.is-native #screen-settings #acc-body .acc-card-go{width:28px;height:28px}
 #sheet-leaderboard .tap-head strong{font-size:16.5px;font-weight:700;letter-spacing:-.026em;color:var(--sh-ink)}
 #sheet-leaderboard .tap-sub{font-size:11px;color:var(--sh-dim2)}
 #sheet-leaderboard .tap-x{width:30px;height:30px;border-radius:50%;font-size:12px;background:rgba(255,255,255,.09);color:var(--sh-dim)}
+
+/* =========================================================
+   12/15 — 처음 보는 친구도 딱 보면 쓰는 화면
+   ---------------------------------------------------------
+   · 홈 : 맨 위에 한 줄 검색. 검색하면 내 방이 열리고 그 곡을 바로 찾는다.
+          아래 두 칸은 '새 방 만들기 / 친구 방 들어가기(4자리 코드)' 로만.
+   · 방 : 앞에는 ① 지금 재생(영상·제목·재생·타임라인·음량·전체 화면)
+          ② 가사 / 재생목록 탭 만. 노래 찾기는 방 맨 위 한 줄.
+          서버 왕복·수동 보정·연결 기기·내 파일 전송·연결 상태 같은 관리 값은
+          '방 관리' 탭 안으로 접는다.
+   · 앱(html.is-native)과 클래식 화면 스타일(body.ui-classic)은 예전 그대로 둔다.
+   ========================================================= */
+
+/* ── 홈 · 한 줄 검색 (기본 화면 스타일에서만) ─────────────── */
+.home-search{display:none}
+html:not(.is-native) body:not(.ui-classic) #screen-home .home-search{
+  display:block;width:100%;margin:24px 0 0;
+}
+.hs-field{
+  display:flex;align-items:center;gap:9px;width:100%;min-width:0;
+  padding:5px 5px 5px 14px;border-radius:999px;
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.1);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 14px 34px -26px rgba(0,0,0,.9);
+  transition:border-color .18s ease,background .18s ease;
+}
+.hs-field:focus-within{border-color:rgba(var(--mint-rgb),.45);background:rgba(var(--mint-rgb),.07)}
+.hs-field svg{flex:0 0 auto;width:17px;height:17px;color:var(--dim2)}
+.hs-input{
+  flex:1 1 auto;min-width:0;height:40px;background:none;border:0;outline:none;
+  font-size:14.5px;font-weight:500;letter-spacing:-.014em;color:var(--txt);
+  -webkit-appearance:none;appearance:none;
+}
+.hs-input::-webkit-search-cancel-button{display:none}
+.hs-input::placeholder{color:var(--dim2);font-weight:400}
+.hs-go{
+  flex:0 0 auto;height:40px;padding:0 18px;border-radius:999px;border:0;
+  font-size:13px;font-weight:700;letter-spacing:-.012em;
+  background:var(--mint);color:#06120c;
+  box-shadow:0 10px 22px -14px rgba(var(--mint-rgb),.9);
+  transition:transform .16s cubic-bezier(.22,.61,.36,1),filter .16s ease;
+}
+.hs-go:active{transform:scale(.955);filter:brightness(.94)}
+html[data-theme="light"] .hs-field,
+html[data-theme="aero"] .hs-field{
+  background:rgba(255,255,255,.9);border-color:rgba(0,0,0,.07);
+  box-shadow:0 14px 30px -24px rgba(0,0,0,.5),inset 0 1px 0 #fff;
+}
+html[data-theme="aero"] .hs-field{background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(223,246,255,.8));border-color:rgba(255,255,255,.95)}
+html[data-theme="light"] .hs-field:focus-within,
+html[data-theme="aero"] .hs-field:focus-within{border-color:rgba(10,159,110,.5);background:#fff}
+.hs-hint{margin:9px 2px 0;font-size:11px;line-height:1.5;color:var(--dim2);letter-spacing:-.01em}
+
+/* 홈 · 사용법 링크 */
+.help-link{
+  display:inline-flex;align-items:center;gap:7px;align-self:center;
+  margin:16px auto 0;padding:6px 2px;border:0;background:none;
+  font-size:11.5px;font-weight:500;letter-spacing:-.012em;color:var(--dim2);
+}
+.help-link:active{opacity:.6}
+.help-link .help-q{
+  display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;
+  font-size:10.5px;font-weight:700;color:var(--dim);
+  border:1px solid rgba(255,255,255,.18);
+}
+html[data-theme="light"] .help-link .help-q,
+html[data-theme="aero"] .help-link .help-q{border-color:rgba(0,0,0,.16)}
+
+/* ── 방 · 맨 위 한 줄 '노래 추가' ─────────────────────────── */
+.add-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}
+.add-title{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+#add-card .yt-form{display:flex;margin:0}
+.add-hint{margin:9px 2px 0;font-size:10.5px;line-height:1.55;color:var(--dim2);letter-spacing:-.01em;word-break:keep-all}
+html:not(.is-native) body:not(.ui-classic) .add-card{
+  padding:14px 14px 13px;border-radius:26px;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.055) 0%,rgba(255,255,255,.018) 100%);
+  border-color:var(--u3-line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+}
+html[data-theme="light"] body:not(.ui-classic) .add-card{
+  background-image:linear-gradient(180deg,#fff 0%,#f8f8fb 100%);border-color:rgba(0,0,0,.06);
+  box-shadow:0 16px 36px -32px rgba(0,0,0,.35);
+}
+html[data-theme="aero"] body:not(.ui-classic) .add-card{
+  background-image:linear-gradient(180deg,rgba(255,255,255,.88) 0%,rgba(255,255,255,.6) 100%);
+  border-color:rgba(255,255,255,.9);
+}
+html:not(.is-native) body:not(.ui-classic) .add-title{
+  font-size:9.5px;letter-spacing:.2em;color:var(--u3-eyebrow);
+}
+html:not(.is-native) body:not(.ui-classic) .add-hint{color:var(--u3-ink3)}
+html:not(.is-native) body:not(.ui-classic) #add-card .yt-url{height:44px;font-size:14px}
+html:not(.is-native) body:not(.ui-classic) #add-card .yt-go{height:44px;padding:0 16px;font-size:13px;font-weight:700;border-radius:14px}
+html:not(.is-native) body:not(.ui-classic) #add-card .add-file{height:30px;padding:0 12px;font-size:11px;border-radius:999px;background:var(--u3-surf2);border-color:var(--u3-line);color:var(--u3-ink2)}
+
+/* ── 방 · 가사 / 재생목록 / 방 관리 탭 (오른쪽 패널 맨 위) ── */
+html:not(.is-native) body:not(.ui-classic) #screen-room .rm-seg{
+  display:flex;gap:4px;width:100%;padding:4px;border-radius:999px;
+  background:var(--u3-surf2);border:1px solid var(--u3-line);
+  position:sticky;top:0;z-index:5;
+}
+html:not(.is-native) body:not(.ui-classic) #screen-room .rm-seg button{
+  flex:1 1 0;min-width:0;height:34px;border:0;border-radius:999px;background:none;
+  font-size:12.5px;font-weight:600;letter-spacing:-.014em;color:var(--u3-ink2);
+  transition:background .18s ease,color .18s ease;
+}
+html:not(.is-native) body:not(.ui-classic) #screen-room .rm-seg button.on{
+  background:rgba(var(--mint-rgb),.16);color:var(--u3-ink);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+}
+html[data-theme="light"] body:not(.ui-classic) #screen-room .rm-seg button.on,
+html[data-theme="aero"] body:not(.ui-classic) #screen-room .rm-seg button.on{
+  background:rgba(10,159,110,.14);color:#0a5c42;
+}
+/* 한 번에 한 칸만 — 탭이 정한 것만 보인다 */
+html:not(.is-native) body:not(.ui-classic) #screen-room.rm-lyrics #queue-card,
+html:not(.is-native) body:not(.ui-classic) #screen-room.rm-lyrics #peers-card,
+html:not(.is-native) body:not(.ui-classic) #screen-room.rm-lyrics #source-card,
+html:not(.is-native) body:not(.ui-classic) #screen-room.rm-lyrics #conn-card,
+html:not(.is-native) body:not(.ui-classic) #screen-room.rm-lyrics #sync-card,
+html:not(.is-native) body:not(.ui-classic) #screen-room.rm-list #lyrics-card,
+html:not(.is-native) body:not(.ui-classic) #screen-room.rm-list #peers-card,
+html:not(.is-native) body:not(.ui-classic) #screen-room.rm-list #source-card,
+html:not(.is-native) body:not(.ui-classic) #screen-room.rm-list #conn-card,
+html:not(.is-native) body:not(.ui-classic) #screen-room.rm-list #sync-card,
+html:not(.is-native) body:not(.ui-classic) #screen-room.rm-manage #lyrics-card,
+html:not(.is-native) body:not(.ui-classic) #screen-room.rm-manage #queue-card{display:none}
+
+/* ── 방 · 방장/친구 + 사람 수 + 사용법 한 줄 ───────────────── */
+#screen-room .room-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:2px 1px 0;min-width:0}
+#screen-room .room-meta .peer-line{
+  flex:1 1 auto;min-width:0;margin:0;padding:0;text-align:left;
+  font-size:10.5px;line-height:1.4;color:var(--dim2);opacity:1;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#screen-room .room-meta .meta-help{margin-left:auto;height:28px;padding:0 11px;font-size:10.5px;border-radius:999px}
+html:not(.is-native) body:not(.ui-classic) #screen-room .room-meta .peer-line{color:var(--u3-ink3)}
+html:not(.is-native) body:not(.ui-classic) #screen-room .room-meta .meta-help{background:var(--u3-surf2);border-color:var(--u3-line);color:var(--u3-ink2)}
+
+/* ── 방 · 전체 화면 한 줄 ─────────────────────────────────── */
+#screen-room .player-card .under{justify-content:stretch}
+#screen-room .player-card .under .fs-go{flex:1 1 100%;height:40px;border-radius:999px;font-size:12px}
+html:not(.is-native) body:not(.ui-classic) #screen-room .player-card .under .fs-go{
+  background:var(--u3-surf2);border-color:var(--u3-line);color:var(--u3-ink2);height:38px;
+}
+
+/* ── 방 관리 · 연결 상태 카드 ─────────────────────────────── */
+.conn-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.conn-title{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--dim)}
+.conn-card .lat-line{margin-top:8px;flex-basis:auto}
+.conn-note{margin:9px 0 0;font-size:10.5px;line-height:1.55;color:var(--dim2);letter-spacing:-.01em;word-break:keep-all}
+html:not(.is-native) body:not(.ui-classic) .conn-title{font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--u3-eyebrow)}
+html:not(.is-native) body:not(.ui-classic) .conn-note{color:var(--u3-ink3)}
+html:not(.is-native) body:not(.ui-classic) .under-tune{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+html:not(.is-native) body:not(.ui-classic) .under-tune span{font-size:10.5px;color:var(--u3-ink3);font-variant-numeric:tabular-nums}
+html:not(.is-native) body:not(.ui-classic) .under-tune .ghost-btn{height:30px;padding:0 12px;font-size:11px;border-radius:999px;background:var(--u3-surf2);border-color:var(--u3-line);color:var(--u3-ink2)}
+
+/* ── 사용법 시트 ──────────────────────────────────────────── */
+.help-steps{display:flex;flex-direction:column;gap:14px;padding:15px 16px 20px}
+.help-step{display:flex;align-items:flex-start;gap:12px;min-width:0}
+.help-n{
+  flex:0 0 24px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
+  font-size:11.5px;font-weight:700;background:rgba(var(--mint-rgb),.16);
+  color:var(--mint);border:1px solid rgba(var(--mint-rgb),.32);
+}
+.help-tx{display:flex;flex-direction:column;gap:3px;min-width:0}
+.help-tx b{font-size:13.5px;font-weight:650;letter-spacing:-.022em;color:#fff}
+.help-tx small{font-size:11.5px;line-height:1.6;color:var(--dim);letter-spacing:-.01em;word-break:keep-all}
+.help-tx small b{font-size:inherit;font-weight:650;color:#fff}
+html[data-theme="light"] .help-tx b,
+html[data-theme="aero"] .help-tx b,
+html[data-theme="light"] .help-tx small b,
+html[data-theme="aero"] .help-tx small b{color:var(--ink)}
+
+/* ── 12/15 · 방 관리 안쪽 정리 (새 화면에서만) ─────────────
+   · 내 파일 카드(#source-card)는 위 '노래 찾기' 카드가 대신하므로 접는다.
+     곡 정보 줄(.track-head)은 재생 카드 안으로 이미 올라가 있다.
+   · 싱크 카드는 4칸 격자였는데, 관리 화면에서는 한 줄에 하나씩 읽히게 편다. */
+html:not(.is-native) body:not(.ui-classic) #screen-room #source-card{display:none}
+html:not(.is-native) body:not(.ui-classic) #screen-room .hero-track .ghost-btn{display:none !important}
+html:not(.is-native) body:not(.ui-classic) #screen-room .sync-card{
+  display:flex;flex-direction:column;align-items:stretch;gap:9px;padding:14px 14px 15px;
+}
+html:not(.is-native) body:not(.ui-classic) #screen-room .sync-card .sync-row{
+  display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-width:0;
+}
+html:not(.is-native) body:not(.ui-classic) #screen-room .sync-card label{
+  margin:0;font-size:11px;letter-spacing:-.01em;color:var(--u3-ink3);
+}
+html:not(.is-native) body:not(.ui-classic) #screen-room .sync-card strong{
+  font-size:12.5px;font-weight:650;color:var(--u3-ink);
+}
+html:not(.is-native) body:not(.ui-classic) #screen-room .sync-card .ghost-btn{
+  align-self:flex-start;height:32px;padding:0 13px;margin-top:2px;border-radius:999px;
+  font-size:11px;background:var(--u3-surf2);border-color:var(--u3-line);color:var(--u3-ink2);
+}
+html:not(.is-native) body:not(.ui-classic) #screen-room .sync-card .sync-tune{
+  display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;margin-top:4px;
+}
+html:not(.is-native) body:not(.ui-classic) #screen-room .sync-card .tune-btn{
+  height:30px;padding:0 10px;border-radius:999px;font-size:10.5px;
+}
+html:not(.is-native) body:not(.ui-classic) #screen-room .sync-card .tune-label{
+  flex-basis:100%;text-align:center;font-size:10px;color:var(--u3-ink3);
+}
+html:not(.is-native) body:not(.ui-classic) #screen-room .conn-card{padding:14px;border-radius:22px}
+html:not(.is-native) body:not(.ui-classic) #screen-room .conn-card .conn-head{margin-bottom:2px}
+html:not(.is-native) body:not(.ui-classic) #screen-room .conn-card .status-pill{
+  height:26px;padding:0 10px;font-size:10.5px;background:var(--u3-surf2);border-color:var(--u3-line);color:var(--u3-ink2);
+}
+html:not(.is-native) body:not(.ui-classic) #screen-room .conn-card .status-pill.on{
+  color:var(--u3-ink);border-color:rgba(var(--mint-rgb),.32);background:rgba(var(--mint-rgb),.12);
+}
+html:not(.is-native) body:not(.ui-classic) #screen-room .conn-card .lat-line{margin-top:6px}
+html:not(.is-native) body:not(.ui-classic) #screen-room .conn-card .lat{font-size:11px;color:var(--u3-ink2)}
+html:not(.is-native) body:not(.ui-classic) #screen-room #add-card .xfer{margin-top:10px}
+
+html:not(.is-native) body:not(.ui-classic) #add-card .yt-go{
+  background:var(--mint);color:#06120c;border-color:transparent;
+  box-shadow:0 10px 22px -16px rgba(var(--mint-rgb),.9);
+}
+
+
+html:not(.is-native) body:not(.ui-classic) #screen-room:not(.yt-live) #yt-card{display:none}
+
+
+html:not(.is-native) body:not(.ui-classic) #screen-room .sync-card .tune-label{order:2;flex:1 1 auto;text-align:left}
+html:not(.is-native) body:not(.ui-classic) #screen-room .sync-card .tune-reset{order:3;flex:0 0 auto}
+html:not(.is-native) body:not(.ui-classic) #screen-room .sync-card .under-tune,
+html:not(.is-native) body:not(.ui-classic) #screen-room .sync-card #nudge-panel,
+html:not(.is-native) body:not(.ui-classic) #screen-room .sync-card #nudge-label{display:none}
+html:not(.is-native) body:not(.ui-classic) #screen-room .sync-card .sync-tune{justify-content:flex-start}
+html:not(.is-native) body:not(.ui-classic) #screen-room .sync-card .tune-reset{
+  height:30px;padding:0 11px;border-radius:999px;font-size:10.5px;margin-left:2px;
+}
+
 </style>
 
 </head>
@@ -6170,9 +6406,19 @@ html.is-native #screen-settings #acc-body .acc-card-go{width:28px;height:28px}
     <div class="logo">SYNC</div>
     <p class="tagline">여러 대의 기기를 하나의 스피커처럼</p>
   </div>
+  <!-- 12/15 — 처음 온 사람이 방부터 만들지 않고 노래부터 찾을 수 있게 -->
+  <div class="home-search" id="home-search">
+    <div class="hs-field">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="6.6"/><path d="M16 16l4.2 4.2"/></svg>
+      <input class="hs-input" id="home-q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false"
+             enterkeyhint="search" placeholder="노래 제목 · 가수 · 유튜브 링크">
+      <button class="hs-go" id="home-go" type="button">듣기</button>
+    </div>
+    <p class="hs-hint">검색해서 고르면 내 방이 열리고 바로 들을 수 있어요</p>
+  </div>
   <button class="reclaim-banner" id="btn-reclaim" hidden>
     <span class="reclaim-ico">↩</span>
-    <span class="reclaim-text"><strong id="reclaim-title">방금 방 #0000</strong><small>호스트로 돌아가기 · 같은 코드로 이어서 들어가요</small></span>
+    <span class="reclaim-text"><strong id="reclaim-title">방금 방 #0000</strong><small>방장로 돌아가기 · 같은 코드로 이어서 들어가요</small></span>
   </button>
   <div class="home-cards">
     <button class="mode-btn" id="btn-host">
@@ -6183,7 +6429,7 @@ html.is-native #screen-settings #acc-body .acc-card-go{width:28px;height:28px}
           <rect x="16.8" y="12.9" width="4.3" height="6.6" rx="2.15"/>
         </svg>
       </span>
-      <span class="mode-text"><strong>방 만들기</strong><small>이 기기가 기준 · 호스트 · 최대 5대</small></span>
+      <span class="mode-text"><strong>새 방 만들기</strong><small>내가 방장 · 4자리 코드가 생겨요</small></span>
     </button>
     <button class="mode-btn guest" id="btn-guest">
       <span class="ico">
@@ -6192,10 +6438,11 @@ html.is-native #screen-settings #acc-body .acc-card-go{width:28px;height:28px}
           <path d="M13.6 10.4a4 4 0 0 0-5.66 0L5.4 12.95a4 4 0 0 0 5.66 5.66l1.2-1.2"/>
         </svg>
       </span>
-      <span class="mode-text"><strong>방 참여하기</strong><small>코드 4자리 입력 · 게스트</small></span>
+      <span class="mode-text"><strong>친구 방 들어가기</strong><small>친구에게 받은 4자리 코드</small></span>
     </button>
   </div>
-  <p class="home-foot">같은 음원 파일을 여러 기기에서 같은 순간에 재생해요.<br>한 방에 최대 5대까지 · LTE·5G로도 연결됩니다.</p>
+  <p class="home-foot">친구와 같이 들으려면 방 코드 4자리만 알려주면 돼요 · 한 방에 최대 5대</p>
+  <button class="help-link" id="btn-help" type="button"><span class="help-q">?</span> 처음이면 여기 — 10초 사용법</button>
   <p class="nh-eyebrow" id="nh-recent">최근 재생</p>
   <button id="nh-plist" type="button" hidden>
     <span class="nh-plist-art" aria-hidden="true">♪</span>
@@ -6225,7 +6472,7 @@ html.is-native #screen-settings #acc-body .acc-card-go{width:28px;height:28px}
     <span style="width:42px"></span>
   </header>
   <div class="join-wrap">
-    <p class="hint">호스트 기기에 표시된 4자리 코드</p>
+    <p class="hint">방장 기기에 보이는 4자리 코드</p>
     <div class="code-slots" id="code-slots">
       <div class="slot cursor"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div>
     </div>
@@ -6269,15 +6516,13 @@ html.is-native #screen-settings #acc-body .acc-card-go{width:28px;height:28px}
   </header>
 
   <div class="room-meta">
-    <span class="role-badge" id="role-badge">호스트</span>
-    <span class="status-pill host-pill" id="host-pill"><i></i><span>호스트 응답 없음</span></span>
-    <span class="lat-line">
-      <span class="lat" id="lat-label" title="서버까지 왕복 시간이에요. 실제 재생 오차는 1.2초 예약으로 보정돼요.">서버 왕복 —</span>
-    </span>
+    <span class="role-badge" id="role-badge">방장</span>
+    <div class="peer-line" id="peer-line"></div>
+    <button class="ghost-btn meta-help" id="btn-help-room" type="button">? 사용법</button>
   </div>
 
   <div class="notice" id="room-notice">
-    <strong>존재하지 않는 방이거나 호스트가 나갔어요</strong>
+    <strong>없는 방이거나 방장이 나갔어요</strong>
     <small>방 번호를 확인하고 다시 입력해 주세요.</small>
     <div class="notice-actions">
       <button class="ghost-btn" id="btn-rejoin">방 번호 다시 입력</button>
@@ -6288,24 +6533,11 @@ html.is-native #screen-settings #acc-body .acc-card-go{width:28px;height:28px}
   <div class="room-cols">
   <div class="room-col main">
 
-  <div class="rm-hero" id="rm-hero">
-    <div class="rm-art" id="rm-art"><img id="rm-art-img" alt="" hidden><span id="rm-art-ico">♪</span></div>
-    <div class="rm-meta"><strong id="rm-title">음원을 선택해 주세요</strong><small id="rm-sub">방을 만들면 여기에 지금 곡이 보여요</small></div>
-  </div>
-
-  <div class="rm-seg" id="rm-seg" role="tablist" aria-label="방 화면 탭">
-    <button type="button" class="on" data-rmtab="lyrics" role="tab" aria-selected="true">가사</button>
-    <button type="button" data-rmtab="list" role="tab" aria-selected="false">재생목록</button>
-    <button type="button" data-rmtab="manage" role="tab" aria-selected="false">방 관리</button>
-  </div>
-
-  <div class="card track-card" id="source-card" data-src="file">
-    <div class="src-head" id="src-head">
-      <span class="src-title">재생 소스</span>
-      <div class="seg" id="src-seg" hidden>
-        <button class="seg-btn on" data-src="file" type="button">내 파일</button>
-        <button class="seg-btn" data-src="yt" type="button">유튜브</button>
-      </div>
+  <!-- 12/15 — 친구가 방에 들어오면 가장 먼저 보는 한 줄 : 노래 찾기 -->
+  <div class="card add-card" id="add-card">
+    <div class="add-head">
+      <span class="add-title">노래 찾기</span>
+      <button class="ghost-btn add-file" id="add-file" type="button">내 파일</button>
     </div>
     <div class="yt-form" id="yt-form">
       <input class="yt-url" id="yt-url" type="text" inputmode="search" autocomplete="off" autocapitalize="off"
@@ -6316,20 +6548,18 @@ html.is-native #screen-settings #acc-body .acc-card-go{width:28px;height:28px}
       <div class="yt-state" id="yt-state" hidden></div>
       <ul class="yt-list" id="yt-list" hidden></ul>
     </div>
-    <div class="track-head">
-      <div class="note-ico" id="track-ico">♫</div>
-      <div class="track-info">
-        <strong id="track-name">음원을 선택해 주세요</strong>
-        <small id="track-sub">호스트가 고른 곡은 게스트에게 자동 전송돼요 (8MB 이하)</small>
-      </div>
-      <button class="ghost-btn" id="btn-pick" type="button">선택</button>
-    </div>
     <div class="xfer" id="xfer">
       <div class="xfer-bar"><i id="xfer-fill"></i></div>
       <span class="xfer-text" id="xfer-text">0%</span>
     </div>
-    <button class="fallback" id="btn-local-file" type="button">전송이 느리면 내 기기에서 같은 파일 직접 고르기</button>
+    <p class="add-hint" id="add-hint">곡 이름을 넣거나 유튜브 링크를 붙여넣어요</p>
   </div>
+
+  <div class="rm-hero" id="rm-hero">
+    <div class="rm-art" id="rm-art"><img id="rm-art-img" alt="" hidden><span id="rm-art-ico">♪</span></div>
+    <div class="rm-meta"><strong id="rm-title">음원을 선택해 주세요</strong><small id="rm-sub">방을 만들면 여기에 지금 곡이 보여요</small></div>
+  </div>
+
 
   <div class="card yt-card" id="yt-card">
     <div class="yt-head" id="yt-head">
@@ -6346,7 +6576,7 @@ html.is-native #screen-settings #acc-body .acc-card-go{width:28px;height:28px}
       <button class="yt-shield hide" id="yt-shield" type="button" aria-label="재생 · 일시정지" aria-hidden="true"></button>
       <div class="yt-cover" id="yt-cover">
         <svg class="yt-cover-ico" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M8 5.2v13.6c0 .8.9 1.3 1.6.9l10.3-6.8c.6-.4.6-1.4 0-1.8L9.6 4.3C8.9 3.9 8 4.4 8 5.2z" fill="currentColor"/></svg>
-        <small id="yt-cover-text">호스트가 링크를 불러오면 여기에서 함께 재생돼요</small>
+        <small id="yt-cover-text">방장이 링크를 불러오면 여기에서 함께 재생돼요</small>
       </div>
     </div>
     <div class="yt-bar">
@@ -6355,7 +6585,7 @@ html.is-native #screen-settings #acc-body .acc-card-go{width:28px;height:28px}
         <small id="yt-sub">같은 영상을 같은 순간에 재생해요</small>
       </div>
       <button class="ghost-btn" id="btn-yt-join" type="button" hidden>지금 합류</button>
-      <button class="ghost-btn" id="btn-yt-realign" type="button" hidden>싱크 재정렬</button>
+      <button class="ghost-btn" id="btn-yt-realign" type="button" hidden>박자 다시 맞추기</button>
     </div>
     </div><!-- /yt-body -->
   </div>
@@ -6396,23 +6626,38 @@ html.is-native #screen-settings #acc-body .acc-card-go{width:28px;height:28px}
       <span class="vol-val" id="rm-vol-val">100%</span>
     </div>
     <div class="under">
-      <span id="nudge-label">수동 보정 0ms</span>
-      <button class="ghost-btn" id="btn-nudge-toggle" type="button" aria-expanded="false" aria-controls="nudge-panel">수동 보정</button>
-      <button class="ghost-btn" id="btn-fs" type="button">전체 화면</button>
-    </div>
-    <!-- 수동 보정(±ms)은 평소 숨겨 두고 위 버튼을 눌렀을 때만 펼친다 (11/30 요청) -->
-    <div class="nudge-panel" id="nudge-panel" hidden>
-      <button class="nudge" data-nudge="-50" type="button">−50<span>ms</span></button>
-      <button class="nudge" data-nudge="-10" type="button">−10<span>ms</span></button>
-      <button class="nudge" data-nudge="10" type="button">+10<span>ms</span></button>
-      <button class="nudge" data-nudge="50" type="button">+50<span>ms</span></button>
-      <button class="ghost-btn" id="btn-nudge-reset" type="button">보정 초기화</button>
+      <button class="ghost-btn fs-go" id="btn-fs" type="button">전체 화면으로 보기</button>
     </div>
   </div>
 
   </div><!-- /room-col main -->
 
   <div class="room-col side">
+
+  <div class="rm-seg" id="rm-seg" role="tablist" aria-label="방 화면 탭">
+    <button type="button" class="on" data-rmtab="lyrics" role="tab" aria-selected="true">가사</button>
+    <button type="button" data-rmtab="list" role="tab" aria-selected="false">재생목록</button>
+    <button type="button" data-rmtab="manage" role="tab" aria-selected="false">방 관리</button>
+  </div>
+
+  <div class="card track-card" id="source-card" data-src="file">
+    <div class="src-head" id="src-head">
+      <span class="src-title">내 파일로 재생</span>
+      <div class="seg" id="src-seg" hidden>
+        <button class="seg-btn on" data-src="file" type="button">내 파일</button>
+        <button class="seg-btn" data-src="yt" type="button">유튜브</button>
+      </div>
+    </div>
+    <div class="track-head">
+      <div class="note-ico" id="track-ico">♫</div>
+      <div class="track-info">
+        <strong id="track-name">노래를 골라 주세요</strong>
+        <small id="track-sub">위에서 곡을 찾거나 내 파일을 골라요</small>
+      </div>
+      <button class="ghost-btn" id="btn-pick" type="button">선택</button>
+    </div>
+    <button class="fallback" id="btn-local-file" type="button">전송이 느리면 내 기기에서 같은 파일 직접 고르기</button>
+  </div>
 
   <div class="card queue-card" id="queue-card">
     <div class="q-head">
@@ -6421,7 +6666,7 @@ html.is-native #screen-settings #acc-body .acc-card-go{width:28px;height:28px}
       <button class="ghost-btn" id="btn-q-clear" type="button" hidden>비우기</button>
     </div>
     <!-- 재생 방식 — 반복(끔·전체·한 곡) · 셔플 · 재생한 곡 빼기 (11/30)
-         · 호스트가 정하고 게스트 화면에도 같은 상태가 보인다 (게스트는 읽기 전용) -->
+         · 방장이 정하고 친구 화면에도 같은 상태가 보인다 (친구는 읽기 전용) -->
     <!-- 이 기기 플레이리스트 — 로그인 없이 이름 붙여 저장하고 꺼내 쓴다 (12/02)
          · 목록(이름·곡)은 localStorage, 내 파일(음원)은 IndexedDB 에 넣는다
          · 저장할 때 '내 파일도 함께'를 켜면 다음에 파일 선택 없이·오프라인에서도 그대로 재생 -->
@@ -6527,25 +6772,46 @@ html.is-native #screen-settings #acc-body .acc-card-go{width:28px;height:28px}
     <ul class="peer-list" id="peer-list"></ul>
   </div>
 
-  <div class="card sync-card">
-    <div><label id="lbl-sync">싱크</label><strong id="sync-state">대기</strong></div>
-    <div><label id="lbl-offset">시계 오차</label><strong id="offset-label">—</strong></div>
-    <div><label id="lbl-drift">드리프트</label><strong id="drift-label">—</strong></div>
-    <button class="ghost-btn" id="btn-resync">재조정</button>
+  <div class="card sync-card" id="sync-card">
+    <div class="sync-row"><label id="lbl-sync">연결</label><strong id="sync-state">대기</strong></div>
+    <div class="sync-row"><label id="lbl-offset">시계 오차</label><strong id="offset-label">—</strong></div>
+    <div class="sync-row"><label id="lbl-drift">드리프트</label><strong id="drift-label">—</strong></div>
+    <button class="ghost-btn" id="btn-resync">박자 다시 맞추기</button>
     <div class="sync-tune">
       <button class="tune-btn" data-nudge="-50" type="button">−50ms</button>
       <button class="tune-btn" data-nudge="-10" type="button">−10ms</button>
       <span class="tune-label" id="tune-label">이 기기 보정 0ms</span>
       <button class="tune-btn" data-nudge="10" type="button">+10ms</button>
       <button class="tune-btn" data-nudge="50" type="button">+50ms</button>
+      <button class="ghost-btn tune-reset" id="btn-nudge-reset" type="button">초기화</button>
+    </div>
+    <!-- 12/15 — 전면에서 내리고 방 관리로 옮긴 값들. id 는 그대로 둔다 -->
+    <div class="under-tune">
+      <span id="nudge-label">수동 보정 0ms</span>
+      <button class="ghost-btn" id="btn-nudge-toggle" type="button" aria-expanded="false" aria-controls="nudge-panel">수동 보정</button>
+    </div>
+    <div class="nudge-panel" id="nudge-panel" hidden>
+      <button class="nudge" data-nudge="-50" type="button">−50<span>ms</span></button>
+      <button class="nudge" data-nudge="-10" type="button">−10<span>ms</span></button>
+      <button class="nudge" data-nudge="10" type="button">+10<span>ms</span></button>
+      <button class="nudge" data-nudge="50" type="button">+50<span>ms</span></button>
     </div>
   </div>
 
+  <div class="card conn-card" id="conn-card">
+    <div class="conn-head">
+      <span class="conn-title">연결 상태</span>
+      <span class="status-pill host-pill" id="host-pill"><i></i><span>방장 응답 없음</span></span>
+    </div>
+    <span class="lat-line">
+      <span class="lat" id="lat-label" title="서버까지 왕복 시간이에요. 실제 재생 오차는 1.2초 예약으로 보정돼요.">서버 왕복 —</span>
+    </span>
+    <p class="conn-note">친구 기기와 연결이 끊겼을 때만 채워져요 · 평소에는 신경 쓰지 않아도 돼요.</p>
+  </div>
   </div><!-- /room-col side -->
   </div><!-- /room-cols -->
 
   <div class="event-line" id="event-line">방에 참여하면 자동으로 연결돼요</div>
-  <div class="peer-line" id="peer-line"></div>
   </div><!-- /room-shell -->
 </section>
 
@@ -6572,7 +6838,7 @@ html.is-native #screen-settings #acc-body .acc-card-go{width:28px;height:28px}
           </div>
           <div class="fs-info">
             <strong id="fs-title"><span class="fs-title-in">음원을 선택해 주세요</span></strong>
-            <small id="fs-sub">호스트가 고른 곡이 여기에 보여요</small>
+            <small id="fs-sub">방장이 고른 곡이 여기에 보여요</small>
           </div>
         </div>
         <div class="fs-one-line dim" id="fs-one-line">가사를 불러오면 여기에 한 줄씩 떠요</div>
@@ -6677,7 +6943,7 @@ html.is-native #screen-settings #acc-body .acc-card-go{width:28px;height:28px}
 <div class="overlay strong hidden" id="tap-overlay">
   <div class="overlay-card">
     <div class="overlay-emoji">🔊</div>
-    <p><strong>탭해서 동시 재생 합류</strong>기기가 재생을 막았거나 위치가 많이 벌어졌어요.<br>아래를 누르면 호스트의 지금 위치에서 바로 시작해요.</p>
+    <p><strong>탭해서 같이 듣기</strong>기기가 재생을 막았거나 위치가 많이 벌어졌어요.<br>아래를 누르면 지금 위치에서 바로 시작해요.</p>
     <button class="primary-btn" id="tap-go">탭해서 이어 듣기</button>
     <button class="ghost-btn" id="tap-video" hidden>영상 화면을 직접 누를게요</button>
   </div>
@@ -6697,7 +6963,7 @@ html.is-native #screen-settings #acc-body .acc-card-go{width:28px;height:28px}
 <div class="overlay hidden" id="closed-overlay">
   <div class="overlay-card">
     <div class="overlay-emoji">🔌</div>
-    <p><strong>호스트가 방을 나가서 이 방이 닫혔어요</strong>재생이 멈추고 연결도 끝났어요.<br>다시 들으려면 호스트가 새 방을 만들어야 해요.</p>
+    <p><strong>방장이 나가서 이 방이 닫혔어요</strong>재생이 멈추고 연결도 끝났어요.<br>다시 들으려면 새 방을 만들면 돼요.</p>
     <button class="primary-btn" id="closed-home">홈으로</button>
     <button class="ghost-btn" id="closed-rejoin">다른 방 번호 입력</button>
   </div>
@@ -6709,17 +6975,17 @@ html.is-native #screen-settings #acc-body .acc-card-go{width:28px;height:28px}
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="leave-title">
     <div class="sheet-group">
       <div class="sheet-copy">
-        <strong id="leave-title">이 방을 나가시겠어요?</strong>
-        <p id="leave-body">당신이 호스트예요. 방을 나가면 이 방이 삭제되고 연결된 기기들의 재생도 종료돼요.</p>
+        <strong id="leave-title">이 방을 나갈까요?</strong>
+        <p id="leave-body">방장이 나가면 이 방이 닫히고, 함께 듣던 기기들의 재생도 멈춰요.</p>
       </div>
     </div>
     <div class="sheet-group" id="leave-pick-group">
       <div class="sheet-pick">
-        <span class="sheet-pick-label">호스트를 넘길 기기</span>
+        <span class="sheet-pick-label">방장을 맡을 기기</span>
         <div class="pick-list" id="pick-list"></div>
       </div>
     </div>
-    <button class="sheet-btn primary" id="leave-transfer">호스트 넘기고 나가기</button>
+    <button class="sheet-btn primary" id="leave-transfer">방장 맡기고 나가기</button>
     <button class="sheet-btn danger" id="leave-confirm">방 나가기</button>
     <button class="sheet-btn" id="leave-cancel">취소</button>
   </div>
@@ -6912,6 +7178,25 @@ html.is-native #screen-settings #acc-body .acc-card-go{width:28px;height:28px}
   </div>
 </div>
 
+<!-- ───────── 10초 사용법 (12/15) ───────── -->
+<div class="sheet-wrap hidden" id="help-overlay">
+  <div class="sheet-backdrop" id="help-backdrop"></div>
+  <div class="sheet help-sheet" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="sheet-group">
+      <div class="sheet-copy">
+        <strong id="help-title">이렇게 쓰면 돼요</strong>
+        <p>세 가지만 알면 끝이에요.</p>
+      </div>
+    </div>
+    <div class="sheet-group help-steps">
+      <div class="help-step"><span class="help-n">1</span><span class="help-tx"><b>노래 찾기</b><small>맨 위 칸에 곡 이름을 넣거나 유튜브 링크를 붙여넣고 <b>찾기</b>를 눌러요. 결과에서 <b>재생</b>을 누르면 바로 들려요.</small></span></div>
+      <div class="help-step"><span class="help-n">2</span><span class="help-tx"><b>친구 부르기</b><small>방 코드 4자리를 <b>공유</b>로 보내요. 친구는 홈에서 <b>친구 방 들어가기</b>를 눌러 그 4자리만 넣으면 끝이에요.</small></span></div>
+      <div class="help-step"><span class="help-n">3</span><span class="help-tx"><b>같이 보기</b><small><b>가사</b> 탭에서 가사를, <b>재생목록</b> 탭에서 다음 곡을 봐요. 소리가 살짝 어긋나면 방 관리의 <b>박자 다시 맞추기</b> 한 번이면 돼요.</small></span></div>
+    </div>
+    <button class="sheet-btn primary" id="help-ok" type="button">알겠어요</button>
+  </div>
+</div>
+
 <!-- ───────── 설정 (가사 스타일 · 테마 · 글씨 두께) ───────── -->
 <div class="sheet-wrap hidden" id="set-overlay">
   <div class="sheet-backdrop" id="set-backdrop"></div>
@@ -7013,12 +7298,12 @@ html.is-native #screen-settings #acc-body .acc-card-go{width:28px;height:28px}
         </div>
       </div>
       <div class="set-block">
-        <p class="set-label">게스트 참여 2차 인증</p>
-        <div class="lyr-style set-seg" role="group" aria-label="게스트 참여 2차 인증">
+        <p class="set-label">친구 참여 2차 인증</p>
+        <div class="lyr-style set-seg" role="group" aria-label="친구 참여 2차 인증">
           <button type="button" data-auth2="on" aria-pressed="false">켜기</button>
           <button type="button" data-auth2="off" aria-pressed="true">끄기</button>
         </div>
-        <p class="set-hint">켜면 게스트가 4자리 방 코드를 넣은 뒤 호스트 화면의 6자리 인증 코드까지 입력해야 들어와요 · 이 기기가 방을 열 때 적용돼요</p>
+        <p class="set-hint">켜면 친구가 4자리 방 코드를 넣은 뒤 방장 화면의 6자리 인증 코드까지 입력해야 들어와요 · 이 기기가 방을 열 때 적용돼요</p>
         <p class="set-hint" id="set-auth2-code" hidden></p>
       </div>
       <div class="set-block" id="set-auth2face" hidden>
@@ -7080,7 +7365,7 @@ html.is-native #screen-settings #acc-body .acc-card-go{width:28px;height:28px}
         </div>
         <div class="auth-row">
           <span class="auth-row-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12.4a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4z"/><path d="M4.6 20.2c.7-3.2 3.8-5.4 7.4-5.4s6.7 2.2 7.4 5.4"/></svg></span>
-          <span class="auth-row-tx"><b>요청</b><small id="auth-wait">게스트 참여 대기 1대</small></span>
+          <span class="auth-row-tx"><b>요청</b><small id="auth-wait">친구 참여 대기 1대</small></span>
         </div>
         <div class="auth-row auth-row-code" id="auth-code-row" data-copy="1" role="button" tabindex="0" aria-label="인증 코드 · 누르면 복사해요">
           <span class="auth-row-tx"><b>인증 코드</b><small id="auth-code-hint">계속을 누르면 코드를 확인할 수 있어요</small></span>
@@ -7104,7 +7389,7 @@ html.is-native #screen-settings #acc-body .acc-card-go{width:28px;height:28px}
     <div class="sheet-group auth-pane">
       <div class="auth-2fa-head">
         <strong id="auth-title">이중 인증</strong>
-        <p id="auth-desc">호스트 화면에 표시된 6자리 확인 코드를 입력하세요.</p>
+        <p id="auth-desc">방장 화면에 표시된 6자리 확인 코드를 입력하세요.</p>
       </div>
       <div class="auth-codefield">
         <div class="auth-boxes" id="auth-boxes" aria-hidden="true">
@@ -7330,7 +7615,7 @@ html.is-native #screen-settings #acc-body .acc-card-go{width:28px;height:28px}
           <div class="upd-hist">
             <strong>v2.7</strong>
             <ul>
-              <li>게스트 참여 2차 인증 — 참여할 때만 뜨는 시트, Face ID 확인, 6자리 코드</li>
+              <li>친구 참여 2차 인증 — 참여할 때만 뜨는 시트, Face ID 확인, 6자리 코드</li>
               <li>다음 곡으로 넘어갈 때 기기끼리 박자를 자동으로 다시 맞추고, 가사 화면 위아래 검은 막대를 걷어냈어요</li>
             </ul>
           </div>
@@ -7556,8 +7841,8 @@ var CFG = {
   chunkDelayMax: 260,
   resumeWaitMs: 60000,     // 전송 중 끊겨도 이만큼은 재연결을 기다리며 이어 보낸다
   jobStallMs: 16000,       // 두 경로 모두 이만큼 진행이 없으면 전송을 접고 화면에 알린다
-  maxGuests: 4,            // 호스트 1 + 게스트 4 = 최대 5대
-  stallMs: 2500,           // 이만큼 조용하면 게스트가 빠진 조각을 다시 요청
+  maxGuests: 4,            // 방장 1 + 친구 4 = 최대 5대
+  stallMs: 2500,           // 이만큼 조용하면 친구가 빠진 조각을 다시 요청
   nackBatch: 8,
   nackMax: 5,
   lead: 1200,
@@ -7621,7 +7906,7 @@ var audio = document.getElementById('audio');
 var mqttLibPromise = null;
 var preferredBroker = 0;
 var sendToken = 0;          // 전송 루프 세대 번호 · 곡을 바꾸면 올려서 이전 루프를 취소
-var recvWatchTimer = null;  // 게스트 수신 감시 타이머
+var recvWatchTimer = null;  // 친구 수신 감시 타이머
 
 /* =========================================================
    유틸
@@ -7990,7 +8275,7 @@ function joinPlayback(){
   else pos = audio.currentTime || 0;
   setAudioTime(pos);
   attemptPlay();
-  if (S.role === 'guest') setEvent('동시 재생에 합류했어요 · 호스트와 같은 위치예요');
+  if (S.role === 'guest') setEvent('동시 재생에 합류했어요 · 방장과 같은 위치예요');
 }
 
 /* =========================================================
@@ -8216,7 +8501,7 @@ function doReconnect(){
     return subscribeAll().then(function(){
       afterConnected();
       if (S.send && S.send.running) return;   // 전송 재개 안내는 resumeSend가 넣는다
-      setEvent(S.role === 'host' ? '다시 연결됐어요 · 게스트를 기다리는 중' : '다시 연결됐어요 · 호스트와 다시 맞추는 중');
+      setEvent(S.role === 'host' ? '다시 연결됐어요 · 친구를 기다리는 중' : '다시 연결됐어요 · 방장과 다시 맞추는 중');
     });
   }).catch(function(e){
     var why = connFailText(e);
@@ -8348,7 +8633,7 @@ function onMessage(raw){
     case 'src-mode':
       if (S.role === 'guest' && m.mode === 'file' && S.srcMode === 'yt') {
         setSourceMode('file', { quiet: true });
-        setEvent('호스트가 파일 재생으로 돌아왔어요');
+        setEvent('방장이 파일 재생으로 돌아왔어요');
       }
       break;
     case 'room-full':    if (S.role === 'guest') onRoomFull(m); break;
@@ -8366,7 +8651,7 @@ function markHost(){
 }
 
 /* =========================================================
-   방 존재 확인 (게스트)
+   방 존재 확인 (친구)
    ========================================================= */
 function onlineLabel(){ return S.role === 'guest' ? '서버 연결됨' : '온라인'; }
 
@@ -8397,17 +8682,17 @@ function showRoomNotice(kind){
   if (el) {
     var strong = el.querySelector('strong'), small = el.querySelector('small');
     if (kind === 'away') {
-      if (strong) strong.textContent = '호스트 연결이 잠시 끊겼어요';
-      if (small) small.textContent = '호스트가 돌아오면 자동으로 이어져요 · 조금만 기다려 주세요.';
+      if (strong) strong.textContent = '방장 연결이 잠시 끊겼어요';
+      if (small) small.textContent = '방장이 돌아오면 자동으로 이어져요 · 조금만 기다려 주세요.';
     } else {
-      if (strong) strong.textContent = '존재하지 않는 방이거나 호스트가 나갔어요';
+      if (strong) strong.textContent = '존재하지 않는 방이거나 방장이 나갔어요';
       if (small) small.textContent = '방 번호를 확인하고 다시 입력해 주세요.';
     }
     el.classList.add('show');
   }
   updateHostPill();
-  setEvent(kind === 'away' ? '호스트 연결이 잠시 끊겼어요 · 기다리면 이어져요' : '존재하지 않는 방이거나 호스트가 나갔어요');
-  toast(kind === 'away' ? '호스트 연결을 기다리는 중이에요' : '방 번호를 다시 확인해 주세요', 3000);
+  setEvent(kind === 'away' ? '방장 연결이 잠시 끊겼어요 · 기다리면 이어져요' : '존재하지 않는 방이거나 방장이 나갔어요');
+  toast(kind === 'away' ? '방장 연결을 기다리는 중이에요' : '방 번호를 다시 확인해 주세요', 3000);
 }
 
 function hideRoomNotice(){
@@ -8423,18 +8708,18 @@ function updateHostPill(){
   function setCls(c){ if (el.className !== c) el.className = c; }
   if (S.role !== 'guest') { setCls('status-pill host-pill'); return; }
   var label = el.querySelector('span');
-  if (S.roomClosed) {                       // 방이 닫혔으면 호스트도 오프라인으로
+  if (S.roomClosed) {                       // 방이 닫혔으면 방장도 오프라인으로
     setCls('status-pill host-pill off show');
     if (label) label.textContent = '방 닫힘';
   } else if (S.hostOnline) {
     setCls('status-pill host-pill on show');
-    if (label) label.textContent = '호스트 연결됨';
+    if (label) label.textContent = '방장 연결됨';
   } else if (S.probeTimer) {
     setCls('status-pill host-pill conn show');
-    if (label) label.textContent = '호스트 확인 중';
+    if (label) label.textContent = '방장 확인 중';
   } else {
     setCls('status-pill host-pill off show');
-    if (label) label.textContent = '호스트 응답 없음';
+    if (label) label.textContent = '방장 응답 없음';
   }
 }
 
@@ -8452,7 +8737,7 @@ function onHello(m){
     S.guests[m.from].last = Date.now();
     sendWelcome(m.from);
     updatePeers();
-    setEvent('게스트가 접속했어요 · ' + (Object.keys(S.guests).length + 1) + '/' + MAXD + '대 연결');
+    setEvent('친구가 접속했어요 · ' + (Object.keys(S.guests).length + 1) + '/' + MAXD + '대 연결');
     return;
   }
   if (S.role === 'guest' && m.role === 'host') {
@@ -8476,7 +8761,7 @@ function sendWelcome(to){
     src: { mode: S.srcMode, videoId: S.ytId, title: S.ytTitle },
     lyrics: LYR.raw ? { raw: LYR.raw, synced: LYR.synced, title: LYR.title } : null,
     queue: { list: S.list, cur: S.listCur },
-    noState: !mediaHas(),         // 소스가 없는 호스트는 게스트의 재생 상태를 건드리지 않는다
+    noState: !mediaHas(),         // 소스가 없는 방장은 친구의 재생 상태를 건드리지 않는다
     guests: Object.keys(S.guests).length
   }, { to: to });
 }
@@ -8495,14 +8780,14 @@ function onWelcome(m){
   } else if (m.file) {
     S.hostFile = m.file;
     if (!S.hasFile && !isYouTube()) {
-      setEvent('호스트 곡(' + m.file.name + ')을 받는 중…');
+      setEvent('방장 곡(' + m.file.name + ')을 받는 중…');
       send('need-file', null, { to: S.hostId });
     }
   }
   var st = { playing: !!m.playing, anchorPos: m.anchorPos || 0, anchorHostTime: m.anchorHostTime || 0 };
   /* 새로 들어온 기기도 호스트가 찾은 가사를 바로 받는다 */
-  if (m.lyrics && m.lyrics.raw) lyrInstall(m.lyrics.raw, { source: 'host', label: '호스트', title: m.lyrics.title });
-  if (m.noState) return;              // 호스트가 아직 곡을 안 골랐으면 지금 재생을 그대로 둔다
+  if (m.lyrics && m.lyrics.raw) lyrInstall(m.lyrics.raw, { source: 'host', label: '방장', title: m.lyrics.title });
+  if (m.noState) return;              // 방장이 아직 곡을 안 골랐으면 지금 재생을 그대로 둔다
   if (!S.synced) { S.pendingState = st; return; }
   applyState(st);
 }
@@ -8510,7 +8795,7 @@ function onWelcome(m){
 function onHeartbeat(m){
   if (S.role !== 'guest') return;
   markHost();
-  if (m.from) noteHostId(m.from);      // 호스트가 재연결해 새 id로 와도 따라간다
+  if (m.from) noteHostId(m.from);      // 방장이 재연결해 새 id로 와도 따라간다
   if (typeof m.guests === 'number') S.liveCount = 1 + m.guests;
   if (S.playing !== !!m.playing && S.synced) {
     applyState({ playing: !!m.playing, anchorPos: m.pos || 0, anchorHostTime: m.playing ? (m.ts || Date.now()) : 0 });
@@ -8559,7 +8844,7 @@ function onBye(m){
     for (i = 0; i < S.reqs.length; i++) if (S.reqs[i].from !== m.from) keep.push(S.reqs[i]);
     if (keep.length !== S.reqs.length) { S.reqs = keep; renderRequests(); }
     updatePeers();
-    setEvent('게스트가 나갔어요 · ' + (Object.keys(S.guests).length + 1) + '/' + MAXD + '대 연결');
+    setEvent('친구가 나갔어요 · ' + (Object.keys(S.guests).length + 1) + '/' + MAXD + '대 연결');
   }
   if (S.role === 'guest' && (!S.hostId || m.from === S.hostId)) {
     if (m.reason === 'host-left') { onHostLeft(); return; }
@@ -8588,13 +8873,13 @@ function onHostLeft(){
   S.connected = false;
   setStatus('off', '방이 닫혔어요');            // 초록 불 즉시 끔
   updateHostPill();
-  setEvent('호스트가 나가서 이 방이 닫혔어요 · 홈으로 돌아가 주세요');
+  setEvent('방장이 나가서 이 방이 닫혔어요 · 홈으로 돌아가 주세요');
   updateTransport();
   updateSyncUI();
   updatePeers();
   var el = $('closed-overlay');
   if (el) el.classList.remove('hidden');
-  toast('호스트가 나가서 이 방이 닫혔어요', 3200);
+  toast('방장이 나가서 이 방이 닫혔어요', 3200);
   mediaSessionUpdate();
 }
 
@@ -8645,8 +8930,8 @@ function onNeedFile(m){
 }
 
 function onFileTooBig(m){
-  setTrackHint((m.size ? '호스트 곡이 ' + fmtSize(m.size) + '이라 자동 전송이 안 돼요 · 같은 파일을 직접 선택해 주세요' : '호스트 곡을 받을 수 없어요 · 같은 파일을 직접 선택해 주세요'));
-  setEvent('같은 곡 파일을 게스트 기기에서도 골라 주세요');
+  setTrackHint((m.size ? '방장 곡이 ' + fmtSize(m.size) + '이라 자동 전송이 안 돼요 · 같은 파일을 직접 선택해 주세요' : '방장 곡을 받을 수 없어요 · 같은 파일을 직접 선택해 주세요'));
+  setEvent('같은 곡 파일을 친구 기기에서도 골라 주세요');
   showLocalFallback(true);
 }
 
@@ -8915,7 +9200,7 @@ function trackSyncAlign(gen, tries){
 }
 
 /* 호스트 · 곡이 바뀌고 시작이 버퍼링으로 늦어졌으면 기준 타임라인을 내 실제 위치에 다시 앉힌다.
-   게스트는 이 타임라인을 기준으로 맞추므로, 호스트가 늦은 채로 두면 모두가 그만큼 어긋난다. */
+   친구는 이 타임라인을 기준으로 맞추므로, 방장이 늦은 채로 두면 모두가 그만큼 어긋난다. */
 function hostAnchorSoon(gen){
   if (S.role !== 'host') return;
   setTimeout(function(){ hostAnchorAlign(gen); }, 1300);
@@ -8973,7 +9258,7 @@ function scheduleStart(pos, startAtHost){
     setEvent('재생 중');
     syncAfterStart();
     /* 12/05 — 곡이 바뀌면 시작 직후 몇백 ms 가 벌어진다: 게스트는 좁은 문턱으로 두어 번 다시 맞고,
-       호스트는 내 시작이 늦지 않았는지 살핀다(기준 타임라인을 내 실제 위치에 다시 앉힌다) */
+       방장은 내 시작이 늦지 않았는지 살핀다(기준 타임라인을 내 실제 위치에 다시 앉힌다) */
     try { trackSyncBurst(); } catch (eTS) {}
     try { hostAnchorSoon(gen); } catch (eHA) {}
   };
@@ -9030,7 +9315,7 @@ function beginSync(){
   S.syncDone = false;
   S.samples = [];
   updateSyncUI();
-  setEvent('호스트와 시간을 맞추는 중…');
+  setEvent('방장과 시간을 맞추는 중…');
   var n = 0;
   function tick(){
     if (n >= 5) { finishSync(); return; }
@@ -9111,23 +9396,30 @@ function setTrackHint(text){
 function updateTrackUI(){
   if (THEME.cur === 'cover') themeCoverUpdate();   /* 곡이 바뀌면 표지색도 새로 */
   var ico = $('track-ico');
+  /* 12/15 — 검색만 하고 아직 아무것도 고르지 않았으면 '유튜브 영상' 대신 안내 */
+  if (isYouTube() && !S.ytId && !S.hasFile) {
+    if (ico) ico.textContent = '♪';
+    $('track-name').textContent = '노래를 골라 주세요';
+    $('track-sub').textContent = '위에서 곡을 찾아 재생을 눌러요';
+    return;
+  }
   if (isYouTube()) {
     if (ico) ico.textContent = '▶';
     $('track-name').textContent = S.ytTitle || ('유튜브 영상' + (S.ytId ? ' · ' + S.ytId : ''));
     var ybits = [];
     if (ytDuration()) ybits.push(fmtTime(ytDuration()));
-    ybits.push(S.role === 'guest' ? '호스트와 같은 영상' : '유튜브 링크로 재생');
+    ybits.push(S.role === 'guest' ? '방장과 같은 영상' : '유튜브 링크로 재생');
     $('track-sub').textContent = ybits.join(' · ');
     if ($('yt-title')) $('yt-title').textContent = S.ytTitle || '유튜브 영상';
     if ($('yt-now')) $('yt-now').textContent = S.ytTitle || '유튜브 영상';
     if ($('yt-now')) $('yt-now').title = S.ytTitle || '';
-    if ($('yt-sub')) $('yt-sub').textContent = S.role === 'guest' ? '호스트와 같은 순간에 재생돼요 · 어긋나면 지금 합류' : '게스트가 같은 순간에 따라와요';
+    if ($('yt-sub')) $('yt-sub').textContent = S.role === 'guest' ? '방장과 같은 순간에 재생돼요 · 어긋나면 지금 합류' : '친구가 같은 순간에 따라와요';
     return;
   }
   if (ico) ico.textContent = '♫';
   if (!S.hasFile) {
-    $('track-name').textContent = '음원을 선택해 주세요';
-    $('track-sub').textContent = '호스트가 고른 곡은 게스트에게 자동 전송돼요 (8MB 이하)';
+    $('track-name').textContent = '노래를 골라 주세요';
+    $('track-sub').textContent = '위에서 곡을 찾거나 내 파일을 골라요';
     return;
   }
   $('track-name').textContent = S.fileName;
@@ -9205,7 +9497,7 @@ function loadBlob(blob, name, size, url){
       applyVolume();                                  // 새 소스는 기본 100% 로 돌아가 있다 (12/07)
       updateTrackUI();
       updateTransport();
-      if (S.role === 'host') lyrOnTrackChange();        // 받은 곡·고른 곡 모두 호스트 기준으로 가사 갱신
+      if (S.role === 'host') lyrOnTrackChange();        // 받은 곡·고른 곡 모두 방장 기준으로 가사 갱신
       resolve();
       if (S.playing && S.pendingStart) {
         var p = S.pendingStart;
@@ -9214,7 +9506,7 @@ function loadBlob(blob, name, size, url){
       } else if (S.playing) {
         /* 게스트가 로컬 파일을 골랐거나 곡을 막 받았을 때 · 지금 타임라인 위치로 맞춰 재생 */
         seekAndPlay(timelinePos());
-        if (S.role === 'guest') setEvent('동시 재생에 합류했어요 · 호스트와 같은 위치예요');
+        if (S.role === 'guest') setEvent('동시 재생에 합류했어요 · 방장과 같은 위치예요');
         if (S.role === 'guest') { try { trackSyncBurst(); } catch (eTB) {} }   /* 새 파일이 뜬 순간부터 다시 맞춘다 (12/05) */
       }
     }
@@ -9236,7 +9528,7 @@ function loadBlob(blob, name, size, url){
    두 경로 모두 같은 12KB 조각(seq)을 그대로 쓴다.
      · 직접 연결(DataChannel) : 공용 서버를 거치지 않아 훨씬 빠르다
      · 서버 경로(MQTT 12KB)   : 직접 연결이 안 되거나 도중에 끊기면 그 기기만 넘어간다
-   조각 번호가 같아서 경로가 중간에 바뀌어도 게스트는 받던 곳에 이어 붙인다.
+   조각 번호가 같아서 경로가 중간에 바뀌어도 친구는 받던 곳에 이어 붙인다.
    직접 연결이 3.3초 안에 열리지 않거나, 열린 뒤에도 진행이 없으면 그 기기만
    즉시 서버 경로로 바꾼다. 두 경로가 모두 멈추면 전송을 접고 화면에 분명히 알린다.
    ========================================================= */
@@ -9247,8 +9539,8 @@ function sendFileToGuests(){
   cancelSend();                                  // 새 곡 · 이전 전송은 여기서 즉시 끝난다
 
   var ids = Object.keys(S.guests);
-  if (!ids.length) {                             // 아직 게스트가 없다 · 들어오면 같은 파일을 보낸다
-    setEvent('곡을 불러왔어요 · 게스트가 들어오면 자동으로 보내요');
+  if (!ids.length) {                             // 아직 친구가 없다 · 들어오면 같은 파일을 보낸다
+    setEvent('곡을 불러왔어요 · 친구가 들어오면 자동으로 보내요');
     return;
   }
 
@@ -9266,7 +9558,7 @@ function sendFileToGuests(){
   S.send = job;
 
   showXfer('전송 중', 0);
-  setEvent('곡을 게스트에게 보내는 중…');
+  setEvent('곡을 친구에게 보내는 중…');
   for (var i = 0; i < ids.length; i++) addJobPeer(job, ids[i]);
   startJobTick(job);
   pumpMqtt(job);
@@ -9464,11 +9756,11 @@ function maybeFinishJob(job){
   }
   job.running = false;
   if (job.tick) { clearTimeout(job.tick); job.tick = null; }
-  closeRtc(job, false);   // 채널만 닫고 게스트 목록은 남긴다 (늦은 재요청 대응)
+  closeRtc(job, false);   // 채널만 닫고 친구 목록은 남긴다 (늦은 재요청 대응)
   /* S.send는 남겨 둔다 · 늦게 도착한 재요청에 조각만 다시 보낼 수 있게 */
   showXfer('전송 완료', 100);
   setTimeout(function(){ if (!S.send || !S.send.running) hideXfer(); }, 2600);
-  setEvent('곡을 게스트에게 보냈어요');
+  setEvent('곡을 친구에게 보냈어요');
 }
 
 /* ---------- 감시 · 직접 연결이 안 되면 그 기기만 서버 경로로 ---------- */
@@ -9502,7 +9794,7 @@ function jobTick(job){
     if (job.tick) { clearTimeout(job.tick); job.tick = null; }
     closeRtc(job);
     showXfer('전송 중단', progressOf(job) * 100);
-    setEvent('전송이 멈췄어요 · 곡을 다시 고르거나 게스트가 직접 파일을 골라도 돼요');
+    setEvent('전송이 멈췄어요 · 곡을 다시 고르거나 친구가 직접 파일을 골라도 돼요');
     return;
   }
   startJobTick(job);
@@ -9823,9 +10115,9 @@ function rtcGuestBegin(m){
   var r = S.recv;
   r.rtc = true;
   r.rtcSeq = 0;
-  setTrackHint('호스트 곡 받는 중 · ' + r.name);
+  setTrackHint('방장 곡 받는 중 · ' + r.name);
   showXfer('전송 중', (r.got / r.total) * 100);
-  setEvent('호스트가 곡을 보내고 있어요…');
+  setEvent('방장이 곡을 보내고 있어요…');
   showLocalFallback(false);
   startRecvWatch();
 }
@@ -9938,9 +10230,9 @@ function onFileMeta(m){
     S.recv = makeRecv(m);
   }
   var r = S.recv;
-  setTrackHint('호스트 곡 받는 중 · ' + r.name);
+  setTrackHint('방장 곡 받는 중 · ' + r.name);
   showXfer('전송 중', (r.got / r.total) * 100);
-  setEvent('호스트가 곡을 보내고 있어요 · 느리면 내 기기 파일을 바로 골라도 돼요');
+  setEvent('방장이 곡을 보내고 있어요 · 느리면 내 기기 파일을 바로 골라도 돼요');
   showLocalFallback(true);
   startRecvWatch();
 }
@@ -10037,7 +10329,7 @@ function finishReceive(r){
   showLocalFallback(false);
   setTimeout(hideXfer, 2200);
   loadBlob(blob, name, size).then(function(){
-    setEvent('곡을 받았어요 · 호스트가 재생을 누르면 같이 시작해요');
+    setEvent('곡을 받았어요 · 방장이 재생을 누르면 같이 시작해요');
   });
 }
 
@@ -10048,7 +10340,7 @@ function finishReceive(r){
    보정 + 예약 시작 시각)을 그대로 쓴다. 유튜브는 영상 파일을 보내지
    않고 videoId와 재생 상태만 주고받는다.
    iOS Safari는 iframe 안 재생을 사용자 제스처 없이는 막으므로
-   게스트에게 '지금 합류'(탭 한 번), 호스트에게 '싱크 재정렬'을 둔다.
+   친구에게 '지금 합류'(탭 한 번), 방장에게 '싱크 재정렬'을 둔다.
    ========================================================= */
 var YT = {
   src: 'https://www.youtube.com/iframe_api',
@@ -10447,8 +10739,8 @@ function ytLive(){
      재생·정지된다. 그러면 우리 앱의 S.playing·버튼·시간·가사 루프는 반대로 남는다
      (스크린샷: 영상은 ⏸ 로 재생 중인데 Sync 는 0:00 + ▶).
    · 플레이어의 실제 상태가 우리 상태와 다르면 실제 상태를 따른다.
-     - 호스트: 그 상태를 방에도 알린다(게스트가 같이 따라온다)
-     - 게스트: 스스로 재생하지 않는다 — 항상 호스트 상태 쪽으로 되돌린다
+     - 방장: 그 상태를 방에도 알린다(친구가 같이 따라온다)
+     - 친구: 스스로 재생하지 않는다 — 항상 방장 상태 쪽으로 되돌린다
    · 우리가 방금 내린 명령(재생/일시정지/탐색/시작 예약)의 여파는 건드리지 않는다
      (재생 시작 전 일시정지·버퍼링·cue 도 정상 과정이라 기다린다)
    ========================================================= */
@@ -10461,7 +10753,7 @@ function ytAdoptPlaying(){
     return false;
   }
   /* 호스트 — 영상이 스스로(또는 직접 탭으로) 재생됐다 */
-  var lead = 0.4;                                  /* 게스트가 따라붙을 짧은 여유 */
+  var lead = 0.4;                                  /* 친구가 따라붙을 짧은 여유 */
   clearTimeout(S.startTimer);
   if (S.startRaf) { try { cancelAnimationFrame(S.startRaf); } catch (e) {} S.startRaf = 0; }
   S.playing = true;
@@ -10779,7 +11071,7 @@ function renderSourceUI(){
   var card = $('yt-card');
   if (card) card.classList.toggle('show', yt);
   var form = $('yt-form');
-  var searchable = yt || (S.role === 'guest' && SEARCH.open);   // 게스트는 '곡 요청'으로도 검색을 연다
+  var searchable = yt || (S.role === 'guest' && SEARCH.open);   // 친구는 '곡 요청'으로도 검색을 연다
   if (form) form.classList.toggle('show', searchable);
   var head = $('src-head');
   if (head) head.style.display = S.role === 'host' ? '' : 'none';
@@ -10791,6 +11083,8 @@ function renderSourceUI(){
   }
   var sc = $('source-card');
   if (sc) sc.setAttribute('data-src', S.srcMode);
+  /* 12/15 — 검색만 하고 아직 영상을 고르지 않았으면 빈 영상 판을 띄우지 않는다 */
+  try { var rmEl = $('screen-room'); if (rmEl) rmEl.classList.toggle('yt-live', !!S.ytId); } catch (eYL) {}
   var join = $('btn-yt-join');
   if (join) join.hidden = !(yt && S.role === 'guest');
   var realign = $('btn-yt-realign');
@@ -10802,6 +11096,8 @@ function renderSourceUI(){
   ytShieldSync();
   renderSearchShow();
   renderQueue();
+  /* 12/15 — 방장/친구에 따라 검색 줄 아래 안내가 달라진다 */
+  try { renderAddHint(); } catch (eAH) {}
 }
 
 function setSourceMode(mode, opts){
@@ -10910,7 +11206,7 @@ function onYtLoad(m){
     return;                                  // 같은 영상이면 재생을 건드리지 않는다
   }
   adoptYouTube(m.videoId, m.title || '');
-  setEvent('호스트가 유튜브 영상을 불러왔어요');
+  setEvent('방장이 유튜브 영상을 불러왔어요');
 }
 
 /* 호스트 · 지금 위치로 모든 기기를 다시 맞춘다 */
@@ -10945,10 +11241,10 @@ function ytJoin(){
     if (S.role === 'host') { S.anchorPos = pos; S.anchorHostTime = toHost(Date.now()); }
     if (YT.ready) { ytSeekTo(pos); ytPlay(); hideYtCover(); }
     else YT.want = { pos: pos, play: true };
-    setEvent(S.role === 'guest' ? '호스트 위치로 맞춰 합류했어요' : '지금 위치에서 다시 시작했어요');
+    setEvent(S.role === 'guest' ? '방장 위치로 맞춰 합류했어요' : '지금 위치에서 다시 시작했어요');
   } else {
     if (YT.ready) ytSeekTo(pos); else YT.want = { pos: pos, play: false };
-    setEvent('호스트와 같은 위치에 맞췄어요');
+    setEvent('방장과 같은 위치에 맞췄어요');
   }
   if (S.role === 'guest') postSeekAlign();   // 버퍼링으로 밀리면 한 번 더
 }
@@ -11191,6 +11487,9 @@ function searchPlay(it){
   queuePersist();
   renderQueue();
   ytHostPlayTrack(it, true);
+  /* 고른 뒤에는 결과 줄을 접어 영상·재생 카드가 한눈에 들어오게 (12/15) */
+  try { SEARCH.open = false; renderSearchShow(); } catch (eSP) {}
+  try { var pcEl = document.querySelector('#screen-room .player-card'); if (pcEl && pcEl.scrollIntoView) pcEl.scrollIntoView({ block: 'nearest' }); } catch (eSP2) {}
   setEvent('지금 재생 · ' + (it.title || '유튜브 영상'));
 }
 
@@ -11203,12 +11502,12 @@ function searchAdd(it){
 }
 
 /* =========================================================
-   재생목록 (플레이리스트) · 호스트가 정하고 모두가 따라간다
+   재생목록 (플레이리스트) · 방장이 정하고 모두가 따라간다
    ---------------------------------------------------------
    · 곡은 유튜브 영상만 담는다 (내 파일은 그 기기에만 있는 blob 이라 저장 못 함)
-   · 곡이 끝나면 호스트가 다음 곡으로 넘기고 yt-load · play 로 게스트도 함께 넘어간다
-   · 목록 편집은 호스트만 · 게스트는 목록과 '다음 곡'만 본다
-   · 저장은 호스트 기기 localStorage 에만 (sync.queue · 다른 키와 분리)
+   · 곡이 끝나면 방장이 다음 곡으로 넘기고 yt-load · play 로 친구도 함께 넘어간다
+   · 목록 편집은 방장만 · 친구는 목록과 '다음 곡'만 본다
+   · 저장은 방장 기기 localStorage 에만 (sync.queue · 다른 키와 분리)
    ========================================================= */
 var QUEUE_KEY = 'sync.queue';
 var QUEUE_MAX = 60;
@@ -11294,7 +11593,7 @@ function renderQueueModes(){
 
 /* 재생 방식 바꾸기 · kind = repeat | shuffle | autoout */
 function queueModeToggle(kind){
-  if (S.role !== 'host') { toast('재생 방식은 호스트 기기에서 정해요', 2000); return false; }
+  if (S.role !== 'host') { toast('재생 방식은 방장 기기에서 정해요', 2000); return false; }
   if (kind === 'repeat') S.repeat = (S.repeat + 1) % 3;
   else if (kind === 'shuffle') { S.shuffle = !S.shuffle; if (S.shuffle) qBagRefill(); else S.bag = []; }
   else if (kind === 'autoout') S.autoOut = !S.autoOut;
@@ -11371,7 +11670,7 @@ function applyQueue(list, cur, opts){
   if (opts && typeof opts.autoOut === 'boolean') S.autoOut = opts.autoOut;
   renderQueue();
   if (!(opts && opts.quiet)) {
-    setEvent(out.length ? '호스트가 재생목록을 보냈어요 · ' + out.length + '곡' : '호스트가 재생목록을 비웠어요');
+    setEvent(out.length ? '방장이 재생목록을 보냈어요 · ' + out.length + '곡' : '방장이 재생목록을 비웠어요');
   }
 }
 
@@ -11392,7 +11691,7 @@ function renderQueue(){
   if (empty) {
     empty.innerHTML = n ? '' : (host
       ? '검색해서 담으면 곡이 끝날 때 다음 곡으로 자동 재생돼요.<br>유튜브 영상만 담을 수 있어요.'
-      : '호스트가 재생목록을 만들면 여기에 순서대로 보여요.<br>듣고 싶은 곡은 호스트에게 요청할 수 있어요.');
+      : '방장이 재생목록을 만들면 여기에 순서대로 보여요.<br>듣고 싶은 곡은 방장에게 요청할 수 있어요.');
     empty.hidden = n > 0;
   }
   var gfoot = $('q-foot-guest');
@@ -11428,7 +11727,7 @@ function renderQueue(){
 
 function queueAdd(t, opts){
   opts = opts || {};
-  if (S.role !== 'host') { if (!opts.quiet) toast('재생목록은 호스트 기기에서 정해요', 2000); return false; }
+  if (S.role !== 'host') { if (!opts.quiet) toast('재생목록은 방장 기기에서 정해요', 2000); return false; }
   var id = qIdOf(t && t.id);
   if (!id) return false;
   if (queueIndexOf(id) >= 0) { if (!opts.quiet) toast('이미 재생목록에 있어요', 1800); return false; }
@@ -11568,11 +11867,11 @@ function queueAdvance(){
 }
 
 /* 호스트 · 이전/다음 곡 (전체 화면·잠금화면 버튼도 여기를 부른다)
-   · 게스트가 누를 땐 조용히 삼키지 않고 한 마디 해 준다
+   · 친구가 누를 땐 조용히 삼키지 않고 한 마디 해 준다
    · 재생목록에 없는 곡(링크·검색으로 바로 튼 곡)이면 '이전'은 0초로 되감는다
    · 곡을 바꾸기 직전에 ytPrime 을 한 번 불러 iOS 의 제스처 허들을 넘긴다 (빌드 8) */
 function queueNext(){
-  if (S.role !== 'host') { toast('호스트 기기에서 다음 곡을 고를 수 있어요', 1800); return false; }
+  if (S.role !== 'host') { toast('방장 기기에서 다음 곡을 고를 수 있어요', 1800); return false; }
   var n = queuePickNext();
   if (n < 0) {
     toast(S.list.length ? '마지막 곡이에요' : '재생목록이 비어 있어요 · 곡을 담아 주세요', 1900);
@@ -11593,7 +11892,7 @@ function queueRestart(){
   return true;
 }
 function queuePrev(){
-  if (S.role !== 'host') { toast('호스트 기기에서 이전 곡을 고를 수 있어요', 1800); return false; }
+  if (S.role !== 'host') { toast('방장 기기에서 이전 곡을 고를 수 있어요', 1800); return false; }
   if (!S.list.length) {
     if (queueRestart()) return true;
     toast('재생목록이 비어 있어요', 1600);
@@ -11618,11 +11917,11 @@ function queuePrev(){
 }
 
 /* =========================================================
-   게스트 곡 추가 요청 → 호스트가 자기 창에서 ✓ / ✕ 로 정한다
+   친구 곡 추가 요청 → 방장이 자기 창에서 ✓ / ✕ 로 정한다
    ---------------------------------------------------------
-   · 게스트: 유튜브 검색·링크로 곡을 찾아 '추가 요청'만 보낼 수 있다
-   · 호스트: 전체 화면 모달 없이 재생목록 카드 안에 요청 줄과 ✓/✕ 가 뜼다
-   · ✓ 면 목록에 담고(queue 로 전체 동기화) 게스트에 수락을 알린다
+   · 친구: 유튜브 검색·링크로 곡을 찾아 '추가 요청'만 보낼 수 있다
+   · 방장: 전체 화면 모달 없이 재생목록 카드 안에 요청 줄과 ✓/✕ 가 뜼다
+   · ✓ 면 목록에 담고(queue 로 전체 동기화) 친구에 수락을 알린다
    ========================================================= */
 var REQ = { sent: {}, MAX: 8 };          // sent[videoId] = 'pending' | 'ok' | 'no'
 
@@ -11635,7 +11934,7 @@ function reqIdNew(){ return 'r' + Date.now().toString(36) + rnd(4); }
 /* 게스트 · 곡 하나를 호스트에게 요청한다 */
 function requestSong(t){
   if (S.role !== 'guest') return false;
-  if (!S.connected || !S.hostOnline) { toast('아직 호스트와 연결되지 않았어요', 2200); return false; }
+  if (!S.connected || !S.hostOnline) { toast('아직 방장과 연결되지 않았어요', 2200); return false; }
   var id = qIdOf(t && t.id);
   if (!id) return false;
   if (S.list.some(function(x){ return x.id === id; })) {
@@ -11659,8 +11958,8 @@ function requestSong(t){
   REQ.reqIdOf = REQ.reqIdOf || {};
   REQ.reqIdOf[id] = reqId;
   refreshSearchMarks();
-  toast('호스트에게 요청을 보냈어요', 2200);
-  setEvent('호스트가 수락하면 재생목록에 담겨요');
+  toast('방장에게 요청을 보냈어요', 2200);
+  setEvent('방장이 수락하면 재생목록에 담겨요');
   return true;
 }
 
@@ -11677,7 +11976,7 @@ function onQueueRequest(m){
     title: qTxtOf(m.title, 200), ch: qTxtOf(m.channel, 80), dur: qDurOf(m.duration), at: Date.now()
   });
   renderRequests();
-  toast('게스트가 곡을 요청했어요 · ' + (qTxtOf(m.title, 40) || '유튜브 영상'), 2600);
+  toast('친구가 곡을 요청했어요 · ' + (qTxtOf(m.title, 40) || '유튜브 영상'), 2600);
   setEvent('요청 온 곡을 재생목록에서 수락하거나 거절할 수 있어요');
 }
 
@@ -11694,8 +11993,8 @@ function onQueueRequestRes(m){
   if (!id) return;
   REQ.sent[id] = st;
   refreshSearchMarks();
-  if (st === 'ok') { toast('호스트가 요청을 수락했어요', 2200); setEvent('호스트가 곡을 재생목록에 담았어요'); }
-  else { toast('호스트가 요청을 거절했어요', 2200); setEvent('아쉽지만 다른 곡으로 다시 요청해 봐요'); }
+  if (st === 'ok') { toast('방장이 요청을 수락했어요', 2200); setEvent('방장이 곡을 재생목록에 담았어요'); }
+  else { toast('방장이 요청을 거절했어요', 2200); setEvent('아쉽지만 다른 곡으로 다시 요청해 봐요'); }
 }
 
 /* 호스트 · 요청 줄 렌더 (재생목록 카드 안 · 인라인) */
@@ -11712,7 +12011,7 @@ function renderRequests(){
   for (var i = 0; i < S.reqs.length; i++) {
     var r = S.reqs[i];
     var gi = r.from ? ids.indexOf(r.from) : -1;
-    var who = gi >= 0 ? '게스트 ' + (gi + 1) : '게스트';
+    var who = gi >= 0 ? '친구 ' + (gi + 1) : '친구';
     var sub = [who, r.ch, r.dur ? fmtTime(r.dur) : ''].filter(Boolean).join(' · ');
     html += '<div class="q-req" data-req="' + escHtml(r.reqId) + '">' +
       '<span class="q-req-info"><strong>' + escHtml(r.title || ('유튜브 영상 · ' + r.id)) + '</strong>' +
@@ -11769,7 +12068,7 @@ function ytHostPlayTrack(t, autoplay){
   S.anchorHostTime = toHost(Date.now());
   if (!wasYt) setSourceMode('yt', { quiet: true, skipMount: true });
   else { renderSourceUI(); updateTrackUI(); }
-  send('yt-load', { videoId: t.id, title: S.ytTitle || '' });   // 게스트도 같은 곡으로
+  send('yt-load', { videoId: t.id, title: S.ytTitle || '' });   // 친구도 같은 곡으로
   lyrOnTrackChange();                            // 곡이 바뀌면 가사도 새로 찾는다
   ytMount(t.id, { autoplay: !!autoplay }).then(function(){
     try { seekPaintNow(); } catch (e0) {}
@@ -11981,10 +12280,10 @@ function renderFs(){
   var title = yt ? (S.ytTitle || '유튜브 영상') : (S.hasFile ? S.fileName : '음원을 선택해 주세요');
   var sub = yt
     ? ([S.ytCh, ytDuration() ? fmtTime(ytDuration()) : ''].filter(Boolean).join(' · ') || '유튜브 영상')
-    : (S.hasFile ? ([S.duration ? fmtTime(S.duration) : '', S.fileSize ? fmtSize(S.fileSize) : ''].filter(Boolean).join(' · ')) : '호스트가 고른 곡이 여기에 보여요');
+    : (S.hasFile ? ([S.duration ? fmtTime(S.duration) : '', S.fileSize ? fmtSize(S.fileSize) : ''].filter(Boolean).join(' · ')) : '방장이 고른 곡이 여기에 보여요');
   if ($('fs-title')) fsTitleSet(title);
   if ($('fs-sub')) $('fs-sub').textContent = sub;
-  if ($('fs-mode')) $('fs-mode').textContent = yt ? '유튜브' : (S.role === 'guest' ? '게스트 기기' : '내 파일');
+  if ($('fs-mode')) $('fs-mode').textContent = yt ? '유튜브' : (S.role === 'guest' ? '친구 기기' : '내 파일');
   var art = coverUrl();
   var img = $('fs-art-img');
   if (img) {
@@ -12523,8 +12822,8 @@ function renderFsLink(){
   var n = Object.keys(S.guests).length;
   var rows = '';
   rows += '<div class="row"><span>연결</span><strong>' +
-    (S.role === 'host' ? ('내 기기 + 게스트 ' + n + '대 · 최대 ' + MAXD + '대') :
-      (S.roomClosed ? '방 닫힘' : (S.hostOnline ? '호스트 연결됨' : '호스트 대기'))) + '</strong></div>';
+    (S.role === 'host' ? ('내 기기 + 친구 ' + n + '대 · 최대 ' + MAXD + '대') :
+      (S.roomClosed ? '방 닫힘' : (S.hostOnline ? '방장 연결됨' : '방장 대기'))) + '</strong></div>';
   rows += '<div class="row"><span>싱크</span><strong>' +
     (S.role === 'host' ? '기준 기기' : (S.synced ? '동기화 완료' : '동기화 중')) + '</strong></div>';
   /* 초대 — 공유 버튼 하나로 QR·링크 팝업을 연다 */
@@ -12536,19 +12835,19 @@ function renderFsLink(){
       (S.synced ? fmtSigned(S.offset) + ' · ' + (S.playing ? fmtSigned(S.drift) : '—') : '—') + '</strong></div>';
   }
   var dev = '<ul class="fs-devlist">';
-  dev += '<li><span>●</span><b>' + (S.role === 'host' ? '이 기기' : (S.hostOnline ? '호스트' : '호스트')) + '</b>' +
+  dev += '<li><span>●</span><b>' + (S.role === 'host' ? '이 기기' : (S.hostOnline ? '방장' : '방장')) + '</b>' +
     (S.role === 'host' ? ' · 기준 기기' : '') + '</li>';
   if (S.role === 'host') {
     var ids = Object.keys(S.guests);
     for (var i = 0; i < ids.length; i++) {
       var g = S.guests[ids[i]] || {};
-      dev += '<li><span>●</span><b>게스트 ' + (i + 1) + '</b>' +
+      dev += '<li><span>●</span><b>친구 ' + (i + 1) + '</b>' +
         (g.rtt != null ? ' · 왕복 ' + Math.round(g.rtt) + 'ms' : '') +
         (g.drift != null ? ' · ' + fmtSigned(g.drift) : '') + '</li>';
     }
-    if (!ids.length) dev += '<li><span>○</span>게스트를 기다리는 중</li>';
+    if (!ids.length) dev += '<li><span>○</span>친구를 기다리는 중</li>';
   } else {
-    dev += '<li><span>●</span><b>이 기기</b> · 게스트' + (S.rtt != null ? ' · 왕복 ' + S.rtt + 'ms' : '') + '</li>';
+    dev += '<li><span>●</span><b>이 기기</b> · 친구' + (S.rtt != null ? ' · 왕복 ' + S.rtt + 'ms' : '') + '</li>';
   }
   dev += '</ul>';
   box.innerHTML = rows + dev;
@@ -12652,9 +12951,9 @@ function volHintMaybe(){
    실시간 가사 · LRCLIB 자동 검색 + .lrc / 붙여넣기 + 기기 간 공유
    ---------------------------------------------------------
    · LRC 타임스탬프([mm:ss.xx])를 줄 단위로 풀어 현재 소절을 강조한다
-   · 호스트가 찾은 가사는 MQTT 'lyrics' 메시지로 게스트에게 그대로 전달
+   · 방장이 찾은 가사는 MQTT 'lyrics' 메시지로 친구에게 그대로 전달
      (welcome · room-state 에도 실어 새로 들어온 기기가 바로 받는다)
-   · 가사 줄을 누르면 그 시간으로 이동 (호스트가 seek)
+   · 가사 줄을 누르면 그 시간으로 이동 (방장이 seek)
    ========================================================= */
 var LYR = {
   lines: [], raw: '', synced: false, title: '', source: '', cur: -1, author: '',
@@ -14256,7 +14555,7 @@ function lyrClear(silent){
   LYR.raw = ''; LYR.lines = []; LYR.synced = false; LYR.cur = -1; LYR.title = ''; LYR.source = '';
   LYR.emptyHtml = '';
   lyrRender();
-  lyrState(S.role === 'host' ? '가사를 지웠어요 · 다시 찾으려면 검색을 눌러 주세요' : '호스트가 가사를 내렸어요');
+  lyrState(S.role === 'host' ? '가사를 지웠어요 · 다시 찾으려면 검색을 눌러 주세요' : '방장이 가사를 내렸어요');
   if (!silent && S.role === 'host') send('lyrics', { clear: true });
 }
 
@@ -14270,8 +14569,8 @@ function onLyrics(m){
   if (S.role !== 'guest') return;
   if (m.clear) { lyrClear(true); return; }
   if (!m.raw) return;
-  lyrInstall(m.raw, { source: (m.source === 'community' ? 'community' : 'host'), label: (m.source === 'community' ? '커뮤니티' : '호스트'), title: m.title, author: m.author });
-  setEvent('호스트가 가사를 보내줬어요');
+  lyrInstall(m.raw, { source: (m.source === 'community' ? 'community' : 'host'), label: (m.source === 'community' ? '커뮤니티' : '방장'), title: m.title, author: m.author });
+  setEvent('방장이 가사를 보내줬어요');
 }
 
 /* LRCLIB 후보 순위 · 정말 같은 곡인지 고른다
@@ -14557,7 +14856,7 @@ function lyrSearch(q, opt){
   var candBox = opt.box || 'lyr-cands';
   q = (q == null ? lyrTrackName() : String(q)).trim();
   if (!q) { toast('곡명을 입력해 주세요'); return; }
-  if (S.role === 'guest') { toast('가사는 호스트 기기에서 찾아요'); return; }
+  if (S.role === 'guest') { toast('가사는 방장 기기에서 찾아요'); return; }
   var id = ++LYR.reqId;
   LYR.loading = true;
   LYR.instSeen = false;
@@ -14762,7 +15061,7 @@ function renderLyrCands(cands, q, boxId){
 function lyrChooseCandidate(i){
   var c = (LYR.cands || [])[i];
   if (!c) return false;
-  if (S.role !== 'host') { toast('가사는 호스트 기기에서 정해요'); return false; }
+  if (S.role !== 'host') { toast('가사는 방장 기기에서 정해요'); return false; }
   var raw = c.syncedLyrics || c.plainLyrics;
   var name = [c.artistName, c.trackName].filter(Boolean).join(' — ');
   var ok = lyrInstall(raw, { source: 'lrclib', label: name || 'LRCLIB', title: name, broadcast: true });
@@ -14811,7 +15110,7 @@ function lyrOnTrackChange(){
   if (qi) qi.value = q;
   var key = lyrTrackKey();
   if (S.role === 'host' && (q || key)) { LYR.autoFor = q; lyrState('가사를 찾는 중…'); lyrAutoFind(q, key); }
-  else if (S.role === 'guest') lyrState(q ? '호스트가 가사를 찾으면 함께 보여요' : '곡을 기다리는 중');
+  else if (S.role === 'guest') lyrState(q ? '방장이 가사를 찾으면 함께 보여요' : '곡을 기다리는 중');
   else lyrState('곡을 고르면 자동으로 찾아요');
 }
 
@@ -14850,7 +15149,7 @@ function lyrAutoFind(q, key){
 function lyrSeekIndex(i){
   var ln = LYR.lines[i];
   if (!ln || ln.t == null) { toast('이 가사는 시간 정보가 없어요'); return; }
-  if (S.role !== 'host') { toast('위치는 호스트 기기에서 옮길 수 있어요'); return; }
+  if (S.role !== 'host') { toast('위치는 방장 기기에서 옮길 수 있어요'); return; }
   LYR_HOLD.until = 0;                 /* 줄을 직접 골랐으면 자동 추적을 바로 재개 */
   hostSeek(ln.t);
   setEvent('가사 ' + fmtTime(ln.t) + ' 위치로 이동했어요');
@@ -15113,7 +15412,7 @@ function tapCurText(){
    가사 수정 (11/29)
    ---------------------------------------------------------
    · 박자 찍기 안에서 지금 가사를 그대로 불러와 줄을 고치고·지우고·추가한다
-   · 적용하면 바로 가사 목록이 갱신되고(게스트에도 공유) 이어서 박자를 찍을 수 있다
+   · 적용하면 바로 가사 목록이 갱신되고(친구에도 공유) 이어서 박자를 찍을 수 있다
    · 이미 줄 시각이 있으면 같은 글자(없으면 같은 순서)의 시각을 살린다
    ========================================================= */
 function lyrEditText(){
@@ -15200,7 +15499,7 @@ function lyrEditApply(){
     if (body) { want.push(body); headT.push(t0); headBg.push(rawBg); }
   }
   if (!want.length) { tapMsg('가사를 한 줄 이상 입력해 주세요', 'err'); return false; }
-  if (S.role === 'guest') { tapMsg('가사는 호스트 기기에서 고칠 수 있어요', 'err'); return false; }
+  if (S.role === 'guest') { tapMsg('가사는 방장 기기에서 고칠 수 있어요', 'err'); return false; }
   var old = LYR.lines || [], used = [], times = [], bgs = [];
   /* 예전 줄의 시각·백보컬 표시를 살린다 — 같은 글자가 있으면 그것, 없으면 같은 순서의 줄 */
   for (i = 0; i < want.length; i++) {
@@ -17162,7 +17461,7 @@ function admCloseUI(){
    잠금화면 · 제어센터 (MediaSession)
    ---------------------------------------------------------
    · 곡이 바뀔 때 제목/아티스트/커버를 올리고 재생 상태를 맞춘다
-   · 호스트만 실제 재생을 바꾸고, 게스트는 합류만 한다 (남의 기기를 조종하지 않게)
+   · 방장만 실제 재생을 바꾸고, 친구는 합류만 한다 (남의 기기를 조종하지 않게)
    · 내 파일 모드에서도 OS가 미디어 세션으로 알아보게 한다
    ========================================================= */
 var MEDIA = { bound: false, key: '' };
@@ -17191,7 +17490,7 @@ function mediaSessionInit(){
     else if (S.role === 'guest') { joinPlayback(); }
   });
   act('pause', function(){
-    if (S.role === 'host' && S.playing) togglePlay();     // 게스트는 자기 기기만 멈춘다
+    if (S.role === 'host' && S.playing) togglePlay();     // 친구는 자기 기기만 멈춘다
     else if (S.role === 'guest') { try { audio.pause(); } catch (e) {} ytPause(); }
   });
   act('previoustrack', function(){ if (S.role === 'host') queuePrev(); });
@@ -17274,15 +17573,15 @@ function togglePlay(){
   if (!mediaHas()) {
     toast(S.role === 'host'
       ? (isYouTube() ? '먼저 유튜브 영상을 불러와 주세요' : '먼저 음원을 선택해 주세요')
-      : (isYouTube() ? '호스트가 영상을 불러오는 중이에요' : '곡 파일을 기다리는 중이에요'));
+      : (isYouTube() ? '방장이 영상을 불러오는 중이에요' : '곡 파일을 기다리는 중이에요'));
     return;
   }
   if (S.role === 'guest') {
     if (S.playing) {
-      joinPlayback();                  // 게스트가 직접 누른 제스처 → 지금 호스트 위치로 합류
+      joinPlayback();                  // 친구가 직접 누른 제스처 → 지금 방장 위치로 합류
       toast('동시 재생에 합류했어요', 1800);
     } else {
-      toast('호스트 기기에서 재생을 눌러 주세요');
+      toast('방장 기기에서 재생을 눌러 주세요');
     }
     return;
   }
@@ -17322,7 +17621,7 @@ function resync(){
     if (S.hostId) send('state-req', null, { to: S.hostId });
     S.synced = true;                     // 이미 맞춰져 있었다면 바로 한 번 강제 보정
     syncCheck(true);
-    toast('호스트와 다시 맞추는 중…');
+    toast('방장과 다시 맞추는 중…');
     setEvent('시계 오차부터 다시 재고 있어요');
   } else {
     /* 호스트 · 모든 기기를 지금 위치로 다시 맞춘다 */
@@ -17339,7 +17638,7 @@ function resync(){
       setEvent('모든 기기를 지금 위치로 다시 맞췄어요');
       toast('기기들을 지금 위치로 맞췄어요');
     } else {
-      toast('기준 기기예요 · 게스트가 자동으로 따라와요');
+      toast('기준 기기예요 · 친구가 자동으로 따라와요');
     }
   }
   S.nudge = 0;
@@ -17371,16 +17670,16 @@ function updateSyncUI(){
   if (S.role === 'host') {
     var g = firstGuest();
     var n = Object.keys(S.guests).length;
-    $('lbl-offset').textContent = '게스트 오차';
-    $('lbl-drift').textContent = '게스트 드리프트';
-    $('sync-state').textContent = '기준 기기 0ms' + (n ? ' · ' + (n + 1) + '/' + MAXD + '대' : ' · 1/' + MAXD + '대');
+    $('lbl-offset').textContent = '친구 시계 오차';
+    $('lbl-drift').textContent = '친구 드리프트';
+    $('sync-state').textContent = '기준 기기 0ms';
     $('offset-label').textContent = (g && g.synced && g.offset != null) ? fmtSigned(g.offset) : '—';
     $('drift-label').textContent = (g && g.synced && g.drift != null) ? fmtSigned(g.drift) : '—';
     return;
   }
   $('lbl-offset').textContent = '시계 오차';
   $('lbl-drift').textContent = '드리프트';
-  $('sync-state').textContent = S.roomClosed ? '방 닫힘' : (S.hostOnline ? (S.synced ? '동기화 완료' : '동기화 중…') : '호스트 대기');
+  $('sync-state').textContent = S.roomClosed ? '방 닫힘' : (S.hostOnline ? (S.synced ? '동기화 완료' : '동기화 중…') : '방장 대기');
   $('offset-label').textContent = S.synced ? fmtSigned(S.offset) : '—';
   $('drift-label').textContent = (S.synced && S.playing) ? fmtSigned(S.drift) : '—';
 }
@@ -17397,15 +17696,15 @@ function updatePeers(){
   if (FS.open && FS.view === 'link') renderFsLink();
   var ids = Object.keys(S.guests);
   if (S.role === 'host') {
-    $('peer-line').textContent = ids.length ? ('게스트 ' + ids.length + '/' + CFG.maxGuests + ' · 총 ' + (ids.length + 1) + '/' + MAXD + '대 연결 중') : '게스트를 기다리는 중 · 최대 ' + CFG.maxGuests + '대까지 함께 들어요';
+    $('peer-line').textContent = ids.length ? ('친구 ' + ids.length + '명 함께 · 총 ' + (ids.length + 1) + '/' + MAXD + '대') : '친구를 기다리는 중 · 최대 ' + MAXD + '대까지';
     var rtt = null;
     for (var i = 0; i < ids.length; i++) {
       var g = S.guests[ids[i]];
       if (g && g.rtt != null) { rtt = g.rtt; break; }
     }
-    $('lat-label').textContent = rtt != null ? ('게스트 왕복 ' + Math.round(rtt) + 'ms') : (ids.length ? '게스트 왕복 측정 중…' : '게스트 없음');
+    $('lat-label').textContent = rtt != null ? ('친구 왕복 ' + Math.round(rtt) + 'ms') : (ids.length ? '친구 왕복 측정 중…' : '친구 없음');
   } else {
-    $('peer-line').textContent = S.roomClosed ? '방이 닫혔어요 · 홈으로 돌아가 주세요' : (S.hostOnline ? ('함께 듣는 중 · ' + (S.liveCount || 1) + '/' + MAXD + '대') : (S.probeTimer ? '호스트를 찾는 중…' : '호스트 응답 없음'));
+    $('peer-line').textContent = S.roomClosed ? '방이 닫혔어요 · 홈으로 돌아가 주세요' : (S.hostOnline ? ('함께 듣는 중 · ' + (S.liveCount || 1) + '/' + MAXD + '대') : (S.probeTimer ? '방장을 찾는 중…' : '방장 응답 없음'));
     $('lat-label').textContent = S.rtt != null ? ('서버 왕복 ' + S.rtt + 'ms') : '서버 왕복 —';
   }
   renderPeers();
@@ -17414,7 +17713,7 @@ function updatePeers(){
 /* 방 화면의 기기 목록 · 호스트 1 + 게스트 4 */
 function guestLabel(id){
   var i = Object.keys(S.guests).indexOf(id);
-  return '게스트 ' + (i < 0 ? Object.keys(S.guests).length + 1 : i + 1);
+  return '친구 ' + (i < 0 ? Object.keys(S.guests).length + 1 : i + 1);
 }
 
 function renderPeers(){
@@ -17422,7 +17721,7 @@ function renderPeers(){
   if (!card || !list || !S.room) { if (card) card.classList.remove('show'); return; }
   card.classList.add('show');
   var html = '', ids = Object.keys(S.guests), i;
-  var selfRow = '<li class="peer-row self"><span class="peer-dot"></span><span class="peer-name">이 기기</span><span class="peer-tag">호스트</span><span class="peer-stats"><em>0ms</em></span></li>';
+  var selfRow = '<li class="peer-row self"><span class="peer-dot"></span><span class="peer-name">이 기기</span><span class="peer-tag">방장</span><span class="peer-stats"><em>0ms</em></span></li>';
   if (S.role === 'host') {
     $('peer-count').textContent = (ids.length + 1) + '/' + MAXD;
     $('peer-cap').textContent = ids.length >= CFG.maxGuests ? '가득 참' : '최대 ' + MAXD + '대';
@@ -17440,14 +17739,14 @@ function renderPeers(){
           '<span>드리프트 <em>' + (g.drift != null ? fmtSigned(g.drift) : '—') + '</em></span>' +
         '</span></li>';
     }
-    if (!ids.length) html += '<li class="peer-row"><span class="peer-dot" style="background:#6e6e73;box-shadow:none"></span><span class="peer-name">게스트 기다리는 중</span><span class="peer-stats"><em>' + CFG.maxGuests + '자리 남음</em></span></li>';
+    if (!ids.length) html += '<li class="peer-row"><span class="peer-dot" style="background:#6e6e73;box-shadow:none"></span><span class="peer-name">친구 기다리는 중</span><span class="peer-stats"><em>' + CFG.maxGuests + '자리 남음</em></span></li>';
   } else {
     var n = S.liveCount || 1;
     $('peer-count').textContent = n + '/' + MAXD;
     $('peer-cap').textContent = n >= MAXD ? '가득 참' : '최대 ' + MAXD + '대';
-    html += '<li class="peer-row"><span class="peer-dot"></span><span class="peer-name">호스트</span><span class="peer-tag">기준</span><span class="peer-stats">' +
+    html += '<li class="peer-row"><span class="peer-dot"></span><span class="peer-name">방장 기기</span><span class="peer-tag">기준</span><span class="peer-stats">' +
       (S.synced ? '<span>오차 <em>0ms</em></span>' : '<span>맞추는 중</span>') + '</span></li>';
-    html += '<li class="peer-row self"><span class="peer-dot"></span><span class="peer-name">이 기기</span><span class="peer-tag">게스트</span><span class="peer-stats"><span>왕복 <em>' +
+    html += '<li class="peer-row self"><span class="peer-dot"></span><span class="peer-name">이 기기</span><span class="peer-tag">친구</span><span class="peer-stats"><span>왕복 <em>' +
       (S.rtt != null ? S.rtt + 'ms' : '—') + '</em></span></span></li>';
   }
   /* 12/04 — 같은 목록이면 다시 그리지 않는다.
@@ -17909,7 +18208,7 @@ function enterRoom(role, room, opts){
   try { renderSourceUI(); } catch (eRS) {}
   try { updateTrackUI(); } catch (eUT) {}
   try { $('room-code-label').textContent = room; } catch (eRC) {}
-  try { $('role-badge').textContent = role === 'host' ? '호스트 · 기준 기기' : '게스트'; } catch (eRB1) {}
+  try { $('role-badge').textContent = role === 'host' ? '방장' : '친구'; } catch (eRB1) {}
   try { $('role-badge').className = 'role-badge' + (role === 'guest' ? ' guest' : ''); } catch (eRB2) {}
   try { $('btn-play').classList.toggle('guest-dim', role === 'guest'); } catch (eBP) {}
   try { $('seek').disabled = (role === 'guest'); } catch (eSK) {}
@@ -17932,13 +18231,13 @@ function enterRoom(role, room, opts){
       afterConnected();
       if (role === 'host') {
         if (S.reclaiming) {
-          send('host-reclaim', { secret: S.hostSecret });   // 넘겨졌던 호스트 권한을 다시 회수
+          send('host-reclaim', { secret: S.hostSecret });   // 넘겨졌던 방장 권한을 다시 회수
           send('state-req', {});                            // 방의 재생 상태를 물어 이어받는다
           S.reclaiming = false;
         }
         saveHostSession(room, S.hostSecret);
         refreshReclaimBanner();
-        setEvent(opts.reclaim ? '방을 다시 열었어요 · 코드 ' + room + ' · 게스트를 기다리는 중' : '게스트를 기다리는 중 · 코드 ' + room);
+        setEvent(opts.reclaim ? '방을 다시 열었어요 · 코드 ' + room + ' · 친구를 기다리는 중' : '친구를 기다리는 중 · 코드 ' + room);
       }
     });
   }).catch(function(e){
@@ -18131,10 +18430,10 @@ function showLeaveSheetHTML(){
   var title = $('leave-title'), body = $('leave-body');
   if (S.role === 'host') {
     var ids = Object.keys(S.guests);
-    if (title) title.textContent = '이 방을 나가시겠어요?';
+    if (title) title.textContent = '이 방을 나갈까요?';
     if (body) body.textContent = ids.length
-      ? '그냥 방을 나가면 이 방이 삭제되고 연결된 기기들의 재생도 종료돼요. 호스트를 넘기면 방이 끊기지 않고 그대로 이어져요. 지금 ' + ids.length + '대가 함께 듣고 있어요.'
-      : '당신이 호스트예요. 방을 나가면 이 방이 삭제되고 연결된 기기들의 재생도 종료돼요.';
+      ? '그냥 방을 나가면 이 방이 삭제되고 연결된 기기들의 재생도 종료돼요. 방장을 넘기면 방이 끊기지 않고 그대로 이어져요. 지금 ' + ids.length + '대가 함께 듣고 있어요.'
+      : '방장이 나가면 이 방이 닫히고 함께 듣던 기기의 재생도 멈춰요.';
     S.transferTarget = ids.length ? ids[0] : null;
     renderPickList(ids);
     togglePickGroup(ids.length > 0);
@@ -18144,7 +18443,7 @@ function showLeaveSheetHTML(){
     if (cbtn) cbtn.textContent = ids.length ? '그냥 나가기 (방 삭제)' : '방 나가기';
   } else {
     if (title) title.textContent = '이 방에서 나갈까요?';
-    if (body) body.textContent = '나가도 호스트의 재생은 계속돼요. 다시 들어오려면 같은 코드를 입력하면 돼요.';
+    if (body) body.textContent = '나가도 방장의 재생은 계속돼요. 다시 들어오려면 같은 코드를 입력하면 돼요.';
     togglePickGroup(false);
     var tb = $('leave-transfer');
     if (tb) tb.style.display = 'none';
@@ -18156,18 +18455,18 @@ function showLeaveSheetHTML(){
 
 /* 앱용 나가기 확인 — 빌드 8부터 HTML 시트·액션시트 대신 애플 순정 풀다운 메뉴(UIMenu)
    · 메모 앱 `···` 처럼 작고 깔끔한 메뉴가 `<` 뒤로가기 버튼(또는 `···`) 자리에서 펼쳐진다
-   · 제목은 UIMenu(title:) 머리글, 호스트 넘기기는 첫 항목, '그냥 나가기'는 빨간 글씨
+   · 제목은 UIMenu(title:) 머리글, 방장 넘기기는 첫 항목, '그냥 나가기'는 빨간 글씨
    · iOS 17.4 미만이거나 껍데기가 못 열면 예전 순정 액션시트(nativeLeaveAlert)로, 그것도 안 되면 HTML 시트로 */
 function nativeLeaveSheet(){
   var ids = (S.role === 'host') ? Object.keys(S.guests || {}) : [];
   var isHost = S.role === 'host';
-  var title = isHost ? '이 방을 나가시겠어요?' : '이 방에서 나갈까요?';
+  var title = isHost ? '이 방을 나갈까요?' : '이 방에서 나갈까요?';
   S.transferTarget = ids.length ? ids[0] : null;
 
   if (nativeMenuCanOpen()) {
     var items = [];
     if (isHost && ids.length) {
-      items.push({ id: 'transfer', title: '호스트 넘기고 나가기', sfSymbol: 'arrow.triangle.branch' });
+      items.push({ id: 'transfer', title: '방장 넘기고 나가기', sfSymbol: 'arrow.triangle.branch' });
     }
     items.push({
       id: 'leave',
@@ -18193,18 +18492,18 @@ function nativeLeaveSheet(){
 function nativeLeaveAlert(title, ids){
   ids = ids || ((S.role === 'host') ? Object.keys(S.guests || {}) : []);
   var buttons = [];
-  if (S.role === 'host' && ids.length) buttons.push({ title: '호스트 넘기고 나가기', style: 'default', act: 'transfer' });
+  if (S.role === 'host' && ids.length) buttons.push({ title: '방장 넘기고 나가기', style: 'default', act: 'transfer' });
   buttons.push({ title: (S.role === 'host' && ids.length) ? '그냥 나가기 (방 삭제)' : '방 나가기', style: 'destructive', act: 'leave' });
   buttons.push({ title: '취소', style: 'cancel', act: 'cancel' });
   S.transferTarget = ids.length ? ids[0] : null;
   var body = S.role === 'host'
     ? (ids.length
-        ? '그냥 나가면 이 방이 삭제되고 연결된 기기들의 재생도 종료돼요. 호스트를 넘기면 방이 끊기지 않고 그대로 이어져요. 지금 ' + ids.length + '대가 함께 듣고 있어요.'
-        : '당신이 호스트예요. 방을 나가면 이 방이 삭제되고 연결된 기기들의 재생도 종료돼요.')
-    : '나가도 호스트의 재생은 계속돼요. 다시 들어오려면 같은 코드를 입력하면 돼요.';
+        ? '그냥 나가면 이 방이 삭제되고 연결된 기기들의 재생도 종료돼요. 방장을 넘기면 방이 끊기지 않고 그대로 이어져요. 지금 ' + ids.length + '대가 함께 듣고 있어요.'
+        : '방장이 나가면 이 방이 닫히고 함께 듣던 기기의 재생도 멈춰요.')
+    : '나가도 방장의 재생은 계속돼요. 다시 들어오려면 같은 코드를 입력하면 돼요.';
   if (!nativeAlertAvailable()) { showLeaveSheetHTML(); return; }
   nativeAlert({
-    title: title || (S.role === 'host' ? '이 방을 나가시겠어요?' : '이 방에서 나갈까요?'),
+    title: title || (S.role === 'host' ? '이 방을 나갈까요?' : '이 방에서 나갈까요?'),
     message: body, style: 'sheet', buttons: buttons
   }).then(function(i){
     if (i < 0) { showLeaveSheetHTML(); return; }   /* 앱이 응답하지 않으면 웹 시트로 */
@@ -18247,7 +18546,7 @@ function hideLeaveSheet(){
 function hostLeaveRoom(){
   hideLeaveSheet();
   /* 방 닫기 알림을 먼저 보내고, QoS0 메시지가 실제로 나갈 수 있게 잠깐 기다렸다가 연결을 정리한다
-     (곧바로 end(true) 하면 bye 가 유실되어 게스트가 "연결됨" 으로 남는다) */
+     (곧바로 end(true) 하면 bye 가 유실되어 친구가 "연결됨" 으로 남는다) */
   var posted = false;
   if (S.connected && S.client) {
     try { posted = !!send('bye', { reason: 'host-left' }); } catch (e) { posted = false; }
@@ -18268,7 +18567,7 @@ function hostLeaveRoom(){
 }
 
 /* 호스트 넘기고 나가기 · 지목한 게스트를 즉시 새 호스트로 올리고 나는 조용히 나간다.
-   host-left를 보내지 않으므로 게스트들의 방이 삭제되지 않는다. */
+   host-left를 보내지 않으므로 친구들의 방이 삭제되지 않는다. */
 function hostTransferLeave(){
   var target = S.transferTarget;
   if (!target || !S.guests[target]) { toast('넘길 기기를 찾지 못했어요 · 그냥 나가기를 눌러 주세요'); return; }
@@ -18283,9 +18582,9 @@ function hostTransferLeave(){
     file: S.hasFile ? { name: S.fileName, size: S.fileSize, duration: S.duration, mime: S.fileType } : (S.hostFile || null),
     guests: Object.keys(S.guests).length
   };
-  send('host-transfer', msg);        // 브로드캐스트 · 지목된 게스트만 승격되고 나머지는 새 호스트를 따른다
-  S.saidBye = true;                  // "호스트가 나가서 방 삭제" 신호는 보내지 않는다
-  toast(label + '에게 호스트를 넘겼어요', 2600);
+  send('host-transfer', msg);        // 브로드캐스트 · 지목된 친구만 승격되고 나머지는 새 방장을 따른다
+  S.saidBye = true;                  // "방장이 나가서 방 삭제" 신호는 보내지 않는다
+  toast(label + '에게 방장을 넘겼어요', 2600);
   setTimeout(function(){
     if (!S.room) return;
     closeRtcAll();                   // 남아 있던 DataChannel 정리
@@ -18335,7 +18634,7 @@ function promoteToHost(m){
     setAudioTime(pos);
   }
 
-  $('role-badge').textContent = '호스트 · 기준 기기';
+  $('role-badge').textContent = '방장';
   $('role-badge').className = 'role-badge';
   $('btn-play').classList.remove('guest-dim');
   $('seek').disabled = false;
@@ -18352,9 +18651,9 @@ function promoteToHost(m){
 
   send('presence', { hostId: S.clientId });
   send('hb', { playing: S.playing, pos: timelinePos(), anchorTs: S.anchorHostTime, guests: 0 });
-  setEvent('호스트를 넘겨받았어요 · 재생이 그대로 이어져요');
-  toast('이제 이 기기가 호스트예요', 2600);
-  if (!mediaHas()) setTrackHint('호스트를 넘겨받았어요 · 같은 곡 파일을 직접 골라 주세요');
+  setEvent('방장을 넘겨받았어요 · 재생이 그대로 이어져요');
+  toast('이제 이 기기가 방장이에요', 2600);
+  if (!mediaHas()) setTrackHint('방장을 넘겨받았어요 · 같은 곡 파일을 직접 골라 주세요');
 }
 
 function onHostTransfer(m){
@@ -18365,7 +18664,7 @@ function onHostTransfer(m){
   S.hostOnline = true;
   stopHostProbe();
   hideRoomNotice();
-  setEvent('호스트가 다른 기기로 넘어가는 중…');
+  setEvent('방장이 다른 기기로 넘어가는 중…');
   setTimeout(function(){ if (S.pendingHost === m.target) S.pendingHost = null; }, 5000);
 }
 
@@ -18384,9 +18683,9 @@ function adoptNewHost(){
   S.synced = false;
   S.syncDone = false;
   beginSync();
-  send('hello');                     // 새 호스트에게 내 존재를 알리고 기기 목록에 올린다
+  send('hello');                     // 새 방장에게 내 존재를 알리고 기기 목록에 올린다
   if (S.hostId) send('state-req', null, { to: S.hostId });
-  setEvent('새 호스트와 시간을 다시 맞추는 중…');
+  setEvent('새 방장과 시간을 다시 맞추는 중…');
 }
 
 function leaveRoom(){
@@ -18455,8 +18754,8 @@ function leaveRoom(){
   $('peer-list').innerHTML = '';
   $('peer-count').textContent = '1/' + MAXD;
   $('nudge-label').textContent = '수동 보정 0ms';
-  $('track-name').textContent = '음원을 선택해 주세요';
-  $('track-sub').textContent = '호스트가 고른 곡은 게스트에게 자동 전송돼요 (8MB 이하)';
+  $('track-name').textContent = '노래를 골라 주세요';
+  $('track-sub').textContent = '위에서 곡을 찾거나 내 파일을 골라요';
   if ($('yt-url')) $('yt-url').value = '';
   renderSourceUI();
   hideXfer();
@@ -18467,10 +18766,10 @@ function leaveRoom(){
 }
 
 /* =========================================================
-   최근 호스트 세션 · 실수로 나가도 같은 방에 호스트로 돌아오기
+   최근 방장 세션 · 실수로 나가도 같은 방에 방장로 돌아오기
    ---------------------------------------------------------
    방을 만들면 { room, hostSecret, savedAt }을 30분간 저장한다.
-   호스트가 '그냥 나가기(방 삭제)'를 눌렀을 때만 기록을 지운다.
+   방장이 '그냥 나가기(방 삭제)'를 눌렀을 때만 기록을 지운다.
    ========================================================= */
 var HOST_SESSION_KEY = 'sync.hostSession';
 var HOST_SESSION_TTL = 30 * 60 * 1000;
@@ -18523,10 +18822,10 @@ function onHostReclaim(m){
   if (!m || m.from === S.clientId) return;
   if (S.role === 'host') { demoteToGuest(m.from); return; }
   if (S.role === 'guest') {
-    if (m.from === S.hostId && S.hostOnline) return;   // 이미 새 호스트와 붙어 있다
+    if (m.from === S.hostId && S.hostOnline) return;   // 이미 새 방장과 붙어 있다
     S.pendingHost = m.from;
     stopHostProbe();
-    setEvent('호스트가 다시 들어오는 중…');
+    setEvent('방장이 다시 들어오는 중…');
     setTimeout(function(){ if (S.pendingHost === m.from) S.pendingHost = null; }, 6000);
   }
 }
@@ -18549,7 +18848,7 @@ function onRoomState(m){
     adoptYouTube(m.src.videoId, m.src.title);
     updateTransport();
     updateSyncUI();
-    setEvent('게스트가 보던 영상으로 이어갑니다');
+    setEvent('친구가 보던 영상으로 이어갑니다');
     send('hb', { playing: S.playing, pos: timelinePos(), anchorTs: S.anchorHostTime, guests: Object.keys(S.guests).length });
     return;
   }
@@ -18562,8 +18861,8 @@ function onRoomState(m){
   S.hostFile = m.file;
   updateTransport();
   updateSyncUI();
-  setTrackHint('게스트가 듣던 곡 · ' + (m.file.name || '') + ' · 같은 파일을 고르면 이 기기에서도 들려요');
-  setEvent(S.playing ? '게스트가 듣던 위치에서 이어갑니다 · 같은 곡 파일을 골라 주세요' : '방을 다시 열었어요 · 곡을 고르면 함께 재생돼요');
+  setTrackHint('친구가 듣던 곡 · ' + (m.file.name || '') + ' · 같은 파일을 고르면 이 기기에서도 들려요');
+  setEvent(S.playing ? '친구가 듣던 위치에서 이어갑니다 · 같은 곡 파일을 골라 주세요' : '방을 다시 열었어요 · 곡을 고르면 함께 재생돼요');
   send('hb', { playing: S.playing, pos: timelinePos(), anchorTs: S.anchorHostTime, guests: Object.keys(S.guests).length });
 }
 
@@ -18573,7 +18872,7 @@ function demoteToGuest(newHostId){
   closeRtcAll();
   cancelSend();
   var saved = loadHostSession();
-  if (saved && saved.room === S.room) clearHostSession();   // 이 방의 호스트 세션은 넘겨줬다
+  if (saved && saved.room === S.room) clearHostSession();   // 이 방의 방장 세션은 넘겨줬다
   S.guests = {};
   S.turned = {};
   S.role = 'guest';
@@ -18590,7 +18889,7 @@ function demoteToGuest(newHostId){
   clearTimeout(S.startTimer);
   try { audio.pause(); } catch (e) {}
   ytPause();
-  $('role-badge').textContent = '게스트';
+  $('role-badge').textContent = '친구';
   $('role-badge').className = 'role-badge guest';
   $('btn-play').classList.add('guest-dim');
   $('seek').disabled = true;
@@ -18601,7 +18900,7 @@ function demoteToGuest(newHostId){
   updateTransport();
   updateSyncUI();
   updatePeers();
-  setEvent('호스트 권한을 넘겨줬어요 · 게스트로 이어 듣습니다');
+  setEvent('방장 권한을 넘겨줬어요 · 친구로 이어 듣습니다');
   if (S.hostId) {
     beginSync();
     send('hello');
@@ -18631,7 +18930,7 @@ function startTimers(){
       if (S.hostOnline && Date.now() - S.lastHostMsg > 13000) {
         S.hostOnline = false;
         updatePeers();
-        setEvent('호스트 신호를 기다리는 중…');
+        setEvent('방장 신호를 기다리는 중…');
       }
       send('ping', { t1: Date.now() });
     }
@@ -19251,12 +19550,12 @@ function onKeyDown(e){
 }
 
 /* =========================================================
-   게스트 참여 2차 인증 (12/04)
+   친구 참여 2차 인증 (12/04)
    ---------------------------------------------------------
-   · 호스트가 켜면, 게스트는 4자리 방 코드를 넣은 뒤에 호스트 화면에만
-     보이는 6자리 인증 코드를 한 번 더 넣어야 정식 게스트가 된다.
-   · 6자리 코드는 호스트 기기 밖으로 나가지 않는다 — 방 상태 브로드캐스트에
-     싣지 않고, 게스트가 보낸 값을 호스트가 자기 코드와 직접 대조한다.
+   · 방장이 켜면, 친구는 4자리 방 코드를 넣은 뒤에 방장 화면에만
+     보이는 6자리 인증 코드를 한 번 더 넣어야 정식 친구가 된다.
+   · 6자리 코드는 방장 기기 밖으로 나가지 않는다 — 방 상태 브로드캐스트에
+     싣지 않고, 친구가 보낸 값을 방장이 자기 코드와 직접 대조한다.
    · 켜고 끈 값은 localStorage('sync.guestAuth') 에 남아 다음에도 유지된다.
    · 끄면 예전과 똑같이 4자리 코드만으로 바로 들어온다.
    ========================================================= */
@@ -19265,29 +19564,29 @@ var AUTH2 = {
   faceKey: 'sync.guestAuthFace',
   on: false,
   code: '',
-  verified: {},    /* 호스트: 인증을 통과한 게스트 clientId */
-  tries: {},       /* 호스트: 게스트별 연속 실패 수 */
-  lock: {},        /* 호스트: 잠금이 풀리는 시각 */
-  waiting: {},     /* 호스트: 인증을 시도 중인 게스트 clientId → 시각 */
-  challengedAt: {},/* 호스트: hello 폭주에 대고 요구를 연달아 보내지 않게 */
-  hiddenFor: {},   /* 호스트: 시트를 닫아서 다시 띄우지 않는 시도 (90초 뒤 새 시도면 다시 뜬다) */
-  rejected: {},    /* 호스트: '모르는 시도임' 으로 거절한 기기 clientId */
-  revealed: false, /* 호스트: 계속 / Face ID 를 통과해 6자리 코드가 드러났는가 */
+  verified: {},    /* 방장: 인증을 통과한 친구 clientId */
+  tries: {},       /* 방장: 친구별 연속 실패 수 */
+  lock: {},        /* 방장: 잠금이 풀리는 시각 */
+  waiting: {},     /* 방장: 인증을 시도 중인 친구 clientId → 시각 */
+  challengedAt: {},/* 방장: hello 폭주에 대고 요구를 연달아 보내지 않게 */
+  hiddenFor: {},   /* 방장: 시트를 닫아서 다시 띄우지 않는 시도 (90초 뒤 새 시도면 다시 뜬다) */
+  rejected: {},    /* 방장: '모르는 시도임' 으로 거절한 기기 clientId */
+  revealed: false, /* 방장: 계속 / Face ID 를 통과해 6자리 코드가 드러났는가 */
   faceOn: true,    /* 설정: Face ID 잠금 (기본 켜짐) */
-  faceBusy: false, /* 호스트: 지금 Face ID 확인 중 */
-  faceId: '',      /* 호스트: 네이티브에 넘긴 요청 id */
-  faceCb: null,    /* 호스트: 결과를 받을 콜백 */
+  faceBusy: false, /* 방장: 지금 Face ID 확인 중 */
+  faceId: '',      /* 방장: 네이티브에 넘긴 요청 id */
+  faceCb: null,    /* 방장: 결과를 받을 콜백 */
   faceT: 0,
   waitT: 0,
-  passed: false,   /* 게스트: 이 방에서 인증을 통과했는가 */
-  busy: false,     /* 게스트: 제출하고 답을 기다리는 중 */
-  need: false,     /* 게스트: 지금 인증 창이 떠 있는가 */
+  passed: false,   /* 친구: 이 방에서 인증을 통과했는가 */
+  busy: false,     /* 친구: 제출하고 답을 기다리는 중 */
+  need: false,     /* 친구: 지금 인증 창이 떠 있는가 */
   busyT: 0,
   autoSent: ''
 };
 var AUTH2_TRIES = 5;        /* 이만큼 틀리면 잠시 쉰다 */
 var AUTH2_LOCK_MS = 20000;
-var AUTH2_WAIT_MS = 90000;  /* 게스트가 코드를 넣지 않고 이만큼 지나면 대기에서 뺀다 */
+var AUTH2_WAIT_MS = 90000;  /* 친구가 코드를 넣지 않고 이만큼 지나면 대기에서 뺀다 */
 
 function auth2Load(){
   try { AUTH2.on = localStorage.getItem(AUTH2.key) === '1'; } catch (e) { AUTH2.on = false; }
@@ -19337,8 +19636,8 @@ function auth2Set(on){
   }
   auth2Paint();
   if (S.role === 'host') {
-    setEvent(AUTH2.on ? ('게스트 참여 2차 인증을 켰어요 · 코드 ' + AUTH2.code) : '2차 인증을 껐어요 · 4자리 코드만으로 참여해요');
-    toast(AUTH2.on ? '2차 인증 켬 · 게스트에게 6자리 코드를 알려주세요' : '2차 인증 끔 · 4자리 코드만으로 참여', 2400);
+    setEvent(AUTH2.on ? ('친구 참여 2차 인증을 켰어요 · 코드 ' + AUTH2.code) : '2차 인증을 껐어요 · 4자리 코드만으로 참여해요');
+    toast(AUTH2.on ? '2차 인증 켬 · 친구에게 6자리 코드를 알려주세요' : '2차 인증 끔 · 4자리 코드만으로 참여', 2400);
   }
 }
 /* ---------- Face ID(네이티브) 다리 ----------
@@ -19484,7 +19783,7 @@ function auth2Paint(force){
     var roomEl = $('auth-room');
     if (roomEl) roomEl.textContent = '#' + (S.room || '0000');
     var waitEl = $('auth-wait');
-    if (waitEl) waitEl.textContent = '게스트 참여 대기 ' + ids.length + '대';
+    if (waitEl) waitEl.textContent = '친구 참여 대기 ' + ids.length + '대';
     auth2WaitTimer();
   } else {
     wrap.classList.add('hidden');
@@ -19505,9 +19804,9 @@ function auth2Paint(force){
   }
   var foot = $('auth-foot');
   if (foot) {
-    foot.textContent = AUTH2.revealed ? '이 6자리 코드를 게스트에게 알려주세요.'
+    foot.textContent = AUTH2.revealed ? '이 6자리 코드를 친구에게 알려주세요.'
       : (auth2FaceSupported() && AUTH2.faceOn ? '코드를 알려주거나 Face ID로 바로 확인할 수 있어요.'
-                                              : '계속을 누르면 6자리 코드가 보여요 · 게스트에게 알려주세요.');
+                                              : '계속을 누르면 6자리 코드가 보여요 · 친구에게 알려주세요.');
   }
 }
 /* 호스트: 이 게스트가 2차 인증을 통과했나 (이미 받아 둔 기기는 그대로 통과) */
@@ -19530,7 +19829,7 @@ function auth2Challenge(id){
   AUTH2.challengedAt[id] = now;
   var fresh = !AUTH2.waiting[id];
   /* 새로운 참여 요청(대기열이 비어 있다가 시작)마다 6자리 코드를 새로 뽑는다 (12/04)
-     · 같은 게스트가 오타로 다시 넣는 동안에는 코드가 바뀌지 않는다 (waiting 이 남아 있으므로)
+     · 같은 친구가 오타로 다시 넣는 동안에는 코드가 바뀌지 않는다 (waiting 이 남아 있으므로)
      · 여러 기기가 동시에 기다릴 때는 먼저 받은 코드를 그대로 준다 */
   if (fresh && auth2WaitingCount() === 0) {
     AUTH2.code = auth2NewCode();
@@ -19540,7 +19839,7 @@ function auth2Challenge(id){
   auth2EnsureCode();
   send('auth-challenge', { need: true, hostId: S.clientId }, { to: id });
   if (fresh) {
-    setEvent('게스트가 참여를 시도하고 있어요 · 계속을 눌러 인증 코드를 확인하세요');
+    setEvent('친구가 참여를 시도하고 있어요 · 계속을 눌러 인증 코드를 확인하세요');
     auth2Paint();
   }
 }
@@ -19566,7 +19865,7 @@ function auth2Reveal(){
   AUTH2.revealed = true;
   auth2Paint(true);
   try { haptic(false); } catch (e) {}
-  setEvent('인증 코드가 보여요 · 게스트에게 6자리 코드를 알려주세요');
+  setEvent('인증 코드가 보여요 · 친구에게 6자리 코드를 알려주세요');
 }
 /* 호스트: 네이티브 Face ID 요청 → 결과는 window.__nativeBiometricResult 로 돌아온다 */
 function auth2RunFace(cb){
@@ -19587,7 +19886,7 @@ function auth2RunFace(cb){
     bridge.postMessage({
       type: 'auth',
       id: id,
-      reason: '게스트 참여 2차 인증 코드를 확인해요'
+      reason: '친구 참여 2차 인증 코드를 확인해요'
     });
     setEvent(auth2FaceKind() + '로 확인하는 중…');
   } catch (e) {
@@ -19651,7 +19950,7 @@ function onAuthNewCodeReq(m){
   AUTH2.revealed = false;
   auth2Paint(true);
   send('auth-challenge', { need: true, hostId: S.clientId, fresh: true }, { to: id });
-  setEvent('게스트가 새 코드를 요청했어요 · 계속을 눌러 새 코드를 확인하세요');
+  setEvent('친구가 새 코드를 요청했어요 · 계속을 눌러 새 코드를 확인하세요');
   toast('새 인증 코드를 만들었어요', 2200);
 }
 /* 호스트: 게스트가 보낸 6자리 코드를 대조한다 */
@@ -19680,8 +19979,8 @@ function onAuthSubmit(m){
     sendWelcome(id);
     updatePeers();
     auth2Paint();
-    setEvent('인증 완료 · 게스트가 들어왔어요 · ' + (Object.keys(S.guests).length + 1) + '/' + MAXD + '대 연결');
-    toast('게스트 인증 완료 · ' + (Object.keys(S.guests).length + 1) + '/' + MAXD + '대', 2000);
+    setEvent('인증 완료 · 친구가 들어왔어요 · ' + (Object.keys(S.guests).length + 1) + '/' + MAXD + '대 연결');
+    toast('친구 인증 완료 · ' + (Object.keys(S.guests).length + 1) + '/' + MAXD + '대', 2000);
     return;
   }
   AUTH2.tries[id] = (AUTH2.tries[id] || 0) + 1;
@@ -19694,7 +19993,7 @@ function onAuthSubmit(m){
     return;
   }
   send('auth-result', { ok: false, left: Math.max(0, AUTH2_TRIES - AUTH2.tries[id]) }, { to: id });
-  setEvent('인증 코드가 맞지 않아요 · 게스트가 다시 입력할 수 있어요');
+  setEvent('인증 코드가 맞지 않아요 · 친구가 다시 입력할 수 있어요');
   auth2Paint();
 }
 /* 게스트: 인증 창 열고 닫기 */
@@ -19712,7 +20011,7 @@ function auth2Open(){
   if (go) go.disabled = true;
   el.classList.remove('hidden');
   try { auth2PaintBoxes(); } catch (eB) {}
-  setEvent('호스트 인증이 필요해요 · 6자리 인증 코드를 입력해 주세요');
+  setEvent('방장 인증이 필요해요 · 6자리 인증 코드를 입력해 주세요');
   setTimeout(function(){ try { if (inp && document.activeElement !== inp) inp.focus(); } catch (e) {}
     try { auth2PaintBoxes(); } catch (eB2) {} }, 280);
 }
@@ -19735,7 +20034,7 @@ function auth2Submit(){
   var inp = $('auth-input');
   var code = inp ? String(inp.value || '').replace(/[^0-9]/g, '').slice(0, 6) : '';
   if (code.length !== 6) { auth2Err('6자리 숫자를 모두 입력해 주세요'); return; }
-  if (!S.hostId) { auth2Err('호스트를 찾는 중이에요 · 잠시 후 다시 시도해 주세요'); return; }
+  if (!S.hostId) { auth2Err('방장을 찾는 중이에요 · 잠시 후 다시 시도해 주세요'); return; }
   AUTH2.busy = true;
   auth2Err('');
   if ($('auth-submit')) $('auth-submit').disabled = true;
@@ -19746,7 +20045,7 @@ function auth2Submit(){
     if (!AUTH2.need) return;
     AUTH2.busy = false;
     if ($('auth-submit')) $('auth-submit').disabled = false;
-    auth2Err('호스트 응답이 없어요 · 잠시 후 다시 시도해 주세요');
+    auth2Err('방장 응답이 없어요 · 잠시 후 다시 시도해 주세요');
   }, 6000);
 }
 /* 게스트: 호스트가 인증을 요구함 */
@@ -19755,11 +20054,11 @@ function onAuthChallenge(m){
   noteHostId(m.hostId || m.from);
   markHost();
   if (AUTH2.need) {            /* 이미 입력 중이면 입력값을 건드리지 않는다 (요구가 다시 와도) */
-    if (m.fresh) { toast('새 코드가 도착했어요 · 호스트 화면의 코드를 입력해 주세요', 2600); auth2Err(''); }
+    if (m.fresh) { toast('새 코드가 도착했어요 · 방장 화면의 코드를 입력해 주세요', 2600); auth2Err(''); }
     return;
   }
   auth2Open();
-  if (m.fresh) toast('새 코드가 도착했어요 · 호스트 화면의 코드를 입력해 주세요', 2600);
+  if (m.fresh) toast('새 코드가 도착했어요 · 방장 화면의 코드를 입력해 주세요', 2600);
 }
 /* 게스트: 대조 결과 */
 function onAuthResult(m){
@@ -19769,7 +20068,7 @@ function onAuthResult(m){
   if (m.ok) {
     AUTH2.passed = true;
     auth2Close();
-    setEvent('인증 완료 · 호스트와 연결하고 있어요…');
+    setEvent('인증 완료 · 방장과 연결하고 있어요…');
     toast('인증 완료 · 방에 들어왔어요', 2000);
     /* 호스트가 바로 welcome 을 보내지만, 혹시 놓쳤으면 한 번 더 물어본다 */
     if (S.hostId) send('state-req', null, { to: S.hostId });
@@ -19790,7 +20089,7 @@ function onAuthResult(m){
 function onAuthOff(){
   if (S.role !== 'guest' || !AUTH2.need) return;
   auth2Close();
-  setEvent('호스트가 2차 인증을 껐어요 · 다시 연결하는 중…');
+  setEvent('방장이 2차 인증을 껐어요 · 다시 연결하는 중…');
   send('hello');
 }
 /* 게스트: 호스트가 '모르는 시도임' 으로 거절 — 창을 닫고 방에서 나간다 */
@@ -19799,8 +20098,8 @@ function onAuthRejected(){
   auth2Close();
   AUTH2.need = false;
   AUTH2.passed = false;
-  setEvent('호스트가 참여를 거절했어요');
-  toast('호스트가 참여를 거절했어요', 3400);
+  setEvent('방장이 참여를 거절했어요');
+  toast('방장이 참여를 거절했어요', 3400);
   try { haptic(true); } catch (e) {}
   try { if (S.room) leaveRoom(); } catch (e1) {}
   try { showScreen('home'); } catch (e2) {}
@@ -19808,11 +20107,11 @@ function onAuthRejected(){
 /* 게스트: '새 코드 요청' — 호스트에게 새 6자리 코드를 만들어 달라고 한다 */
 function auth2AskNewCode(){
   if (S.role !== 'guest' || !AUTH2.need) return;
-  if (!S.hostId) { auth2Err('호스트를 찾는 중이에요 · 잠시 후 다시 시도해 주세요'); return; }
+  if (!S.hostId) { auth2Err('방장을 찾는 중이에요 · 잠시 후 다시 시도해 주세요'); return; }
   auth2Err('');
   send('auth-newcode', { need: true }, { to: S.hostId });
-  setEvent('호스트에게 새 코드를 요청했어요');
-  toast('새 코드를 요청했어요 · 호스트 화면을 봐 주세요', 2400);
+  setEvent('방장에게 새 코드를 요청했어요');
+  toast('새 코드를 요청했어요 · 방장 화면을 봐 주세요', 2400);
 }
 
 function initUI(){
@@ -19934,7 +20233,7 @@ function initUI(){
 
   $('btn-notice-wait').addEventListener('click', function(){
     hideRoomNotice();
-    toast('호스트 응답을 계속 기다릴게요', 2000);
+    toast('방장 응답을 계속 기다릴게요', 2000);
   });
 
   $('status-pill').addEventListener('click', function(){
@@ -19976,7 +20275,7 @@ function initUI(){
     AUTH2.revealed = true;
     auth2Paint(true);
     try { haptic(true); } catch (eAH) {}
-    toast('새 인증 코드를 만들었어요 · 게스트에게 새 코드를 알려주세요', 2600);
+    toast('새 인증 코드를 만들었어요 · 친구에게 새 코드를 알려주세요', 2600);
   });
   if ($('auth-code')) {
     $('auth-code').addEventListener('click', auth2CopyCode);
@@ -20157,7 +20456,7 @@ function initUI(){
   $('q-list').addEventListener('click', function(e){
     var b = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
     var row = e.target && e.target.closest ? e.target.closest('.q-row') : null;
-    if (S.role !== 'host') { if (b || row) toast('재생목록은 호스트 기기에서 정해요', 2000); return; }
+    if (S.role !== 'host') { if (b || row) toast('재생목록은 방장 기기에서 정해요', 2000); return; }
     if (b) {
       var i0 = parseInt(b.getAttribute('data-i'), 10);
       var act = b.getAttribute('data-act');
@@ -20213,17 +20512,17 @@ function initUI(){
           if (Object.keys(S.guests).length) {
             sendFileToGuests();
           } else {
-            setEvent('곡을 불러왔어요 · 게스트가 들어오면 자동으로 보내요');
+            setEvent('곡을 불러왔어요 · 친구가 들어오면 자동으로 보내요');
           }
         } else {
           send('file-too-big', { name: S.fileName, size: S.fileSize });
           toast('8MB가 넘어서 자동 전송은 안 돼요');
-          setEvent('게스트는 같은 파일을 직접 선택해야 해요');
+          setEvent('친구는 같은 파일을 직접 선택해야 해요');
         }
       } else if (S.playing) {
-        setEvent('내 파일로 동시 재생에 합류했어요 · 호스트와 같은 위치예요');
+        setEvent('내 파일로 동시 재생에 합류했어요 · 방장과 같은 위치예요');
       } else {
-        setEvent('곡을 불러왔어요 · 호스트 재생을 기다리는 중');
+        setEvent('곡을 불러왔어요 · 방장 재생을 기다리는 중');
       }
     });
   });
@@ -20235,7 +20534,7 @@ function initUI(){
   if ($('btn-next')) $('btn-next').addEventListener('click', function(){ unlockAudio(); queueNext(); });
   function seekBy(sec){
     if (!mediaHas()) { toast('먼저 음원이나 영상을 불러와 주세요'); return; }
-    if (S.role !== 'host') { toast('기준 기기에서 옮겨 주세요'); return; }
+    if (S.role !== 'host') { toast('방장 기기에서 옮겨 주세요'); return; }
     var dur = mediaDuration();
     var target = mediaPos() + sec;
     if (dur > 0) target = clamp(target, 0, Math.max(0, dur - 0.2));
@@ -20275,13 +20574,13 @@ function initUI(){
   if ($('fs-close')) $('fs-close').addEventListener('click', closeFullscreen);
   if ($('fs-play')) $('fs-play').addEventListener('click', function(){ unlockAudio(); togglePlay(); });
   /* 이전·다음 곡 — 방 화면(#btn-prev/#btn-next)과 같은 queuePrev/queueNext · 같은 흐림 표정 (12/01)
-     · 게스트에게는 방 화면보다 한 걸음 더 친절하게 한 줄 안내만 (곡을 바꾸지는 않는다) */
+     · 친구에게는 방 화면보다 한 걸음 더 친절하게 한 줄 안내만 (곡을 바꾸지는 않는다) */
   if ($('fs-prev')) $('fs-prev').addEventListener('click', function(){
-    if (S.role !== 'host') { toast('곡 변경은 호스트 기기에서 해요', 1800); return; }
+    if (S.role !== 'host') { toast('곡 변경은 방장 기기에서 해요', 1800); return; }
     unlockAudio(); queuePrev();
   });
   if ($('fs-next')) $('fs-next').addEventListener('click', function(){
-    if (S.role !== 'host') { toast('곡 변경은 호스트 기기에서 해요', 1800); return; }
+    if (S.role !== 'host') { toast('곡 변경은 방장 기기에서 해요', 1800); return; }
     unlockAudio(); queueNext();
   });
   /* 5초 뒤·앞 — 방 화면의 #btn-back5/#btn-fwd5 와 같은 seekBy 를 쓴다 (12/01) */
@@ -20331,7 +20630,7 @@ function initUI(){
   if ($('fs-queue')) $('fs-queue').addEventListener('click', function(e){
     var row = e.target && e.target.closest ? e.target.closest('[data-fsq]') : null;
     if (!row) return;
-    if (S.role !== 'host') { toast('곡 변경은 호스트 기기에서 해요', 1800); return; }
+    if (S.role !== 'host') { toast('곡 변경은 방장 기기에서 해요', 1800); return; }
     playQueueItem(parseInt(row.getAttribute('data-fsq'), 10));
   });
   if ($('fs-art')) $('fs-art').addEventListener('click', function(){ if (FS.view !== 'lyrics') fsSetView('lyrics'); });
@@ -20357,7 +20656,7 @@ function initUI(){
 
   /* 전체 화면 가사 · 다른 가사 찾기 */
   if ($('fs-lyr-find')) $('fs-lyr-find').addEventListener('click', function(){
-    if (S.role === 'guest') { toast('가사는 호스트 기기에서 찾아요', 1800); return; }
+    if (S.role === 'guest') { toast('가사는 방장 기기에서 찾아요', 1800); return; }
     fsLyrSearch();
   });
 
@@ -20365,7 +20664,7 @@ function initUI(){
   function openTap(){
     try { if (FS.open) closeFullscreen(); } catch (e) {}
     /* 찍을 가사가 없으면 빈 패드부터 보여 주지 않는다 — 가사를 먼저 넣고 바로 이어 찍는다 (11/29)
-       (게스트는 가사를 고칠 수 없으니 지금처럼 패드부터) */
+       (친구는 가사를 고칠 수 없으니 지금처럼 패드부터) */
     if (S.role !== 'guest' && !tapLinesFrom(lyrEditText()).length) { lyrEditOpen(); return; }
     tapOpenUI();
   }
@@ -20727,14 +21026,14 @@ function initUI(){
       var ta = $('lyr-paste');
       var raw = ta ? ta.value : '';
       if (!raw.trim()) { toast('붙여넣은 가사가 없어요'); return; }
-      if (S.role !== 'host') { toast('가사는 호스트 기기에서 정해요'); return; }
+      if (S.role !== 'host') { toast('가사는 방장 기기에서 정해요'); return; }
       if (lyrInstall(raw, { source: 'paste', label: '붙여넣기', broadcast: true })) {
         toast('가사를 적용했어요');
         if (ta) ta.value = '';
       }
     });
     $('btn-lyr-file').addEventListener('click', function(){
-      if (S.role !== 'host') { toast('가사는 호스트 기기에서 불러와요'); return; }
+      if (S.role !== 'host') { toast('가사는 방장 기기에서 불러와요'); return; }
       var inp = $('lrc-input');
       if (!inp) return;
       inp.value = '';
@@ -20743,7 +21042,7 @@ function initUI(){
     $('lrc-input').addEventListener('change', function(e){
       var f = e.target.files && e.target.files[0];
       if (!f) return;
-      if (S.role !== 'host') { toast('가사는 호스트 기기에서 불러와요'); return; }
+      if (S.role !== 'host') { toast('가사는 방장 기기에서 불러와요'); return; }
       var reader = new FileReader();
       reader.onload = function(){
         var raw = String(reader.result || '');
@@ -20755,7 +21054,7 @@ function initUI(){
       reader.readAsText(f, 'utf-8');
     });
     $('btn-lyr-clear').addEventListener('click', function(){
-      if (S.role !== 'host') { toast('가사는 호스트 기기에서 지울 수 있어요'); return; }
+      if (S.role !== 'host') { toast('가사는 방장 기기에서 지울 수 있어요'); return; }
       lyrClear();
       toast('가사를 지웠어요');
     });
@@ -20886,7 +21185,7 @@ function initUI(){
 /* =========================================================
    초대 링크 · QR 코드 (11/29)
    ---------------------------------------------------------
-   · 링크는 ?room=XXXX — 열면 게스트로 바로 그 방에 들어간다
+   · 링크는 ?room=XXXX — 열면 친구로 바로 그 방에 들어간다
    · QR 은 외부 CDN 없이 이 파일 안에서 직접 만든다 (바이트 모드 · 버전1~5 · 오류정정 L)
      → 오프라인·제한 환경에서도 항상 같은 결과
    ========================================================= */
@@ -22977,7 +23276,7 @@ function plLoad(id){
     try { updateTransport(); } catch (e4) {}
   }
   var head = guest ? '' : ('‘' + p.name + '’ 불러왔어요 · ' + plMeta(p));
-  var tail = (ytTracks.length && (plIsOffline() || guest)) ? (plIsOffline() ? ' · 오프라인이라 유튜브 곡은 연결되면 재생돼요' : ' · 게스트는 방 목록을 바꿀 수 없어요')
+  var tail = (ytTracks.length && (plIsOffline() || guest)) ? (plIsOffline() ? ' · 오프라인이라 유튜브 곡은 연결되면 재생돼요' : ' · 친구는 방 목록을 바꿀 수 없어요')
     : (ytTracks.length ? ' · 곡을 누르면 재생돼요' : '');
   if (!fileTrack) {
     plNote((head || '‘' + p.name + '’') + tail + (guest && !ytTracks.length ? ' · 플레이리스트를 불러오려면 방을 나가 주세요' : ''), 'ok');
@@ -23055,9 +23354,9 @@ function plOfflineUI(){
     if (document.body && document.body.classList) document.body.classList.toggle('offline-mode', off);
   } catch (e) {}
   var sub = document.querySelector ? document.querySelector('#btn-host .mode-text small') : null;
-  if (sub) sub.textContent = off ? '오프라인 · 혼자 듣기 (저장한 목록 재생)' : (PL_HOME_SUB || '이 기기가 기준 · 호스트 · 최대 5대');
+  if (sub) sub.textContent = off ? '오프라인 · 혼자 듣기 (저장한 목록 재생)' : (PL_HOME_SUB || '이 기기가 기준 · 방장 · 최대 5대');
   var gsub = document.querySelector ? document.querySelector('#btn-guest .mode-text small') : null;
-  if (gsub) gsub.textContent = off ? '오프라인 · 연결되면 참여할 수 있어요' : (PL_GUEST_SUB || '코드 4자리 입력 · 게스트');
+  if (gsub) gsub.textContent = off ? '오프라인 · 연결되면 참여할 수 있어요' : (PL_GUEST_SUB || '코드 4자리 입력 · 친구');
 }
 var PL_HOME_SUB = '', PL_GUEST_SUB = '';
 
@@ -23175,7 +23474,7 @@ function ntSyncWord(){
   if (!S.room) return '대기 중';
   if (S.role === 'host') return Object.keys(S.guests).length ? '동기화 중' : '혼자 듣는 중';
   if (S.roomClosed) return '방 닫힘';
-  if (!S.hostOnline) return '호스트 대기';
+  if (!S.hostOnline) return '방장 대기';
   return S.synced ? '동기화 완료' : '맞추는 중';
 }
 
@@ -23469,7 +23768,7 @@ function ntxSend(obj){
   return false;
 }
 /* 시트·모달·오버레이가 떠 있는지 — 떠 있는 동안엔 네이티브 탭바·미니 플레이어를 숨긴다 (12/02)
-   ('이 방을 나가시겠어요?' 의 취소 버튼이 탭바에 가려지던 제보) */
+   ('이 방을 나갈까요?' 의 취소 버튼이 탭바에 가려지던 제보) */
 function ntOverlayOpen(){
   try {
     var list = document.querySelectorAll('.sheet-wrap, .overlay');
@@ -24244,7 +24543,7 @@ function plInit(){
   if (typeof requestSong === 'function') {
     var baseReq = requestSong;
     requestSong = function(it){
-      if (plIsOffline()) { plOfflineToast('호스트에게 곡을 보내는 것은'); return false; }
+      if (plIsOffline()) { plOfflineToast('방장에게 곡을 보내는 것은'); return false; }
       return baseReq(it);
     };
   }
@@ -24459,7 +24758,7 @@ function seekDragBind(wrapId, inputId, fsMode){
     try { EQ.sig = ''; } catch (e) {}
   }
   function hostOk(){
-    if (S.role !== 'host') { toast('호스트 기기에서 옮길 수 있어요', 1600); return false; }
+    if (S.role !== 'host') { toast('방장 기기에서 옮길 수 있어요', 1600); return false; }
     if (!mediaHas()) return false;
     return true;
   }
@@ -24587,6 +24886,92 @@ try {
     otpResend: function(){ return accOtpResend(); }
   };
 } catch (eAPI) {}
+
+/* =========================================================
+   12/15 — 처음 보는 친구도 바로 쓰는 화면 (동작)
+   · 홈 한 줄 검색 : 검색하면 내 방을 열고 그 곡을 바로 찾는다
+   · 사용법 시트 · 방 가사/재생목록/방 관리 탭
+   ========================================================= */
+(function(){
+  /* ── 방 탭 : 웹에서도 앱과 같은 한 벌로 ── */
+  var seg = $('rm-seg');
+  if (seg && seg.addEventListener) {
+    seg.addEventListener('click', function(e){
+      var b = e.target && e.target.closest ? e.target.closest('[data-rmtab]') : null;
+      if (!b) return;
+      try { rmSegGo(b.getAttribute('data-rmtab')); } catch (eR) {}
+    });
+  }
+  /* 들어오면 늘 '가사' 자리에서 시작한다 (앱과 같은 결) */
+  try {
+    var roomEl = $('screen-room');
+    if (roomEl && !/(^|\s)rm-(lyrics|list|manage)(\s|$)/.test(roomEl.className)) roomEl.classList.add('rm-lyrics');
+  } catch (eR0) {}
+
+  /* ── 사용법 시트 ── */
+  function helpOpen(){ var o = $('help-overlay'); if (o) o.classList.remove('hidden'); }
+  function helpClose(){ var o = $('help-overlay'); if (o) o.classList.add('hidden'); }
+  if ($('btn-help')) $('btn-help').addEventListener('click', function(){ unlockAudio(); helpOpen(); });
+  if ($('btn-help-room')) $('btn-help-room').addEventListener('click', function(){ helpOpen(); });
+  if ($('help-ok')) $('help-ok').addEventListener('click', helpClose);
+  if ($('help-backdrop')) $('help-backdrop').addEventListener('click', helpClose);
+  if (document.addEventListener) {
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape') helpClose(); });
+  }
+
+  /* ── 방 · 내 파일 한 번에 고르기 (맨 위 검색 줄 옆) ── */
+  if ($('add-file')) $('add-file').addEventListener('click', function(){
+    unlockAudio();
+    if ($('file-input')) { $('file-input').value = ''; $('file-input').click(); }
+  });
+
+  /* ── 홈 한 줄 검색 → 방을 열고 그 곡을 찾는다 ──
+     · 방을 먼저 열어야 방장 자격이 생기므로, 방 화면이 뜬 뒤에 검색을 건다
+     · 검색만 하고 재생은 누르게 둔다 (소리가 갑자기 나지 않게) */
+  var HOME = { q: '', timer: null, tries: 0 };
+  function homeSearchRun(){
+    var v = HOME.q;
+    if (!v) return;
+    HOME.q = '';
+    try { if ($('yt-url')) $('yt-url').value = v; } catch (e1) {}
+    try { ytSubmit(v); } catch (e2) {}
+    try { setEvent('“' + v + '” 를 찾고 있어요 · 결과에서 재생을 눌러 주세요'); } catch (e3) {}
+  }
+  function homeSearchGo(){
+    var el = $('home-q');
+    if (!el) return;
+    var v = String(el.value == null ? '' : el.value).trim();
+    if (!v) { toast('곡 이름이나 유튜브 링크를 넣어 주세요', 2200); try { el.focus(); } catch (e) {} return; }
+    unlockAudio();
+    HOME.q = v;
+    HOME.tries = 0;
+    if ($('btn-host')) $('btn-host').click();
+    if (HOME.timer) clearInterval(HOME.timer);
+    HOME.timer = setInterval(function(){
+      HOME.tries++;
+      var inRoom = false;
+      try { inRoom = !!(S.room && document.querySelector('#screen-room.active')); } catch (e) {}
+      if (inRoom) { clearInterval(HOME.timer); HOME.timer = null; setTimeout(homeSearchRun, 320); return; }
+      if (HOME.tries > 50) { clearInterval(HOME.timer); HOME.timer = null; HOME.q = ''; }
+    }, 120);
+  }
+  if ($('home-go')) $('home-go').addEventListener('click', homeSearchGo);
+  if ($('home-q')) $('home-q').addEventListener('keydown', function(e){
+    if (e.key === 'Enter') { e.preventDefault(); homeSearchGo(); }
+  });
+
+  /* 방 밖(홈) 검색만으로 들어온 경우 안내 — 검색 줄이 비어 있으면 무엇을 하면 되는지 */
+  try { renderAddHint(); } catch (eH) {}
+})();
+
+function renderAddHint(){
+  var el = $('add-hint');
+  if (!el) return;
+  var guest = (typeof S !== 'undefined' && S.role === 'guest');
+  el.textContent = guest
+    ? '찾은 곡에서 ‘추가 요청’을 누르면 방장이 넣어 줘요'
+    : '곡 이름을 넣거나 유튜브 링크를 붙여넣어요';
+}
 
 })();
 </script>
