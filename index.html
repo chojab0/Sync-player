@@ -6145,6 +6145,97 @@ html[data-theme="light"] .hs-field:focus-within,
 html[data-theme="aero"] .hs-field:focus-within{border-color:rgba(10,159,110,.5);background:#fff}
 .hs-hint{margin:9px 2px 0;font-size:11px;line-height:1.5;color:var(--dim2);letter-spacing:-.01em}
 
+/* ── 검색 자동완성 · 미리보기 판 (12/16) ────────────────────
+   · 홈 한 줄 검색(#home-q)과 방 '노래 찾기'(#yt-url)가 같은 판(.sg-panel)을 쓴다
+   · 입력칸 바로 아래에 겹쳐 뜨고(position:absolute), 아래 카드에 가리지 않게 z-index 를 준다
+   · 높이는 화면의 58%(최대 420px, 좁은 화면 360px)까지만 — 넘치면 판 안에서 스크롤한다
+   · 색은 테마 변수(--txt·--dim·--dim2·--mint)만 쓰고, 판 배경만 테마별로 손본다 */
+.hs-wrap{position:relative}
+.sg-host{position:relative}
+/* 판이 열린 동안 그 카드 자체를 위로 올린다 — .card 의 backdrop-filter 가 만드는
+   겹침 문맥 안에 판이 갇혀 아래 카드에 가리는 것을 막는다 (flex 자식은 z-index 가 먹는다) */
+.home-search.sg-open{z-index:30}
+#add-card.sg-open{position:relative;z-index:30}
+.sg-panel{
+  position:absolute;left:0;right:0;top:calc(100% + 7px);z-index:74;
+  padding:6px;border-radius:18px;
+  background:rgba(26,26,29,.975);
+  border:1px solid rgba(255,255,255,.12);
+  box-shadow:0 26px 56px -22px rgba(0,0,0,.9),0 2px 10px rgba(0,0,0,.32);
+  backdrop-filter:blur(28px) saturate(140%);-webkit-backdrop-filter:blur(28px) saturate(140%);
+  max-height:min(58vh,420px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  animation:sgIn .16s cubic-bezier(.22,1,.36,1) both;
+}
+.sg-panel[hidden]{display:none}
+@keyframes sgIn{from{opacity:0;transform:translateY(-5px) scale(.994)}to{opacity:1;transform:none}}
+.sg-sec{
+  padding:8px 10px 4px;font-size:9.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--dim2);
+}
+.sg-row{
+  display:flex;align-items:center;gap:10px;width:100%;min-width:0;
+  padding:9px 10px;border-radius:12px;text-align:left;color:var(--txt);
+  transition:background .13s ease;
+}
+/* 새 검색어로 처음 그릴 때만 한 줄씩 쭈르르 — 미리보기가 늦게 도착해 다시 그릴 때는
+   이미 보이던 연관 검색어가 깜박이지 않게 애니메이션을 걸지 않는다 */
+.sg-row.sg-in{animation:sgRow .2s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0) * 26ms)}
+@keyframes sgRow{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+.sg-row.on{background:rgba(var(--mint-rgb),.15)}
+.sg-row:active{background:rgba(var(--mint-rgb),.2)}
+.sg-mag{flex:0 0 auto;width:15px;height:15px;color:var(--dim2)}
+.sg-q-tx{
+  flex:1 1 auto;min-width:0;font-size:14px;font-weight:550;letter-spacing:-.014em;line-height:1.35;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.sg-q-tx b{color:var(--mint);font-weight:750}
+.sg-q-go{
+  flex:0 0 auto;font-size:10.5px;font-weight:700;letter-spacing:-.01em;color:var(--dim2);
+  padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.06);
+}
+.sg-row.on .sg-q-go{color:var(--mint);background:rgba(var(--mint-rgb),.16)}
+.sg-thumb{
+  flex:0 0 auto;width:58px;height:33px;border-radius:8px;object-fit:cover;
+  background:rgba(255,255,255,.07);display:block;
+}
+.sg-meta{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sg-meta strong{
+  font-size:12.5px;font-weight:600;line-height:1.32;letter-spacing:-.012em;color:var(--txt);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.sg-meta small{font-size:10.5px;font-weight:500;color:var(--dim2);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg-go{
+  flex:0 0 auto;font-size:11px;font-weight:700;letter-spacing:-.01em;color:var(--mint);
+  padding:5px 11px;border-radius:999px;background:rgba(var(--mint-rgb),.14);border:1px solid rgba(var(--mint-rgb),.26);
+}
+.sg-row.on .sg-go{background:rgba(var(--mint-rgb),.22)}
+.sg-ico{
+  flex:0 0 auto;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;
+  font-size:11px;color:var(--mint);background:rgba(var(--mint-rgb),.14);border:1px solid rgba(var(--mint-rgb),.26);
+}
+.sg-load{display:flex;align-items:center;gap:5px;padding:10px 11px 12px}
+.sg-load i{width:5px;height:5px;border-radius:50%;background:var(--dim2);opacity:.45;animation:sgDot 1s ease-in-out infinite}
+.sg-load i:nth-child(2){animation-delay:.14s}
+.sg-load i:nth-child(3){animation-delay:.28s}
+@keyframes sgDot{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:.85;transform:translateY(-2px)}}
+.sg-note{padding:9px 11px 11px;font-size:11px;line-height:1.5;color:var(--dim2);letter-spacing:-.01em}
+/* 테마별 판 배경 — 다크는 기본값, 나머지 넷만 손본다 */
+html[data-theme="light"] .sg-panel{background:rgba(255,255,255,.985);border-color:rgba(0,0,0,.08);box-shadow:0 24px 48px -24px rgba(0,0,0,.38),0 2px 8px rgba(0,0,0,.06)}
+html[data-theme="light"] .sg-q-go{background:rgba(0,0,0,.05)}
+html[data-theme="light"] .sg-thumb{background:rgba(0,0,0,.06)}
+html[data-theme="aero"] .sg-panel{background:linear-gradient(180deg,rgba(255,255,255,.99),rgba(233,250,255,.985));border-color:rgba(255,255,255,.95);box-shadow:0 24px 48px -26px rgba(6,64,84,.34),0 2px 8px rgba(6,64,84,.08)}
+html[data-theme="aero"] .sg-q-go{background:rgba(8,48,61,.07)}
+html[data-theme="neon"] .sg-panel{background:rgba(4,10,14,.975);border-color:rgba(0,245,212,.3);box-shadow:0 0 26px rgba(0,245,212,.16),0 22px 46px -26px rgba(0,0,0,.9)}
+html[data-theme="neon"] .sg-row.on{background:rgba(var(--mint-rgb),.18);box-shadow:0 0 16px rgba(0,245,212,.14)}
+html[data-theme="cover"] .sg-panel{background:linear-gradient(180deg,rgba(20,20,24,.975),rgba(12,12,16,.965));border-color:var(--cover-glass,rgba(255,255,255,.12));box-shadow:0 22px 46px -22px rgba(0,0,0,.8)}
+html[data-theme="cover"] .sg-thumb{background:rgba(255,255,255,.07)}
+@media (max-width:430px){
+  .sg-panel{max-height:min(58vh,360px);border-radius:16px}
+  .sg-q-tx{font-size:13.5px}
+  .sg-row{padding:9px 8px}
+  .sg-thumb{width:52px;height:30px}
+}
+
 /* 홈 · 사용법 링크 */
 .help-link{
   display:inline-flex;align-items:center;gap:7px;align-self:center;
@@ -6408,11 +6499,16 @@ html:not(.is-native) body:not(.ui-classic) #screen-room .sync-card .tune-reset{
   </div>
   <!-- 12/15 — 처음 온 사람이 방부터 만들지 않고 노래부터 찾을 수 있게 -->
   <div class="home-search" id="home-search">
-    <div class="hs-field">
-      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="6.6"/><path d="M16 16l4.2 4.2"/></svg>
-      <input class="hs-input" id="home-q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false"
-             enterkeyhint="search" placeholder="노래 제목 · 가수 · 유튜브 링크">
-      <button class="hs-go" id="home-go" type="button">듣기</button>
+    <div class="hs-wrap">
+      <div class="hs-field">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="6.6"/><path d="M16 16l4.2 4.2"/></svg>
+        <input class="hs-input" id="home-q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false"
+               role="combobox" aria-autocomplete="list" aria-controls="home-sg" aria-expanded="false"
+               enterkeyhint="search" placeholder="노래 제목 · 가수 · 유튜브 링크">
+        <button class="hs-go" id="home-go" type="button">듣기</button>
+      </div>
+      <!-- 12/16 — 두 글자만 처도 연관 검색어와 곡 미리보기가 아래로 쫙 뜬다 -->
+      <div class="sg-panel" id="home-sg" role="listbox" aria-label="연관 검색어와 곡 미리보기" hidden></div>
     </div>
     <p class="hs-hint">검색해서 고르면 내 방이 열리고 바로 들을 수 있어요</p>
   </div>
@@ -6457,7 +6553,7 @@ html:not(.is-native) body:not(.ui-classic) #screen-room .sync-card .tune-reset{
     </button>
     <button class="upd-link" id="btn-upd" type="button">
       <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11"/><path d="M7.8 10.4 12 14.6l4.2-4.2"/><path d="M4.5 18.5h15"/></svg>
-      v2.8 업데이트 내역
+      v2.9 업데이트 내역
     </button>
   </div>
 </section>
@@ -6539,10 +6635,15 @@ html:not(.is-native) body:not(.ui-classic) #screen-room .sync-card .tune-reset{
       <span class="add-title">노래 찾기</span>
       <button class="ghost-btn add-file" id="add-file" type="button">내 파일</button>
     </div>
-    <div class="yt-form" id="yt-form">
-      <input class="yt-url" id="yt-url" type="text" inputmode="search" autocomplete="off" autocapitalize="off"
-             spellcheck="false" enterkeyhint="search" placeholder="유튜브 검색어 또는 링크">
-      <button class="yt-go" id="btn-yt-load" type="button">찾기</button>
+    <div class="sg-host" id="yt-sg-host">
+      <div class="yt-form" id="yt-form">
+        <input class="yt-url" id="yt-url" type="text" inputmode="search" autocomplete="off" autocapitalize="off"
+               spellcheck="false" role="combobox" aria-autocomplete="list" aria-controls="yt-sg" aria-expanded="false"
+               enterkeyhint="search" placeholder="유튜브 검색어 또는 링크">
+        <button class="yt-go" id="btn-yt-load" type="button">찾기</button>
+      </div>
+      <!-- 12/16 — 방 안 '노래 찾기'도 같은 자동완성 · 미리보기 판을 쓴다 -->
+      <div class="sg-panel" id="yt-sg" role="listbox" aria-label="연관 검색어와 곡 미리보기" hidden></div>
     </div>
     <div class="yt-results" id="yt-results">
       <div class="yt-state" id="yt-state" hidden></div>
@@ -7333,7 +7434,7 @@ html:not(.is-native) body:not(.ui-classic) #screen-room .sync-card .tune-reset{
       </div>
       <p class="set-hint" id="set-lowdata-hint">셀룰러에서는 유튜브를 가장 낮은 화질(144p)로 틀고, 검색 그림도 작게 불러와요</p>
       <div class="set-foot">
-        <button class="set-upd-btn" id="set-upd" type="button">v2.8 업데이트 내역 보기</button>
+        <button class="set-upd-btn" id="set-upd" type="button">v2.9 업데이트 내역 보기</button>
       </div>
     </div>
   </div>
@@ -7596,15 +7697,16 @@ html:not(.is-native) body:not(.ui-classic) #screen-room .sync-card .tune-reset{
           <span class="upd-core">SYNC</span>
         </div>
         <div class="upd-hero-txt">
-          <strong class="upd-ver" id="upd-ver">v2.8</strong>
-          <span class="upd-tag" id="upd-tag">카드가 비던 문제 · 탭바 뒤 카드 · 접기 버튼</span>
+          <strong class="upd-ver" id="upd-ver">v2.9</strong>
+          <span class="upd-tag" id="upd-tag">두 글자만 처도 뜨는 연관 검색어 · 곡 미리보기</span>
         </div>
       </div>
       <p class="upd-label">바뀐 점</p>
       <ul class="upd-list" id="upd-list">
-        <li><b>카드가 사라지지 않아요</b><span>스크롤하거나 유튜브를 트는 동안 유튜브 카드와 재생 컨트롤이 한두 프레임 비어 보이던 것을 잡았어요. 앱 화면 안에서 스크롤 상자를 더 가볍게 그리고, 스크롤이 멈추면 빈 자리를 한 번 쓸어 넣어요.</span></li>
-        <li><b>마지막 카드는 늘 탭바 위로</b><span>아래 여백이 키보드·탭바 상태에 따라 줄어들던 것을 고쳤어요. 끝까지 내리면 어떤 카드도 탭바 뒤로 숨지 않아요.</span></li>
-        <li><b>유튜브 접기 버튼</b><span>카드 오른쪽 위에서 점처럼 작게 보이던 화살표를 또렷한 꺾쇠로 바꿨어요. 접으면 오른쪽을 가리켜요.</span></li>
+        <li><b>검색하면 밑에 바로 떠요</b><span>홈 검색칸과 방의 <b>노래 찾기</b> 모두, 두 글자만 치면 연관 검색어가 줄줄이 떠요(“잔나” → 잔나비·잔나비 콘서트…). 입력을 멈추면 바로 채워져요.</span></li>
+        <li><b>곡 미리보기</b><span>같은 판 아래에 실제 유튜브 곡 4개가 표지·채널·길이와 함께 보여요. 누르면 방이 열리면서 그 곡이 바로 재생되고, 친구는 방장에게 요청으로 가요.</span></li>
+        <li><b>링크는 한 줄로</b><span>유튜브 링크를 붙여넣으면 검색 대신 “유튜브 링크 바로 재생” 한 줄만 떠서, 한 번 누르면 바로 틀어져요.</span></li>
+        <li><b>키보드·TV 리모컨도</b><span>↑/↓로 고르고 Enter로 선택, Esc로 닫혀요. 바깥을 누르면 알아서 접히고, 테마 5종 어디서든 같은 결로 보여요.</span></li>
       </ul>
       <p class="upd-note">버튼 누를 때 오는 짧은 진동은 설정에서 끌 수 있어요. (아이폰 iOS 18+ · 갤럭시)</p>
       <div class="upd-more-wrap">
@@ -7612,6 +7714,13 @@ html:not(.is-native) body:not(.ui-classic) #screen-room .sync-card .tune-reset{
       </div>
       <div class="upd-history" id="upd-history" hidden>
         <div>
+          <div class="upd-hist">
+            <strong>v2.8</strong>
+            <ul>
+              <li>스크롤·유튜브 재생 중 카드가 한두 프레임 비어 보이던 문제, 마지막 카드가 탭바 뒤로 숨던 여백</li>
+              <li>유튜브 접기 버튼을 또렷한 꺾쇠로</li>
+            </ul>
+          </div>
           <div class="upd-hist">
             <strong>v2.7</strong>
             <ul>
@@ -7957,7 +8066,7 @@ function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
    · 홈 화면의 'v2.5 업데이트 내역' 버튼으로 언제든 다시 연다
    · '더 알아보기'는 시트를 닫지 않고 카드 안에서 펼쳐진다
    ========================================================= */
-var UPD = { ver: '2.8', key: 'sync.seenVer', open: false, more: false, timer: 0, pending: false };
+var UPD = { ver: '2.9', key: 'sync.seenVer', open: false, more: false, timer: 0, pending: false };
 
 function updSeen(){
   try { return String(window.localStorage.getItem(UPD.key) || '') === UPD.ver; } catch (e) { return true; }
@@ -11500,6 +11609,352 @@ function searchAdd(it){
   toast('재생목록에 담았어요 · ' + S.list.length + '곡', 1800);
   return true;
 }
+
+/* =========================================================
+   검색 자동완성 · 미리보기 (12/16)
+   ---------------------------------------------------------
+   · 홈 한 줄 검색(#home-q)과 방 '노래 찾기'(#yt-url) 두 칸이 같은 판을 쓴다
+   · 두 글자부터 220ms 디바운스로 ① 연관 검색어(유튜브 추천) ② 곡 미리보기(상위 4개)
+   · 연관 검색어는 suggestqueries.google.com JSONP — 이 주소는 CORS 헤더를 주지 않아서
+     fetch 로는 못 읽고 script 태그로 받는다 (응답이 EUC-KR 이라 oe/ie=utf-8 을 붙여 UTF-8 로)
+   · 미리보기는 기존 Piped 검색을 그대로 쓴다 — 느리거나 실패해도 연관 검색어는 먼저 뜬다
+   · 유튜브 링크(또는 11자리 영상 ID)면 '유튜브 링크 바로 재생' 한 줄만 띄운다
+   · 키보드: ↑/↓ 이동 · Enter 고르기 · Esc 닫기 · 바깥 누르면 닫힘
+   ========================================================= */
+var SUG = { MIN: 2, WAIT: 220, MAX: 6, PREV: 4, JSONP_T: 2600 };
+var SUG_UI = {};        /* key → { input, panel, host, rows, active, q, token, open … } */
+var SUG_JSEQ = 0;       /* JSONP 콜백 이름 일련번호 */
+var SUG_PSEQ = 0;       /* 미리보기 요청 일련번호 — 새 요청이 오면 앞 요청의 답은 버린다 */
+
+function sugTrim(v){ return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
+
+/* 입력칸 하나에 판 하나를 묶는다 · handlers = { onQuery, onPlay, onLink } */
+function sugBind(key, inputId, panelId, hostId, handlers){
+  var input = $(inputId), panel = $(panelId);
+  if (!input || !panel || !input.addEventListener) return null;
+  var host = hostId ? $(hostId) : null;
+  if (!host) host = input.parentNode || null;
+  var st = {
+    key: key, input: input, panel: panel, host: host, h: handlers || {},
+    rows: [], active: -1, q: '', token: 0, t: null, open: false,
+    mode: '', linkId: '', sug: null, prev: null, prevErr: false
+  };
+  SUG_UI[key] = st;
+  input.addEventListener('input', function(){ sugInput(key); });
+  input.addEventListener('focus', function(){
+    var v = sugTrim(input.value);
+    if (!v || v.length < SUG.MIN) return;
+    if (st.open) return;
+    sugInput(key);
+  });
+  panel.addEventListener('click', function(e){
+    var row = e.target && e.target.closest ? e.target.closest('[data-sg]') : null;
+    if (!row) return;
+    e.preventDefault();
+    sugPick(key, parseInt(row.getAttribute('data-sg'), 10));
+  });
+  /* 판 안을 눌러도 입력칸 포커스가 안 뺏기게 (모바일 키보드가 내려가지 않게) */
+  if (panel.addEventListener) panel.addEventListener('mousedown', function(e){ e.preventDefault(); });
+  return st;
+}
+
+/* 값이 바뀔 때마다 — 링크면 바로 한 줄, 두 글자부터 디바운스 후 검색 */
+function sugInput(key){
+  var st = SUG_UI[key];
+  if (!st) return;
+  var v = sugTrim(st.input.value);
+  if (st.t) { clearTimeout(st.t); st.t = null; }
+  if (!v) { sugClose(key); return; }
+  var id = sugLinkId(v);
+  if (id) { st.q = v; st.linkId = id; st.mode = 'link'; st.token++; st.rows = []; st.active = -1; sugRender(key); return; }
+  /* 주소처럼 생겼는데 아직 영상 ID 가 없다 — 주소 조각을 검색어로 보내지 않고 판을 닫는다 */
+  if (/^(https?:\/\/|www\.)/i.test(v)) { sugClose(key); return; }
+  if (v.length < SUG.MIN) { sugClose(key); return; }
+  st.q = v;
+  st.t = setTimeout(function(){
+    st.t = null;
+    if (sugTrim(st.input.value).length >= SUG.MIN) sugRun(key, sugTrim(st.input.value));
+  }, SUG.WAIT);
+}
+
+/* 붙여넣은 값이 유튜브 주소(또는 11자리 ID)인지 */
+function sugLinkId(v){
+  if (!v) return null;
+  if (/^[A-Za-z0-9_-]{11}$/.test(v)) return v;
+  if (!/youtu\.?be|youtube\.com|youtube-nocookie/i.test(v)) return null;
+  try { return parseYouTubeId(v); } catch (e) { return null; }
+}
+
+/* 검색어 한 번 — 연관 검색어와 미리보기를 따로따로 받아 먼저 오는 것부터 그린다 */
+function sugRun(key, q){
+  var st = SUG_UI[key];
+  if (!st) return;
+  var token = ++st.token;
+  st.mode = 'find';
+  st.q = q;
+  st.sug = null;
+  st.prev = null;
+  st.prevErr = false;
+  st.active = -1;
+  st.rows = [];
+  sugRender(key);
+  sugJSONP(q, function(items){
+    var s2 = SUG_UI[key];
+    if (!s2 || s2.token !== token) return;
+    s2.sug = items || [];
+    sugRender(key);
+  });
+  sugPreviews(q, function(items){
+    var s2 = SUG_UI[key];
+    if (!s2 || s2.token !== token) return;
+    s2.prev = items || [];
+    s2.prevErr = !items;
+    sugRender(key);
+  });
+}
+
+/* 유튜브 추천 검색어 — JSONP (script 태그 · 콜백 정리 · 타임아웃) */
+function sugJSONP(q, cb){
+  if (typeof document === 'undefined' || !document.createElement) { cb(null); return; }
+  var name = '__syncSug' + (++SUG_JSEQ) + '_' + Math.floor(Math.random() * 1e6);
+  var s = null, done = false, timer = null;
+  function finish(items){
+    if (done) return;
+    done = true;
+    if (timer) { clearTimeout(timer); timer = null; }
+    try { if (s && s.parentNode) s.parentNode.removeChild(s); } catch (e) {}
+    try { delete window[name]; } catch (e) { try { window[name] = null; } catch (e2) {} }
+    cb(items);
+  }
+  try {
+    window[name] = function(data){
+      var out = [], arr = null, i, row, t;
+      try { arr = (data && data[1]) || null; } catch (e) { arr = null; }
+      if (arr && arr.length) {
+        for (i = 0; i < arr.length && out.length < SUG.MAX; i++) {
+          row = arr[i];
+          t = (row && typeof row === 'object') ? row[0] : row;
+          t = sugTrim(t);
+          if (t && out.indexOf(t) < 0) out.push(t);
+        }
+      }
+      finish(out.length ? out : null);
+    };
+    s = document.createElement('script');
+    s.async = true;
+    s.charset = 'utf-8';
+    s.onerror = function(){ finish(null); };
+    s.src = 'https://suggestqueries.google.com/complete/search?client=youtube&ds=yt&hl=ko&gl=kr'
+      + '&oe=utf-8&ie=utf-8&callback=' + name + '&q=' + encodeURIComponent(q);
+    timer = setTimeout(function(){ finish(null); }, SUG.JSONP_T);
+    (document.head || document.documentElement).appendChild(s);
+  } catch (e) { finish(null); }
+}
+
+/* 곡 미리보기 — 기존 Piped 검색을 차례로 시도, 앞의 4곡만 */
+function sugPreviews(q, cb){
+  var my = ++SUG_PSEQ;
+  var order = searchBackendOrder();
+  (function next(i){
+    if (my !== SUG_PSEQ) return;
+    if (i >= order.length) { cb(null); return; }
+    var b = order[i];
+    searchPiped(b.b.api, q).then(function(items){
+      if (my !== SUG_PSEQ) return;
+      if (items && items.length) {
+        SEARCH.prefer = b.i;
+        saveSearchPref(b.i);
+        cb(items.slice(0, SUG.PREV));
+      } else next(i + 1);
+    }, function(){
+      if (my !== SUG_PSEQ) return;
+      next(i + 1);
+    });
+  })(0);
+}
+
+/* 입력한 글자와 겹치는 앞부분을 강조 */
+function sugMark(text, q){
+  var t = String(text == null ? '' : text), s = String(q == null ? '' : q);
+  if (!s) return escHtml(t);
+  if (t.slice(0, s.length).toLowerCase() === s.toLowerCase()) {
+    return '<b>' + escHtml(t.slice(0, s.length)) + '</b>' + escHtml(t.slice(s.length));
+  }
+  return escHtml(t);
+}
+
+/* 판 그리기 — rows 는 키보드·클릭이 같은 순서로 쓰는 목록 */
+function sugRender(key){
+  var st = SUG_UI[key];
+  if (!st) return;
+  var rows = [], html = '', i, it, sub, guest = (typeof S === 'object' && S && S.role === 'guest');
+  var anim = (st.animQ !== st.q && !!st.q);      /* 새 검색어로 처음 그릴 때만 쭈르르 */
+  var ac = anim ? ' sg-in' : '';
+  if (st.mode === 'link') {
+    rows.push({ kind: 'link', id: st.linkId });
+    html = '<div class="sg-sec">유튜브 링크</div>' +
+      '<button class="sg-row sg-yt" type="button" data-sg="0" role="option">' +
+        '<span class="sg-ico">▶</span>' +
+        '<span class="sg-meta"><strong>' + (guest ? '유튜브 링크로 요청' : '유튜브 링크 바로 재생') + '</strong><small>youtu.be/' + escHtml(st.linkId) + '</small></span>' +
+        '<span class="sg-go">' + (guest ? '요청' : '재생') + '</span>' +
+      '</button>';
+  } else {
+    if (st.sug === null) {
+      html += '<div class="sg-sec">연관 검색어</div><div class="sg-load"><i></i><i></i><i></i></div>';
+    } else if (st.sug.length) {
+      html += '<div class="sg-sec">연관 검색어</div>';
+      for (i = 0; i < st.sug.length; i++) {
+        rows.push({ kind: 'q', text: st.sug[i] });
+        html += '<button class="sg-row sg-q' + ac + '" type="button" data-sg="' + (rows.length - 1) + '" role="option" style="--i:' + i + '">' +
+          '<svg class="sg-mag" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="6.4"/><path d="M16 16l4 4"/></svg>' +
+          '<span class="sg-q-tx">' + sugMark(st.sug[i], st.q) + '</span>' +
+          '<span class="sg-q-go">찾기</span></button>';
+      }
+    }
+    if (st.prev === null) {
+      html += '<div class="sg-sec">곡 미리보기</div><div class="sg-load"><i></i><i></i><i></i></div>';
+    } else if (st.prev.length) {
+      html += '<div class="sg-sec">곡 미리보기</div>';
+      for (i = 0; i < st.prev.length; i++) {
+        it = st.prev[i];
+        rows.push({ kind: 'play', item: it });
+        sub = [it.ch, it.dur ? fmtTime(it.dur) : ''].filter(Boolean).join(' · ');
+        html += '<button class="sg-row sg-prev' + ac + '" type="button" data-sg="' + (rows.length - 1) + '" role="option" style="--i:' + i + '">' +
+          '<img class="sg-thumb" src="https://i.ytimg.com/vi/' + it.id + '/mqdefault.jpg" alt="" loading="lazy" onerror="this.style.visibility=&#39;hidden&#39;">' +
+          '<span class="sg-meta"><strong>' + escHtml(it.title || ('유튜브 영상 · ' + it.id)) + '</strong><small>' + escHtml(sub || '유튜브 영상') + '</small></span>' +
+          '<span class="sg-go">' + (guest ? '요청' : '재생') + '</span></button>';
+      }
+    } else if (st.prevErr) {
+      html += '<div class="sg-note">곡 미리보기를 불러오지 못했어요 · Enter 로 그대로 검색</div>';
+    } else {
+      html += '<div class="sg-note">연관 검색어만 있어요 · Enter 로 그대로 검색</div>';
+    }
+  }
+  st.rows = rows;
+  if (rows.length) st.animQ = st.q;
+  if (st.active >= rows.length) st.active = -1;
+  if (st.panel) st.panel.innerHTML = html;
+  sugOpen(key);
+  sugActivePaint(key);
+}
+
+function sugOpen(key){
+  var st = SUG_UI[key];
+  if (!st) return;
+  if (!st.rows.length && !st.panel.innerHTML) { sugClose(key); return; }
+  if (!st.open) {
+    st.panel.hidden = false;
+    st.open = true;
+    try { if (st.host && st.host.classList) st.host.classList.add('sg-open'); } catch (e) {}
+    try { if (st.input.setAttribute) st.input.setAttribute('aria-expanded', 'true'); } catch (e2) {}
+  }
+}
+
+function sugClose(key){
+  var st = SUG_UI[key];
+  if (!st) return;
+  if (st.t) { clearTimeout(st.t); st.t = null; }
+  st.token++;                 /* 늦게 오는 응답은 버린다 */
+  st.open = false; st.active = -1; st.rows = [];
+  st.mode = ''; st.linkId = ''; st.sug = null; st.prev = null; st.prevErr = false; st.animQ = '';
+  if (st.panel) { st.panel.hidden = true; st.panel.innerHTML = ''; }
+  try { if (st.host && st.host.classList) st.host.classList.remove('sg-open'); } catch (e) {}
+  try { if (st.input.setAttribute) st.input.setAttribute('aria-expanded', 'false'); } catch (e2) {}
+}
+function sugCloseAll(){
+  for (var k in SUG_UI) if (Object.prototype.hasOwnProperty.call(SUG_UI, k)) sugClose(k);
+}
+
+function sugActivePaint(key){
+  var st = SUG_UI[key];
+  if (!st || !st.panel || !st.panel.querySelectorAll) return;
+  var els = st.panel.querySelectorAll('[data-sg]'), i;
+  for (i = 0; i < els.length; i++) {
+    if (els[i].classList) els[i].classList.toggle('on', i === st.active);
+  }
+  if (st.active >= 0 && els[st.active] && els[st.active].scrollIntoView) {
+    try { els[st.active].scrollIntoView({ block: 'nearest' }); } catch (e) {}
+  }
+}
+
+/* 키보드 — 처리했으면 true (부르는 쪽이 Enter 기본 동작을 건너뛴다) */
+function sugKey(key, e){
+  var st = SUG_UI[key];
+  if (!st || !st.open || !e) return false;
+  if (e.key === 'Escape' || e.key === 'Esc') { if (e.preventDefault) e.preventDefault(); sugClose(key); return true; }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    var n = st.rows.length;
+    if (!n) return false;
+    st.active = (e.key === 'ArrowDown') ? ((st.active + 1) % n) : (st.active <= 0 ? n - 1 : st.active - 1);
+    sugActivePaint(key);
+    if (e.preventDefault) e.preventDefault();
+    return true;
+  }
+  if ((e.key === 'Enter' || e.key === 'Go') && st.active >= 0) {
+    if (e.preventDefault) e.preventDefault();
+    sugPick(key, st.active);
+    return true;
+  }
+  return false;
+}
+
+function sugPick(key, i){
+  var st = SUG_UI[key];
+  if (!st || !(i >= 0)) return;
+  var r = st.rows[i];
+  if (!r) return;
+  var h = st.h || {};
+  if (r.kind === 'link') { sugClose(key); if (h.onLink) h.onLink(r.id); return; }
+  if (r.kind === 'q')    { sugClose(key); if (h.onQuery) h.onQuery(r.text); return; }
+  if (r.kind === 'play') { sugClose(key); if (h.onPlay) h.onPlay(r.item); return; }
+}
+
+/* 고른 곡을 지금 바로 — 방장은 재생, 친구는 방장에게 요청 */
+function sgPlayItem(it){
+  if (!it || !qIdOf(it.id)) return false;
+  unlockAudio();
+  sugCloseAll();
+  try { if ($('yt-url')) $('yt-url').value = it.title || it.id; } catch (e) {}
+  if (S.role === 'guest') return requestSong(it);
+  if (S.role !== 'host') return false;
+  searchPlay(it);
+  return true;
+}
+
+/* 바깥을 누르면 닫힌다 (판·입력칸·그 카드 안은 예외) */
+(function(){
+  if (typeof document === 'undefined' || !document.addEventListener) return;
+  document.addEventListener('pointerdown', function(e){
+    var t = e.target;
+    for (var k in SUG_UI) {
+      if (!Object.prototype.hasOwnProperty.call(SUG_UI, k)) continue;
+      var st = SUG_UI[k];
+      if (!st.open) continue;
+      if (st.panel && st.panel.contains && st.panel.contains(t)) continue;
+      if (st.input === t) continue;
+      if (st.host && st.host.contains && st.host.contains(t)) continue;
+      sugClose(k);
+    }
+  }, true);
+
+  /* 방향기·Enter·Esc 는 앱의 TV 내비게이션보다 먼저 받는다
+     · 이 파일에서 이 리스너가 더 먼저 등록되므로 같은 document 캐프처라도 이쪽이 먼저 돈다
+     · 그러지 않으면 ↑/↓ 가 티비 내비에 먹혀 포커스가 생기 행으로 튀고,
+       입력칸 포커스를 잃어 이어서 타자할 수 없고 Esc 도 안 먹는다 */
+  document.addEventListener('keydown', function(e){
+    if (!e || e.metaKey || e.ctrlKey || e.altKey) return;
+    for (var k in SUG_UI) {
+      if (!Object.prototype.hasOwnProperty.call(SUG_UI, k)) continue;
+      var st = SUG_UI[k];
+      if (!st.open || !st.input || e.target !== st.input) continue;
+      if (sugKey(k, e)) {
+        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        else if (e.stopPropagation) e.stopPropagation();
+        return;
+      }
+    }
+  }, true);
+})();
 
 /* =========================================================
    재생목록 (플레이리스트) · 방장이 정하고 모두가 따라간다
@@ -20421,11 +20876,22 @@ function initUI(){
 
   $('btn-yt-load').addEventListener('click', function(){
     unlockAudio();
+    sugCloseAll();
     ytSubmit($('yt-url') ? $('yt-url').value : '');
   });
 
+  /* 12/16 — 방 안 '노래 찾기'도 두 글자만 처면 연관 검색어·미리보기가 뜼다 */
+  try {
+    sugBind('room', 'yt-url', 'yt-sg', 'add-card', {
+      onQuery: function(q){ var el = $('yt-url'); if (el) el.value = q; unlockAudio(); ytSubmit(q); },
+      onPlay: function(it){ sgPlayItem(it); },
+      onLink: function(id){ sgPlayItem({ id: id }); }
+    });
+  } catch (eSG) {}
+
   $('yt-url').addEventListener('keydown', function(e){
-    if (e.key === 'Enter') { e.preventDefault(); ytSubmit(this.value); }
+    if (sugKey('room', e)) return;
+    if (e.key === 'Enter') { e.preventDefault(); sugCloseAll(); ytSubmit(this.value); }
   });
 
   /* 검색 결과 · 재생 / 담기 (호스트) · 추가 요청 (게스트) */
@@ -24928,7 +25394,7 @@ try {
   /* ── 홈 한 줄 검색 → 방을 열고 그 곡을 찾는다 ──
      · 방을 먼저 열어야 방장 자격이 생기므로, 방 화면이 뜬 뒤에 검색을 건다
      · 검색만 하고 재생은 누르게 둔다 (소리가 갑자기 나지 않게) */
-  var HOME = { q: '', timer: null, tries: 0 };
+  var HOME = { q: '', timer: null, tries: 0, item: null };
   function homeSearchRun(){
     var v = HOME.q;
     if (!v) return;
@@ -24943,6 +25409,8 @@ try {
     var v = String(el.value == null ? '' : el.value).trim();
     if (!v) { toast('곡 이름이나 유튜브 링크를 넣어 주세요', 2200); try { el.focus(); } catch (e) {} return; }
     unlockAudio();
+    sugCloseAll();
+    HOME.item = null;
     HOME.q = v;
     HOME.tries = 0;
     if ($('btn-host')) $('btn-host').click();
@@ -24955,8 +25423,44 @@ try {
       if (HOME.tries > 50) { clearInterval(HOME.timer); HOME.timer = null; HOME.q = ''; }
     }, 120);
   }
+  /* 12/16 — 홈 자동완성에서 곡을 고르면 방을 열고 그 곡을 바로 튼다
+     · 방을 먼저 열어야 방장 자급이 생기므로, 방 화면이 뜬 뒤에 재생을 건다
+     · 유튜브 링크는 영상 ID만 있으니 제목은 플레이어가 불러오면서 채운다 */
+  function homeSgPlay(it){
+    if (!it || !it.id) return;
+    unlockAudio();
+    sugCloseAll();
+    HOME.q = '';
+    HOME.item = it;
+    HOME.tries = 0;
+    if ($('btn-host')) $('btn-host').click();
+    if (HOME.timer) clearInterval(HOME.timer);
+    HOME.timer = setInterval(function(){
+      HOME.tries++;
+      var inRoom = false;
+      try { inRoom = !!(S.room && document.querySelector('#screen-room.active')); } catch (e) {}
+      if (inRoom) {
+        clearInterval(HOME.timer); HOME.timer = null;
+        setTimeout(function(){
+          var x = HOME.item;
+          HOME.item = null;
+          if (x) sgPlayItem(x);
+        }, 320);
+        return;
+      }
+      if (HOME.tries > 50) { clearInterval(HOME.timer); HOME.timer = null; HOME.item = null; toast('방을 여는 데 시간이 걸리고 있어요 · 잠시 후 다시', 2400); }
+    }, 120);
+  }
   if ($('home-go')) $('home-go').addEventListener('click', homeSearchGo);
+  try {
+    sugBind('home', 'home-q', 'home-sg', 'home-search', {
+      onQuery: function(q){ var el = $('home-q'); if (el) el.value = q; homeSearchGo(); },
+      onPlay: function(it){ homeSgPlay(it); },
+      onLink: function(id){ homeSgPlay({ id: id }); }
+    });
+  } catch (eSGH) {}
   if ($('home-q')) $('home-q').addEventListener('keydown', function(e){
+    if (sugKey('home', e)) return;
     if (e.key === 'Enter') { e.preventDefault(); homeSearchGo(); }
   });
 
