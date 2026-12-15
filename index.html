@@ -6164,8 +6164,13 @@ html[data-theme="aero"] .hs-field:focus-within{border-color:rgba(10,159,110,.5);
   box-shadow:0 26px 56px -22px rgba(0,0,0,.9),0 2px 10px rgba(0,0,0,.32);
   backdrop-filter:blur(28px) saturate(140%);-webkit-backdrop-filter:blur(28px) saturate(140%);
   max-height:min(58vh,420px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent;
   animation:sgIn .16s cubic-bezier(.22,1,.36,1) both;
 }
+/* 판 안 스크롤바는 얇게 — 윈도우 크롬의 굵은 기본 스크롤바가 '재생' 칩을 덮지 않게 */
+.sg-panel::-webkit-scrollbar{width:6px;height:6px}
+.sg-panel::-webkit-scrollbar-track{background:transparent}
+.sg-panel::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:999px}
 .sg-panel[hidden]{display:none}
 @keyframes sgIn{from{opacity:0;transform:translateY(-5px) scale(.994)}to{opacity:1;transform:none}}
 .sg-sec{
@@ -6220,10 +6225,12 @@ html[data-theme="aero"] .hs-field:focus-within{border-color:rgba(10,159,110,.5);
 @keyframes sgDot{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:.85;transform:translateY(-2px)}}
 .sg-note{padding:9px 11px 11px;font-size:11px;line-height:1.5;color:var(--dim2);letter-spacing:-.01em}
 /* 테마별 판 배경 — 다크는 기본값, 나머지 넷만 손본다 */
-html[data-theme="light"] .sg-panel{background:rgba(255,255,255,.985);border-color:rgba(0,0,0,.08);box-shadow:0 24px 48px -24px rgba(0,0,0,.38),0 2px 8px rgba(0,0,0,.06)}
+html[data-theme="light"] .sg-panel{background:rgba(255,255,255,.985);border-color:rgba(0,0,0,.08);box-shadow:0 24px 48px -24px rgba(0,0,0,.38),0 2px 8px rgba(0,0,0,.06);scrollbar-color:rgba(0,0,0,.2) transparent}
+html[data-theme="light"] .sg-panel::-webkit-scrollbar-thumb{background:rgba(0,0,0,.16)}
 html[data-theme="light"] .sg-q-go{background:rgba(0,0,0,.05)}
 html[data-theme="light"] .sg-thumb{background:rgba(0,0,0,.06)}
-html[data-theme="aero"] .sg-panel{background:linear-gradient(180deg,rgba(255,255,255,.99),rgba(233,250,255,.985));border-color:rgba(255,255,255,.95);box-shadow:0 24px 48px -26px rgba(6,64,84,.34),0 2px 8px rgba(6,64,84,.08)}
+html[data-theme="aero"] .sg-panel{background:linear-gradient(180deg,rgba(255,255,255,.99),rgba(233,250,255,.985));border-color:rgba(255,255,255,.95);box-shadow:0 24px 48px -26px rgba(6,64,84,.34),0 2px 8px rgba(6,64,84,.08);scrollbar-color:rgba(8,48,61,.22) transparent}
+html[data-theme="aero"] .sg-panel::-webkit-scrollbar-thumb{background:rgba(8,48,61,.2)}
 html[data-theme="aero"] .sg-q-go{background:rgba(8,48,61,.07)}
 html[data-theme="neon"] .sg-panel{background:rgba(4,10,14,.975);border-color:rgba(0,245,212,.3);box-shadow:0 0 26px rgba(0,245,212,.16),0 22px 46px -26px rgba(0,0,0,.9)}
 html[data-theme="neon"] .sg-row.on{background:rgba(var(--mint-rgb),.18);box-shadow:0 0 16px rgba(0,245,212,.14)}
@@ -25420,7 +25427,7 @@ try {
       var inRoom = false;
       try { inRoom = !!(S.room && document.querySelector('#screen-room.active')); } catch (e) {}
       if (inRoom) { clearInterval(HOME.timer); HOME.timer = null; setTimeout(homeSearchRun, 320); return; }
-      if (HOME.tries > 50) { clearInterval(HOME.timer); HOME.timer = null; HOME.q = ''; }
+      if (HOME.tries > 160) { clearInterval(HOME.timer); HOME.timer = null; HOME.q = ''; }   /* 방 연결까지 넉넉히 (~20초) */
     }, 120);
   }
   /* 12/16 — 홈 자동완성에서 곡을 고르면 방을 열고 그 곡을 바로 튼다
@@ -25448,7 +25455,7 @@ try {
         }, 320);
         return;
       }
-      if (HOME.tries > 50) { clearInterval(HOME.timer); HOME.timer = null; HOME.item = null; toast('방을 여는 데 시간이 걸리고 있어요 · 잠시 후 다시', 2400); }
+      if (HOME.tries > 160) { clearInterval(HOME.timer); HOME.timer = null; HOME.item = null; toast('방을 여는 데 시간이 걸리고 있어요 · 잠시 후 다시', 2400); }   /* 방 연결까지 넉넉히 (~20초) */
     }, 120);
   }
   if ($('home-go')) $('home-go').addEventListener('click', homeSearchGo);
