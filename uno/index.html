@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no, maximum-scale=1">
+<meta name="theme-color" content="#1a050c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="친구들이랑 각자 폰으로 함께 하는 온라인 우노">
+<title>UNO · 같이 한 판</title>
+<link rel="icon" href="cards/WC.png">
+<link rel="apple-touch-icon" href="cards/WC.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ================= 홈 ================= -->
+  <section class="screen on" id="scr-home">
+    <div class="home-hero">
+      <div class="hero-fan">
+        <img class="hf hf1" src="cards/back.svg" alt="">
+        <img class="hf hf2" src="cards/WC.png" alt="">
+        <img class="hf hf3" src="cards/R7.png" alt="">
+      </div>
+      <h1 class="logo">UNO<em>!</em></h1>
+      <p class="tagline">친구들이랑 각자 폰으로 한 판</p>
+    </div>
+    <div class="home-actions">
+      <button class="btn primary" id="btn-create" type="button">방 만들기<span>4자리 코드로 친구 초대</span></button>
+      <button class="btn" id="btn-join" type="button">방 들어가기<span>받은 코드 입력</span></button>
+      <button class="btn ghost" id="btn-local" type="button">한 폰으로 하기<span>패스 앤 플레이</span></button>
+    </div>
+  </section>
+
+  <!-- ================= 방 만들기 ================= -->
+  <section class="screen" id="scr-create">
+    <div class="topbar"><button class="back" data-back="home" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>뒤로</button></div>
+    <div class="form-wrap">
+      <h2 class="form-title">방 만들기</h2>
+      <p class="form-sub">방 코드를 친구에게 보내면 각자 폰으로 들어와요</p>
+      <div class="field">
+        <label>내 닉네임</label>
+        <input class="text-in" id="in-host-name" maxlength="8" placeholder="준우" value="준우" autocomplete="off">
+      </div>
+      <div class="field">
+        <label>하우스룰</label>
+        <div class="rules">
+          <div class="rule">
+            <div class="rule-txt"><b>내기 전 확인</b><i>이 카드를 낼까요? 한 번 더 물어봐요</i></div>
+            <button class="sw on" data-rule="confirm" type="button" aria-pressed="true"></button>
+          </div>
+          <div class="rule">
+            <div class="rule-txt"><b>+2 / +4 공격 누적</b><i>+2 위엔 +2·+4, +4 위엔 +4만</i></div>
+            <button class="sw on" data-rule="stack" type="button" aria-pressed="true"></button>
+          </div>
+          <div class="rule">
+            <div class="rule-txt"><b>7-0 룰</b><i>7 내면 손패 교환, 0 내면 전부 한 칸씩</i></div>
+            <button class="sw" data-rule="sevenZero" type="button" aria-pressed="false"></button>
+          </div>
+          <div class="rule" style="flex-direction:column;align-items:stretch;gap:9px">
+            <div class="rule-txt"><b>뽑기 방식</b><i>낼 수 있는 카드가 나올 때까지 뽑을지</i></div>
+            <div class="seg" id="seg-draw">
+              <button class="on" data-draw="one" type="button">1장만</button>
+              <button data-draw="until" type="button">낼 때까지</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <button class="big-btn" id="btn-host-go" type="button">방 만들기</button>
+    </div>
+  </section>
+
+  <!-- ================= 방 들어가기 ================= -->
+  <section class="screen" id="scr-join">
+    <div class="topbar"><button class="back" data-back="home" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>뒤로</button></div>
+    <div class="form-wrap">
+      <h2 class="form-title">방 들어가기</h2>
+      <p class="form-sub">친구에게 받은 4자리 코드를 넣어 주세요</p>
+      <div class="field">
+        <label>내 닉네임</label>
+        <input class="text-in" id="in-guest-name" maxlength="8" placeholder="준우" value="준우" autocomplete="off">
+      </div>
+      <div class="field">
+        <label>방 코드</label>
+        <div class="code-in" id="code-in">
+          <input type="tel" inputmode="numeric" maxlength="1" data-ci="0" aria-label="코드 첫째 자리">
+          <input type="tel" inputmode="numeric" maxlength="1" data-ci="1" aria-label="코드 둘째 자리">
+          <input type="tel" inputmode="numeric" maxlength="1" data-ci="2" aria-label="코드 셋째 자리">
+          <input type="tel" inputmode="numeric" maxlength="1" data-ci="3" aria-label="코드 넷째 자리">
+        </div>
+      </div>
+      <button class="big-btn" id="btn-join-go" type="button">들어가기</button>
+      <div class="err" id="join-err"></div>
+    </div>
+  </section>
+
+  <!-- ================= 한 폰으로 하기 ================= -->
+  <section class="screen" id="scr-local">
+    <div class="topbar"><button class="back" data-back="home" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>뒤로</button></div>
+    <div class="form-wrap">
+      <h2 class="form-title">한 폰으로 하기</h2>
+      <p class="form-sub">폰을 돌려 가며 해요. 차례가 바뀌면 가림막이 내려와요</p>
+      <div class="field">
+        <label>플레이어</label>
+        <div class="rules">
+          <div class="rule"><div class="rule-txt"><b>1</b></div><input class="text-in" data-local-name="0" maxlength="8" value="준우" style="height:40px;width:130px"></div>
+          <div class="rule"><div class="rule-txt"><b>2</b></div><input class="text-in" data-local-name="1" maxlength="8" value="라혁" style="height:40px;width:130px"></div>
+          <div class="rule"><div class="rule-txt"><b>3</b></div><input class="text-in" data-local-name="2" maxlength="8" value="한결" style="height:40px;width:130px"></div>
+          <div class="rule"><div class="rule-txt"><b>4</b></div><input class="text-in" data-local-name="3" maxlength="8" value="" placeholder="비우면 AI" style="height:40px;width:130px"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label>하우스룰</label>
+        <div class="rules">
+          <div class="rule">
+            <div class="rule-txt"><b>내기 전 확인</b><i>카드를 낼 때 한 번 더 확인</i></div>
+            <button class="sw on" data-rule="confirm" type="button" aria-pressed="true"></button>
+          </div>
+          <div class="rule">
+            <div class="rule-txt"><b>+2 / +4 공격 누적</b><i>되받아치기 가능</i></div>
+            <button class="sw on" data-rule="stack" type="button" aria-pressed="true"></button>
+          </div>
+          <div class="rule">
+            <div class="rule-txt"><b>7-0 룰</b><i>7·0 카드 특수 효과</i></div>
+            <button class="sw" data-rule="sevenZero" type="button" aria-pressed="false"></button>
+          </div>
+        </div>
+      </div>
+      <button class="big-btn" id="btn-local-go" type="button">시작하기</button>
+    </div>
+  </section>
+
+  <!-- ================= 대기실 ================= -->
+  <section class="screen" id="scr-lobby">
+    <div class="topbar"><button class="back" id="lobby-back" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>나가기</button></div>
+    <div class="lobby-wrap">
+      <div class="code-card">
+        <div class="code-label">방 코드</div>
+        <div class="code-big" id="lobby-code">0000</div>
+        <div class="qr-row">
+          <div class="qr-box" id="qr-box"></div>
+          <div class="qr-side">
+            <div class="qr-hint" id="qr-hint">QR을 찍거나 링크를 보내면<br>바로 이 방으로 들어와요</div>
+            <button class="mini-btn gold" id="btn-copy" type="button">링크 복사</button>
+            <button class="mini-btn" id="btn-share" type="button">공유하기</button>
+          </div>
+        </div>
+      </div>
+      <div class="players" id="lobby-players"></div>
+      <div class="lobby-actions">
+        <button class="mini-btn" id="btn-add-bot" type="button">AI 봇 채우기</button>
+        <button class="big-btn" id="btn-start" type="button">게임 시작</button>
+      </div>
+      <div class="err" id="lobby-note"></div>
+    </div>
+  </section>
+
+  <!-- ================= 게임 ================= -->
+  <section class="screen" id="scr-game">
+    <header class="hud">
+      <div class="hud-left"><button class="hud-btn" id="btn-exit" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button></div>
+      <div class="hud-mid"><span class="room-chip" id="hud-room">#0000</span></div>
+      <div class="hud-right">
+        <button class="hud-btn" id="btn-sound" type="button" aria-label="소리">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/></svg>
+        </button>
+        <button class="hud-btn" id="btn-settings" type="button" aria-label="설정">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="table" id="table">
+      <div class="spark" style="left:18%;top:22%;animation-delay:-.6s"></div>
+      <div class="spark" style="left:79%;top:16%;animation-delay:-2.1s"></div>
+      <div class="spark" style="left:64%;top:63%;animation-delay:-3.4s"></div>
+      <div class="spark" style="left:12%;top:58%;animation-delay:-4.2s"></div>
+      <div class="spark" style="left:44%;top:12%;animation-delay:-1.5s"></div>
+
+      <div class="opps" id="opps"></div>
+
+      <div class="center">
+        <div class="ring-inner"></div>
+        <svg class="ring" id="ring" viewBox="0 0 200 200" aria-hidden="true">
+          <circle class="rt" cx="100" cy="100" r="84"></circle>
+          <circle class="rd" cx="100" cy="100" r="84"></circle>
+          <g class="spin" id="ring-spin">
+            <path class="arrow" d="M-4.4 -5.6 L3.4 0 L-4.4 5.6 L-1.6 0 Z" transform="rotate(0 100 100) translate(100 16)"></path>
+            <path class="arrow" d="M-4.4 -5.6 L3.4 0 L-4.4 5.6 L-1.6 0 Z" transform="rotate(90 100 100) translate(100 16)"></path>
+            <path class="arrow" d="M-4.4 -5.6 L3.4 0 L-4.4 5.6 L-1.6 0 Z" transform="rotate(180 100 100) translate(100 16)"></path>
+            <path class="arrow" d="M-4.4 -5.6 L3.4 0 L-4.4 5.6 L-1.6 0 Z" transform="rotate(270 100 100) translate(100 16)"></path>
+          </g>
+        </svg>
+        <div class="turn-badge" id="turn-badge"><span class="dir-ic">⟳</span><b>준우</b> 차례</div>
+        <div class="piles">
+          <div class="discard" id="discard"></div>
+          <div class="deck" id="deck">
+            <div class="dk"><img src="cards/back.svg" alt=""></div>
+            <div class="dk"><img src="cards/back.svg" alt=""></div>
+            <div class="dk"><img src="cards/back.svg" alt=""></div>
+            <span class="count" id="deck-count">0</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="myzone" id="myzone">
+      <button class="uno-call" id="btn-uno" type="button">UNO<small>외치기</small></button>
+      <button class="catch-btn hidden" id="btn-catch" type="button">잡기 <b>+2</b></button>
+      <div class="myinfo" id="myinfo">
+        <span class="av" id="me-av">준</span>
+        <span class="nm" id="me-nm">준우</span>
+        <span class="turn-dot"></span>
+      </div>
+      <div class="hint" id="hint"></div>
+      <div class="hand" id="hand"></div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </section>
+
+  <!-- ================= 모달 ================= -->
+  <div class="veil hidden" id="veil"></div>
+
+  <div class="sheet hidden" id="m-color">
+    <div class="sheet-grip"></div>
+    <h3>색을 골라 주세요</h3>
+    <p class="sub">와일드 카드 — 다음 색을 정해요</p>
+    <div class="color-pick">
+      <button class="cp-R" data-color="R" type="button">빨강</button>
+      <button class="cp-Y" data-color="Y" type="button">노랑</button>
+      <button class="cp-G" data-color="G" type="button">초록</button>
+      <button class="cp-B" data-color="B" type="button">파랑</button>
+    </div>
+    <div class="row"><button class="big-btn alt" data-close type="button">취소</button></div>
+  </div>
+
+  <div class="sheet hidden" id="m-confirm">
+    <div class="sheet-grip"></div>
+    <h3>이 카드를 낼까요?</h3>
+    <p class="sub" id="confirm-sub">확인을 누르면 바로 낼게요</p>
+    <div class="confirm-card"><img id="confirm-img" src="cards/back.svg" alt=""></div>
+    <div class="row">
+      <button class="big-btn alt" id="btn-confirm-no" type="button">다시 볼래</button>
+      <button class="big-btn" id="btn-confirm-yes" type="button">내기</button>
+    </div>
+  </div>
+
+  <div class="sheet hidden" id="m-swap">
+    <div class="sheet-grip"></div>
+    <h3>7 — 손패를 바꿀 사람</h3>
+    <p class="sub">내 패를 넘겨줄 사람을 골라요</p>
+    <div class="swap-list" id="swap-list"></div>
+    <div class="row"><button class="big-btn alt" data-close type="button">취소</button></div>
+  </div>
+
+  <div class="sheet hidden" id="m-win">
+    <div class="sheet-grip"></div>
+    <div class="win-hero">
+      <div class="crown">🏆</div>
+      <h2 id="win-name">준우 승리!</h2>
+      <div class="rk" id="win-sub">7장 다 내서 이겼어요</div>
+    </div>
+    <div class="rank-list" id="win-ranks"></div>
+    <div class="row">
+      <button class="big-btn alt" id="btn-win-leave" type="button">나가기</button>
+      <button class="big-btn" id="btn-win-again" type="button">다시 하기</button>
+    </div>
+  </div>
+
+  <div class="sheet hidden" id="m-settings">
+    <div class="sheet-grip"></div>
+    <h3>설정</h3>
+    <p class="sub" id="set-sub">방 코드 0000</p>
+    <div class="set-row">내기 전 확인 <button class="sw on" data-rule="confirm" type="button"></button></div>
+    <div class="set-row">+2 / +4 공격 누적 <button class="sw on" data-rule="stack" type="button"></button></div>
+    <div class="set-row">7-0 룰 <button class="sw" data-rule="sevenZero" type="button"></button></div>
+    <div class="set-row">소리 <button class="sw on" id="set-sound" type="button"></button></div>
+    <div class="set-row">진행 방향 <span id="set-dir">시계 방향</span></div>
+    <div class="row"><button class="big-btn alt" data-close type="button">닫기</button></div>
+  </div>
+
+  <div class="sheet hidden" id="m-exit">
+    <div class="sheet-grip"></div>
+    <h3>게임을 나갈까요?</h3>
+    <p class="sub" id="exit-sub">지금 나가면 판이 사라져요</p>
+    <div class="row">
+      <button class="big-btn alt" data-close type="button">계속 하기</button>
+      <button class="big-btn" id="btn-exit-ok" type="button">나가기</button>
+    </div>
+  </div>
+
+  <!-- 한 폰 모드 가림막 -->
+  <div class="pass-veil" id="pass-veil">
+    <div class="sub-t" id="pass-kicker">폰을 넘겨주세요</div>
+    <div class="who" id="pass-who"><b>라혁</b>님 차례</div>
+    <div class="sub-t">준비되면 눌러서 내 패를 확인하세요</div>
+    <button class="big-btn" id="btn-pass-ok" type="button" style="max-width:260px">준비됐어요</button>
+  </div>
+
+</div>
+
+<script src="js/qr.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/net.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
