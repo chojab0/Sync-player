@@ -21842,8 +21842,15 @@ function initUI(){
   if ($('yt-cover-find')) $('yt-cover-find').addEventListener('click', function(){
     unlockAudio();
     if (YT.blockedAskName || !S.ytTitle) {
-      /* 제목을 모르는 링크 — 검색칸으로 안내 */
-      try { if ($('yt-url')) { $('yt-url').focus(); $('yt-url').value = $('yt-url').value || ''; } } catch (e0) {}
+      /* 제목을 모르는 링크 — 검색칸을 비우고 바로 곡 이름을 칠 수 있게 */
+      try {
+        var inp = $('yt-url');
+        if (inp) {
+          var v = String(inp.value || '').trim();
+          if (!v || /youtu\.?be|youtube\.com|^[A-Za-z0-9_-]{11}$/i.test(v)) inp.value = '';
+          inp.focus();
+        }
+      } catch (e0) {}
       setEvent('위 칸에 곡 제목을 넣고 찾기를 누르면 같이 틀 수 있어요');
       toast('곡 제목으로 찾아보세요', 2200);
       return;
