@@ -259,8 +259,8 @@ img{-webkit-user-drag:none;user-select:none}
 @keyframes twinkle{0%,100%{opacity:0;transform:scale(.6)}45%{opacity:.85;transform:scale(1)}}
 
 /* ---- 진행 방향 링 ---- */
-.center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:3;padding-top:30px}
-.ring{position:absolute;width:min(86vw,360px);height:min(86vw,360px);pointer-events:none;opacity:.95}
+.center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:3;padding-top:34px}
+.ring{position:absolute;width:min(90vw,372px);height:min(90vw,372px);pointer-events:none;opacity:.95}
 .ring circle{fill:none}
 .ring .rt{stroke:rgba(255,255,255,.09);stroke-width:1.4}
 .ring .rd{
@@ -322,8 +322,8 @@ img{-webkit-user-drag:none;user-select:none}
 @keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-4px)}}
 
 /* ---- 턴 배지 ---- */
+.stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:16px;z-index:4}
 .turn-badge{
-  position:absolute;bottom:calc(50% - min(27vw,166px) - 26px);left:50%;transform:translateX(-50%);
   display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;
   background:rgba(10,2,5,.62);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(10px);
   font-size:11.5px;font-weight:700;color:rgba(255,255,255,.9);z-index:5;white-space:nowrap;
@@ -589,7 +589,13 @@ img{-webkit-user-drag:none;user-select:none}
 
 /* ---------- 넓은 화면 ---------- */
 @media (min-width:720px){
-  :root{--dcw:clamp(96px,12vw,128px)}
+  :root{--dcw:clamp(96px,11vw,132px)}
+  .center{padding-top:10px}
+  .ring{width:min(56vh,430px);height:min(56vh,430px)}
+  .ring-inner{width:min(38vh,270px);height:min(38vh,270px)}
+  .opp[data-slot="left"]{left:calc(50% - min(44vw,420px))}
+  .opp[data-slot="right"]{right:calc(50% - min(44vw,420px))}
+  .opp[data-slot="top"]{top:14px}
   .hand{perspective:1200px}
   :root{--mzh:clamp(200px,26vh,250px)}
   .opp .av{width:44px;height:44px;font-size:17px}
