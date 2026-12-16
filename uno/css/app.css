@@ -13,7 +13,7 @@
   --glow:rgba(247,188,43,.42);
   --dcw:clamp(100px,29vw,132px);   /* 버린 더미/덱 카드 폭 */
   --hw:96px;                       /* 내 손패 카드 폭 (JS가 조정) */
-  --mzh:clamp(168px,26vh,212px);   /* 내 손패 영역 높이 */
+  --mzh:clamp(160px,25vh,200px);   /* 내 손패 영역 높이 */
   --safe-t:env(safe-area-inset-top,0px);
   --safe-b:env(safe-area-inset-bottom,0px);
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard","Noto Sans KR","Liberation Sans",system-ui,sans-serif;
@@ -259,7 +259,7 @@ img{-webkit-user-drag:none;user-select:none}
 @keyframes twinkle{0%,100%{opacity:0;transform:scale(.6)}45%{opacity:.85;transform:scale(1)}}
 
 /* ---- 진행 방향 링 ---- */
-.center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:3;padding-top:34px}
+.center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:3;padding-top:44px}
 .ring{position:absolute;width:min(90vw,372px);height:min(90vw,372px);pointer-events:none;opacity:.95}
 .ring circle{fill:none}
 .ring .rt{stroke:rgba(255,255,255,.09);stroke-width:1.4}
@@ -609,6 +609,8 @@ img{-webkit-user-drag:none;user-select:none}
 }
 @media (orientation:landscape) and (max-height:520px){
   :root{--mzh:150px}
+  .center{padding-top:0}
+  .opp[data-slot="top"]{transform:translateX(-50%) scale(.8);top:0}
   .ring{width:min(48vh,300px);height:min(48vh,300px)}
   .ring-inner{width:min(30vh,190px);height:min(30vh,190px)}
   :root{--dcw:clamp(64px,11vh,92px)}
