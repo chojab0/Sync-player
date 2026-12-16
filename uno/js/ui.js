@@ -219,7 +219,7 @@ var UI = (function () {
   function applyColor(color) {
     var hex = COL[color] || COL.Y;
     var t = $('table');
-    t.style.setProperty('--glow', hexA(hex, 0.34));
+    t.style.setProperty('--glow', hexA(hex, 0.46));
     t.style.setProperty('--ring-col', hex);
   }
   function hexA(hex, a) {
