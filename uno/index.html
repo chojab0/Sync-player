@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no, maximum-scale=1">
-<meta name="theme-color" content="#1a050c">
+<meta name="theme-color" content="#8fe0f7">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="description" content="친구들이랑 각자 폰으로 함께 하는 온라인 우노">
 <title>UNO · 같이 한 판</title>
 <link rel="icon" href="cards/WC.png">
@@ -18,10 +18,14 @@
   <!-- ================= 홈 ================= -->
   <section class="screen on" id="scr-home">
     <div class="home-hero">
-      <div class="hero-fan">
-        <img class="hf hf1" src="cards/back.svg" alt="">
-        <img class="hf hf2" src="cards/WC.png" alt="">
-        <img class="hf hf3" src="cards/R7.png" alt="">
+      <div class="hero-table">
+        <i class="hero-arc"></i>
+        <i class="hero-arc inner"></i>
+        <div class="hero-fan">
+          <img class="hf hf1" src="cards/back.svg" alt="">
+          <img class="hf hf3" src="cards/Y7.png" alt="">
+          <img class="hf hf2" src="cards/WC.png" alt="">
+        </div>
       </div>
       <h1 class="logo">UNO<em>!</em></h1>
       <p class="tagline">친구들이랑 각자 폰으로 한 판</p>
@@ -163,7 +167,7 @@
   <!-- ================= 게임 ================= -->
   <section class="screen" id="scr-game">
     <header class="hud">
-      <div class="hud-left"><button class="hud-btn" id="btn-exit" type="button">
+      <div class="hud-left"><button class="hud-btn" id="btn-exit" type="button" aria-label="나가기">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button></div>
       <div class="hud-mid"><span class="room-chip" id="hud-room">#0000</span></div>
       <div class="hud-right">
@@ -177,40 +181,48 @@
     </header>
 
     <div class="table" id="table">
-      <div class="spark" style="left:18%;top:22%;animation-delay:-.6s"></div>
-      <div class="spark" style="left:79%;top:16%;animation-delay:-2.1s"></div>
-      <div class="spark" style="left:64%;top:63%;animation-delay:-3.4s"></div>
-      <div class="spark" style="left:12%;top:58%;animation-delay:-4.2s"></div>
-      <div class="spark" style="left:44%;top:12%;animation-delay:-1.5s"></div>
-
-      <div class="opps" id="opps"></div>
-
-      <div class="center">
-        <div class="ring-inner"></div>
-        <svg class="ring" id="ring" viewBox="0 0 200 200" aria-hidden="true">
-          <circle class="rt" cx="100" cy="100" r="84"></circle>
-          <circle class="rd" cx="100" cy="100" r="84"></circle>
-          <g class="spin" id="ring-spin">
-            <path class="arrow" d="M-4.4 -5.6 L3.4 0 L-4.4 5.6 L-1.6 0 Z" transform="rotate(0 100 100) translate(100 16)"></path>
-            <path class="arrow" d="M-4.4 -5.6 L3.4 0 L-4.4 5.6 L-1.6 0 Z" transform="rotate(90 100 100) translate(100 16)"></path>
-            <path class="arrow" d="M-4.4 -5.6 L3.4 0 L-4.4 5.6 L-1.6 0 Z" transform="rotate(180 100 100) translate(100 16)"></path>
-            <path class="arrow" d="M-4.4 -5.6 L3.4 0 L-4.4 5.6 L-1.6 0 Z" transform="rotate(270 100 100) translate(100 16)"></path>
-          </g>
-        </svg>
-        <div class="stage">
-          <div class="piles">
-            <div class="discard" id="discard"></div>
-            <div class="deck" id="deck">
-              <div class="dk"><img src="cards/back.svg" alt=""></div>
-              <div class="dk"><img src="cards/back.svg" alt=""></div>
-              <div class="dk"><img src="cards/back.svg" alt=""></div>
-              <span class="count" id="deck-count">0</span>
-            </div>
-          </div>
-          <div class="turn-badge" id="turn-badge"><span class="dir-ic">⟳</span><b>준우</b> 차례</div>
-        </div>
+      <div class="sky" aria-hidden="true">
+        <i class="arc a1"></i><i class="arc a2"></i><i class="arc a3"></i>
+        <i class="glyph g1">7</i><i class="glyph g2">2</i><i class="glyph g3">9</i>
+        <i class="glyph g4">4</i><i class="glyph g5">0</i>
       </div>
 
+      <div class="arena" id="arena">
+        <div class="opps" id="opps"></div>
+
+        <div class="center">
+          <div class="ring-wrap">
+            <svg class="ring" id="ring" viewBox="0 0 200 200" aria-hidden="true">
+              <circle class="rg" cx="100" cy="100" r="82"></circle>
+              <circle class="rg2" cx="100" cy="100" r="82"></circle>
+              <g class="spin">
+                <path class="ah" d="M100 3 L120 21 L100 39 L107 21 Z"></path>
+                <path class="ah" d="M100 197 L80 179 L100 161 L93 179 Z"></path>
+              </g>
+            </svg>
+          </div>
+
+          <div class="pile-slot deck-slot">
+            <button class="deck" id="deck" type="button" aria-label="카드 뽑기">
+              <span class="dk"><img src="cards/back.svg" alt=""></span>
+              <span class="dk"><img src="cards/back.svg" alt=""></span>
+              <span class="dk"><img src="cards/back.svg" alt=""></span>
+              <span class="count" id="deck-count">0</span>
+            </button>
+          </div>
+
+          <div class="pile-slot disc-slot">
+            <div class="discard" id="discard"></div>
+          </div>
+
+          <div class="flash" id="flash"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="statusrow">
+      <div class="turn-badge" id="turn-badge"><span class="dir">↻</span><b>준우</b> 차례</div>
+      <div class="hint" id="hint"></div>
     </div>
 
     <div class="myzone" id="myzone">
@@ -221,10 +233,11 @@
         <span class="nm" id="me-nm">준우</span>
         <span class="turn-dot"></span>
       </div>
-      <div class="hint" id="hint"></div>
+      <div class="my-count" id="my-count">7</div>
       <div class="hand" id="hand"></div>
     </div>
 
+    <div class="fx" id="fx" aria-hidden="true"><div class="beam"></div><div class="txt"></div></div>
     <div class="toast" id="toast"></div>
   </section>
 
