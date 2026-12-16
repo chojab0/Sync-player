@@ -539,6 +539,8 @@ body.yt-fs-pinning #yt-card.is-collapsed .yt-body{
   color:var(--dim);font-size:12px;text-align:center;padding:16px;line-height:1.5;letter-spacing:-.01em;z-index:2;
 }
 .yt-cover.hide{display:none}
+/* 막힌 영상 안내는 영상 위 글자가 비치지 않게 한 겹 더 덮는다 (12/16) */
+.yt-cover.is-blocked{background:rgba(0,0,0,.93);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
 /* 유튜브 화면 보호막 — 영상 위를 덮고 탭을 Sync 컨트롤로 넘긴다 (12/01)
    · iframe 은 controls:0 이어도 탭하면 스스로 재생/정지되어 앱 상태와 어긋났다
    · 자막은 onApiChange 에서 끄고 전체화면·화질은 Sync 가 쓰지 않으므로 직접 탭이 필요 없다
@@ -552,6 +554,15 @@ body.yt-fs-pinning #yt-card.is-collapsed .yt-body{
 html.tv-lite .yt-shield{background:transparent}
 .yt-cover span{font-size:26px;line-height:1;opacity:.9}
 .yt-cover .yt-cover-ico{opacity:.9}
+.yt-cover-acts{display:flex;flex-direction:column;align-items:center;gap:7px;margin-top:4px}
+.yt-cover-acts[hidden]{display:none}
+.yt-cover-btn{
+  -webkit-appearance:none;appearance:none;border:0;cursor:pointer;
+  padding:8px 15px;border-radius:999px;background:#fff;color:#000;
+  font:600 12px/1.2 inherit;letter-spacing:-.01em;
+}
+.yt-cover-btn:active{transform:scale(.97)}
+.yt-cover-link{color:var(--dim2);font-size:11px;text-decoration:underline;letter-spacing:-.01em}
 .yt-bar{display:flex;align-items:center;gap:10px;margin-top:14px}
 .yt-info{flex:1;min-width:0}
 .yt-info strong{display:block;font-size:13.5px;font-weight:650;letter-spacing:-.012em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -6685,6 +6696,11 @@ html:not(.is-native) body:not(.ui-classic) #screen-room .sync-card .tune-reset{
       <div class="yt-cover" id="yt-cover">
         <svg class="yt-cover-ico" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M8 5.2v13.6c0 .8.9 1.3 1.6.9l10.3-6.8c.6-.4.6-1.4 0-1.8L9.6 4.3C8.9 3.9 8 4.4 8 5.2z" fill="currentColor"/></svg>
         <small id="yt-cover-text">방장이 링크를 불러오면 여기에서 함께 재생돼요</small>
+        <!-- 유튜브가 재생을 막아 둔 영상(오류 100·101·150)일 때 나오는 다음 행동 (12/16) -->
+        <div class="yt-cover-acts" id="yt-cover-acts" hidden>
+          <button class="yt-cover-btn" id="yt-cover-find" type="button">같은 곡 다른 영상 찾기</button>
+          <a class="yt-cover-link" id="yt-cover-open" href="https://www.youtube.com/" target="_blank" rel="noopener">YouTube에서 열기</a>
+        </div>
       </div>
     </div>
     <div class="yt-bar">
@@ -9523,8 +9539,13 @@ function updateTrackUI(){
     if (ico) ico.textContent = '▶';
     $('track-name').textContent = S.ytTitle || ('유튜브 영상' + (S.ytId ? ' · ' + S.ytId : ''));
     var ybits = [];
-    if (ytDuration()) ybits.push(fmtTime(ytDuration()));
-    ybits.push(S.role === 'guest' ? '방장과 같은 영상' : '유튜브 링크로 재생');
+    /* 유튜브가 재생을 막아 둔 영상이면 길이·설명 대신 그 사실을 보여 준다 (12/16) */
+    if (YT.blockedId && YT.blockedId === S.ytId) {
+      ybits.push('유튜브가 재생을 막은 영상');
+    } else {
+      if (ytDuration()) ybits.push(fmtTime(ytDuration()));
+      ybits.push(S.role === 'guest' ? '방장과 같은 영상' : '유튜브 링크로 재생');
+    }
     $('track-sub').textContent = ybits.join(' · ');
     if ($('yt-title')) $('yt-title').textContent = S.ytTitle || '유튜브 영상';
     if ($('yt-now')) $('yt-now').textContent = S.ytTitle || '유튜브 영상';
@@ -10463,7 +10484,11 @@ var YT = {
   promise: null, player: null, ready: false, want: null, failed: false, q: '',
   /* 우리가 마지막으로 플레이어에 명령한 시각 — 그 직후의 상태 이벤트는 명령의 여파로
      보고 상태 되맞추기(ytReconcile)를 건너뛴다 (12/01) */
-  cmdAt: 0, recAt: 0, adopt: '', ccAt: 0, pausedSince: 0
+  cmdAt: 0, recAt: 0, adopt: '', ccAt: 0, pausedSince: 0,
+  /* 유튜브가 외부 재생을 막아 둔 영상(오류 100·101·150) — 앱이 '재생 중'이라고 우기지 않도록 표시해 둔다 (12/16)
+     alt = 같은 곡의 재생 가능한 다른 영상을 찾는 상태 */
+  blockedId: '', blockedCode: 0, blockedAskName: false,
+  alt: { queue: [], tried: {}, busy: false, count: 0, round: 0, manual: false }
 };
 
 /* =========================================================
@@ -10958,6 +10983,9 @@ function showYtCover(text){
   var c = $('yt-cover');
   if (!c) return;
   if (text && $('yt-cover-text')) $('yt-cover-text').textContent = text;
+  var acts = $('yt-cover-acts');
+  if (acts) acts.hidden = true;
+  c.classList.remove('is-blocked');
   c.classList.remove('hide');
 }
 function hideYtCover(){ var c = $('yt-cover'); if (c) c.classList.add('hide'); }
@@ -11126,7 +11154,8 @@ function onYtState(e){
   var st = e && e.data;
   S.ytState = typeof st === 'number' ? st : -1;
   if (st === 1 || st === 3) { S.ytIdleSince = 0; S.ytEndSeen = 0; }
-  if (st === 1) { hideYtCover(); ytApplyQuality(); ytKillCaptions(true); setTimeout(function(){ ytKillCaptions(true); }, 1100); }
+  if (st === 1) { hideYtCover(); ytApplyQuality(); ytKillCaptions(true); setTimeout(function(){ ytKillCaptions(true); }, 1100);
+    YT.blockedId = ''; YT.blockedCode = 0; }   /* 실제로 재생됐으면 막힘 표시는 지운다 (12/16) */
   /* 영상이 실제로 재생되면 60fps 가사 루프를 확실히 켠다 (11/29)
      검수 미리보기처럼 S.playing 이 아직 false 인 채로 유튜브만 재생되는 경우가 있다 */
   if (st === 1) { ytSmoothReset(); lyrLoopOn(true); }
@@ -11166,18 +11195,243 @@ function onYtEnded(src){
   queueAdvance();
 }
 
+/* =========================================================
+   재생할 수 없는 유튜브 영상 (12/16)
+   ---------------------------------------------------------
+   유튜브는 영상마다 '다른 사이트에서 재생'을 막아 둘 수 있다(저작권·연령 제한 등).
+   그런 영상은 아무리 기다려도 IFrame 이 onError 100·101·150 을 돌려주고,
+   영상 화면은 'Video unavailable' 로 멈춘다.
+   예전에는 이때도 카드가 '재생 중 + 일시정지 아이콘 + 0:00' 으로 남아서
+   사용자에게는 그냥 '노래가 안 돼' 로 보였다.
+   → 상태를 정직하게 되돌리고, 같은 곡의 재생 가능한 다른 영상을 찾아 갈아 끼운다.
+   ========================================================= */
+function ytErrBlocked(code){ return code === 100 || code === 101 || code === 150; }
+function ytErrText(code){
+  if (code === 150 || code === 101 || code === 100)
+    return '유튜브가 이 영상의 다른 사이트 재생을 막아 두었어요 · 저작권이나 연령 제한이 걸린 영상이에요';
+  if (code === 2) return '올바른 유튜브 영상 주소가 아니에요 · 링크를 다시 확인해 주세요';
+  if (code === 5) return '이 기기에서 유튜브 영상을 재생하지 못했어요 · 잠시 뒤 다시 시도해 주세요';
+  return '이 영상을 재생할 수 없어요 · 링크와 공개 설정을 확인해 주세요';
+}
+
+/* 실패한 곡을 '재생 중' 상태로 두지 않는다 — 타이머·예약시작·보호막·탭 안내까지 되돌린다 */
+function ytFailStop(code){
+  if (S.startTimer) { try { clearTimeout(S.startTimer); } catch (e0) {} S.startTimer = 0; }
+  if (S.startRaf) { try { cancelAnimationFrame(S.startRaf); } catch (e1) {} S.startRaf = 0; }
+  S.pendingStart = null;
+  S.playing = false;
+  S.ytIdleSince = 0;
+  S.anchorPos = 0;
+  S.anchorHostTime = toHost(Date.now());
+  if (S.role === 'host' && S.connected) { try { send('pause', { pos: 0 }); } catch (e2) {} }
+  YT.blockedId = S.ytId || '';
+  YT.blockedCode = code || 0;
+  try { if (S.tapShown) hideTap(); } catch (e3) {}
+  try { ytShieldSync(); } catch (e4) {}
+  try { updateTransport(); } catch (e5) {}
+  try { updateTrackUI(); } catch (e6) {}
+  try { updateSyncUI(); } catch (e7) {}
+  try { seekPaintNow(); } catch (e8) {}
+}
+
+/* 막힌 영상 안내 + 다음 행동(방장만: 다른 영상 찾기 / 누구나: 유튜브에서 열기) */
+function showYtBlocked(code, pendingText){
+  var c = $('yt-cover');
+  if (!c) return;
+  var t = $('yt-cover-text');
+  if (t) t.textContent = pendingText || (ytErrText(code, true) + (code > 0 ? ' (오류 ' + code + ')' : ''));
+  var acts = $('yt-cover-acts');
+  var host = S.role === 'host' && !!S.ytId;
+  if (acts) acts.hidden = !host || !!pendingText;
+  var find = $('yt-cover-find');
+  if (find) { find.hidden = false; find.textContent = YT.alt.count ? '다른 영상 더 찾기' : '같은 곡 다른 영상 찾기'; }
+  var open = $('yt-cover-open');
+  if (open) open.href = S.ytId ? ('https://www.youtube.com/watch?v=' + encodeURIComponent(S.ytId)) : 'https://www.youtube.com/';
+  c.classList.add('is-blocked');
+  c.classList.remove('hide');
+}
+
+/* 제목이 없으면(링크로 바로 튼 경우) 검색 서버에서 영상 제목을 먼저 가져온다 */
+function ytTitleLookup(id){
+  if (!id) return Promise.resolve('');
+  var order = searchBackendOrder();
+  return (function next(i){
+    if (i >= order.length) return Promise.resolve('');
+    return httpJson(order[i].b.api + '/streams/' + encodeURIComponent(id)).then(function(d){
+      var t = d && d.title ? String(d.title) : '';
+      if (t) return t;
+      return next(i + 1);
+    }, function(){ return next(i + 1); });
+  })(0);
+}
+
+/* 이 곡으로 다시 검색해 같은 영상 말고 재생해 볼 만한 것들을 찾는다 */
+function ytAltSearch(q){
+  if (!q) return Promise.resolve([]);
+  var order = searchBackendOrder();
+  return (function next(i){
+    if (i >= order.length) return Promise.resolve([]);
+    return searchPiped(order[i].b.api, q).then(function(items){
+      if (items && items.length) {
+        SEARCH.prefer = order[i].i; saveSearchPref(order[i].i);
+        return items;
+      }
+      return next(i + 1);
+    }, function(){ return next(i + 1); });
+  })(0);
+}
+
+/* 검색어 — 제목에서 [..]·(..) 같은 군더더기를 덜어낸다 · 시도할 때마다 조금씩 다른 검색어 */
+function ytAltQuery(){
+  var A = YT.alt;
+  var base = String(S.ytTitle || '').replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!base) base = String(S.ytCh || '').trim();
+  if (!base) return '';
+  var k = (A.round || 0) % 3;
+  A.round = (A.round || 0) + 1;
+  if (k === 1) base += ' lyrics';
+  else if (k === 2) base += ' 가사';
+  return base.slice(0, 100);
+}
+
+function ytAltReset(){
+  YT.alt = { queue: [], tried: {}, busy: false, count: 0, round: 0, manual: false, orig: null };
+}
+
+/* 막힌 영상 대신 같은 곡의 다른 영상(오디오·가사 영상 등)을 찾아 튼다 */
+function ytAltStart(manual){
+  if (S.role !== 'host' || !S.ytId) return false;
+  var A = YT.alt;
+  if (A.busy) return true;
+  A.busy = true;
+  A.manual = !!manual;
+  if (manual) A.count = 0;                 // 직접 누를 때는 후보를 새로 3개까지
+  /* 처음 시작할 때 곡의 원래 영상을 기억해 둔다 — 다 실패하면 화면을 원래 곡으로 되돌린다 */
+  if (!A.orig || !A.orig.id) {
+    A.orig = {
+      id: S.ytId, title: S.ytTitle || '', ch: S.ytCh || '',
+      cur: (S.listCur >= 0 && S.list[S.listCur] && S.list[S.listCur].id === S.ytId) ? S.listCur : -1
+    };
+  }
+  var code = YT.blockedCode || 0;
+  showYtBlocked(code, '유튜브에서 재생할 수 있는 같은 곡의 다른 영상을 찾고 있어요…');
+  setEvent('이 영상은 유튜브가 재생을 막았어요 · 같은 곡의 다른 영상을 찾아보는 중이에요');
+  var rounds = 0;
+  function attempt(){
+    rounds++;
+    var q = ytAltQuery();
+    if (!q) return Promise.resolve(null);         // 검색어를 만들 수 없다(제목을 모르는 링크)
+    return ytAltSearch(q).then(function(items){
+      var cand = [], i, it;
+      for (i = 0; items && i < items.length && cand.length < 3; i++) {
+        it = items[i];
+        if (!it || !it.id) continue;
+        if (it.id === S.ytId) continue;
+        if (A.tried[it.id]) continue;
+        cand.push(it);
+      }
+      if (!cand.length && rounds < 2) return attempt();   // 검색어를 바꿔 한 번 더
+      return cand;
+    });
+  }
+  ytTitleLookup(S.ytId).then(function(title){
+    if (!S.ytTitle && title) { S.ytTitle = title; try { updateTrackUI(); } catch (e0) {} }
+    return attempt();
+  }).then(function(cand){
+    A.busy = false;
+    if (cand === null || !cand || !cand.length) { ytAltGiveUp(cand === null); return; }
+    A.queue = cand;
+    ytAltPlayNext();
+  }).catch(function(){
+    A.busy = false;
+    ytAltGiveUp(false);
+  });
+  return true;
+}
+
+/* 후보를 다 뒀는데도 안 되거나, 제목을 몰라 검색할 수 없을 때 */
+function ytAltGiveUp(askName){
+  var A = YT.alt;
+  A.queue = [];
+  A.busy = false;
+  YT.blockedAskName = !!askName;
+  /* 마지막으로 시도한 영상이 아니라 사용자가 고른 곡으로 화면을 되돌린다 */
+  if (A.orig && A.orig.id) {
+    try {
+      S.ytId = A.orig.id;
+      if (A.orig.title) S.ytTitle = A.orig.title;
+      if (A.orig.ch) S.ytCh = A.orig.ch;
+      if (A.orig.cur >= 0 && S.list[A.orig.cur]) {
+        S.list[A.orig.cur].id = A.orig.id;
+        if (A.orig.title) S.list[A.orig.cur].title = A.orig.title;
+        queuePersist(); renderQueue(); queueSend();
+      }
+      YT.blockedId = A.orig.id;
+    } catch (e0) {}
+  }
+  if (askName) {
+    showYtBlocked(YT.blockedCode || 0, '유튜브가 이 링크의 외부 재생을 막아 두었어요 · 곡 제목으로 찾으면 재생되는 영상이 있어요');
+    var find = $('yt-cover-find');
+    if (find) { find.textContent = '곡 이름으로 찾기'; find.hidden = false; }
+    var acts = $('yt-cover-acts');
+    if (acts) acts.hidden = false;
+  } else {
+    showYtBlocked(YT.blockedCode || 0);
+    var f2 = $('yt-cover-find');
+    if (f2) f2.hidden = false;
+  }
+  try { updateTrackUI(); } catch (e1) {}
+  setEvent(askName
+    ? '이 링크는 유튜브에서만 재생돼요 · 위 칸에 곡 제목을 넣고 찾으면 같이 틀 수 있어요'
+    : '이 곡은 유튜브에서 재생할 수 있는 영상을 찾지 못했어요 · 내 파일로 듣거나 유튜브에서 열어 주세요');
+  toast(askName ? '링크 대신 곡 제목으로 찾아보세요' : '유튜브에서 재생할 수 있는 다른 영상을 찾지 못했어요', 2600);
+}
+
+function ytAltPlayNext(){
+  var A = YT.alt;
+  var it = A.queue.shift();
+  if (!it) { ytAltGiveUp(false); return false; }
+  A.tried[it.id] = 1;
+  A.count = (A.count || 0) + 1;
+  /* 재생목록에서 고른 곡이면 목록의 그 자리도 새 영상으로 바꿔 둔다 */
+  try {
+    var cur = (S.listCur >= 0) ? S.list[S.listCur] : null;
+    if (cur && cur.id === S.ytId) {
+      cur.id = it.id;
+      if (it.title) cur.title = it.title;
+      if (it.ch) cur.ch = it.ch;
+      if (it.dur) cur.dur = it.dur;
+      queuePersist(); renderQueue(); queueSend();
+    }
+  } catch (e0) {}
+  YT.blockedId = '';
+  YT.blockedCode = 0;
+  setEvent('재생 가능한 다른 영상으로 바꿔 보는 중…');
+  toast('같은 곡의 재생 가능한 다른 영상으로 바꿔 볼게요', 2000);
+  return ytHostPlayTrack({ id: it.id, title: it.title || '', ch: it.ch || '', dur: it.dur || 0 }, true, { alt: true });
+}
+
 function onYtError(e){
   YT.ready = false;
   var code = (e && typeof e.data === 'number') ? e.data : -1;
-  showYtCover('이 영상을 재생할 수 없어요 · 링크와 공개 설정을 확인해 주세요' + (code > 0 ? ' (오류 ' + code + ')' : ''));
+  /* 재생이 안 되는 영상 — '재생 중' 표시를 먼저 되돌린다
+     (막힌 영상은 친구 기기에서도, 그 밖의 오류는 방장 기기에서만 상태를 내린다) */
+  if (ytErrBlocked(code) || S.role === 'host') ytFailStop(code);
+  /* 이미 찾아 둔 대체 영상이 있으면 다음 후보로 (최대 3개) */
+  if (ytErrBlocked(code) && S.role === 'host') {
+    if (YT.alt.queue.length) { ytAltPlayNext(); return; }
+    if (YT.alt.busy) { showYtBlocked(code, '유튜브에서 재생할 수 있는 같은 곡의 다른 영상을 찾고 있어요…'); return; }
+    if ((YT.alt.count || 0) < 3) { ytAltStart(false); return; }
+  }
+  showYtBlocked(code);
   /* 브리지 자체가 안 뜬 경우(망·차단)는 다음 곡 때 새로 만들도록 놓아 준다 */
   if (YT.player && YT.player.isBridge && (code === 0 || (e && e.bridge === 'timeout'))) {
     try { YT.player.destroy(); } catch (e2) {}
     YT.player = null;
   }
-  if (!S.ytErrorShown) {
+  if (!S.ytErrorShown && !(YT.alt.count || 0)) {
     S.ytErrorShown = true;
-    toast('유튜브 영상을 재생할 수 없어요 (링크 확인)', 2600);
+    toast(ytErrBlocked(code) ? '유튜브가 이 영상의 재생을 막아 두었어요' : '유튜브 영상을 재생할 수 없어요 (링크 확인)', 2600);
   }
 }
 
@@ -12517,8 +12771,10 @@ function rejectRequest(reqId){
 }
 
 /* 호스트 · 재생목록 곡을 플레이어에 물리고 (autoplay 면) 동시 재생을 건다 */
-function ytHostPlayTrack(t, autoplay){
+function ytHostPlayTrack(t, autoplay, opts){
   if (S.role !== 'host' || !t || !qIdOf(t.id)) return false;
+  /* 방장이 직접 고른 곡이면 '대체 영상 찾기' 상태를 새로 시작한다 */
+  if (!(opts && opts.alt)) { ytAltReset(); YT.blockedId = ''; YT.blockedCode = 0; YT.blockedAskName = false; }
   if (S.playing) hostPause();                     // 지금 곡을 먼저 멈춰 위치를 정리
   var wasYt = S.srcMode === 'yt';
   S.ytId = t.id;
@@ -18000,6 +18256,8 @@ function mediaSessionPosition(){
    ========================================================= */
 function hostPlay(){
   if (!mediaHas()) { toast(isYouTube() ? '먼저 유튜브 영상을 불러와 주세요' : '먼저 음원을 선택해 주세요'); return; }
+  /* 유튜브가 재생을 막아 둔 영상 — 재생 대신 같은 곡의 다른 영상을 찾아 준다 (12/16) */
+  if (isYouTube() && YT.blockedId && YT.blockedId === S.ytId) { ytAltStart(true); return; }
   if (isYouTube()) ytPrime();
   else primeAudioEl();               // 누른 제스처로 엘리먼트 잠금 해제 (1.2초 뒤 예약 재생이 막히지 않게)
   var pos = mediaPos();
@@ -21580,6 +21838,18 @@ function initUI(){
   });
   /* 영상 위 보호막 — 직접 탭이 iframe 만 건드려 Sync 와 어긋나던 것을 Sync 컨트롤로 모은다 */
   if ($('yt-shield')) $('yt-shield').addEventListener('click', function(){ unlockAudio(); togglePlay(); });
+  /* 막힌 영상 안내의 '같은 곡 다른 영상 찾기' (12/16) */
+  if ($('yt-cover-find')) $('yt-cover-find').addEventListener('click', function(){
+    unlockAudio();
+    if (YT.blockedAskName || !S.ytTitle) {
+      /* 제목을 모르는 링크 — 검색칸으로 안내 */
+      try { if ($('yt-url')) { $('yt-url').focus(); $('yt-url').value = $('yt-url').value || ''; } } catch (e0) {}
+      setEvent('위 칸에 곡 제목을 넣고 찾기를 누르면 같이 틀 수 있어요');
+      toast('곡 제목으로 찾아보세요', 2200);
+      return;
+    }
+    ytAltStart(true);
+  });
 
   $('full-retry').addEventListener('click', function(){
     $('full-overlay').classList.add('hidden');
