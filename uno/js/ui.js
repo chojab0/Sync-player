@@ -182,7 +182,7 @@ var UI = (function () {
     var w = view.players[view.winner];
     var mine = view.winner === myIdx;
     $('win-name').textContent = mine ? '내가 이겼다!' : w.name + ' 승리!';
-    $('win-sub').textContent = mine ? '손패를 다 냈어요 🎉' : '손패를 다 냈어요';
+    $('win-sub').textContent = mine ? '손패를 다 내고 1등!' : '손패를 다 냈어요';
     var ranks = $('win-ranks');
     var order = view.players.map(function (p, i) { return { p: p, i: i }; })
       .sort(function (a, b) { return a.p.cnt - b.p.cnt; });

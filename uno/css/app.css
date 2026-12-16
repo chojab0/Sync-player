@@ -419,7 +419,7 @@ img{-webkit-user-drag:none;user-select:none}
   50%{transform:scale(1.07);box-shadow:0 12px 26px -8px rgba(0,0,0,.95),0 0 0 3px rgba(255,255,255,.28),0 0 0 14px rgba(255,90,60,0),inset 0 2px 4px rgba(255,255,255,.6)}
 }
 .catch-btn{
-  position:absolute;right:10px;bottom:190px;z-index:12;
+  position:absolute;right:10px;bottom:226px;z-index:12;
   display:flex;align-items:center;gap:5px;padding:9px 14px;border-radius:99px;
   font-size:13px;font-weight:850;color:#3a1c00;
   background:linear-gradient(180deg,#ffe28c,#f2ab1d);
@@ -602,7 +602,7 @@ img{-webkit-user-drag:none;user-select:none}
   .ofan{width:92px;height:58px}
   .ofan i{width:34px;height:51px;margin:-25px 0 0 -17px}
   .uno-call{width:88px;height:88px;font-size:23px;right:18px;bottom:128px}
-  .catch-btn{right:24px;bottom:222px}
+  .catch-btn{right:24px;bottom:262px}
   .opp[data-slot="top"]{top:10px}
   .opp[data-slot="left"]{top:30%}
   .opp[data-slot="right"]{top:30%}
