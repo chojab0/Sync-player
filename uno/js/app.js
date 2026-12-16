@@ -28,6 +28,9 @@
     timers: { bot: null, uno: null, botUno: null, broadcast: null, join: null },
     pendingFly: null,
     suppressTop: false,
+    round: null,          /* 판(라운드) 식별자 — 늦게 온 옛 상태 무시 */
+    roundSeen: null,
+    lastV: null,
     waitingWelcome: null
   };
 
@@ -50,7 +53,7 @@
   function broadcast() {
     if (A.mode !== 'host' || !A.st) return;
     var view = UNOEngine.view(A.st);
-    Net.send({ k: 'st', s: Date.now(), view: view });
+    Net.send({ k: 'st', s: Date.now(), r: A.round, view: view });
   }
   function broadcastSoon() {
     clearTimeout(A.timers.broadcast);
@@ -338,6 +341,7 @@
       rules: A.rules
     });
     A.started = true;
+    A.round = Rand.id(5);
     A.myIdx = A.st.players.findIndex(function (p) { return p.pid === A.myPid; });
     UI.reset();
     UI.setMe(A.myIdx);
@@ -351,6 +355,7 @@
     if (!A.st) return;
     var names = A.st.players.map(function (p) { return { pid: p.pid, name: p.name, bot: p.bot }; });
     A.st = UNOEngine.create({ players: names, rules: A.rules });
+    A.round = Rand.id(5);
     UI.hideWin();
     UI.reset();
     A.myIdx = A.st.players.findIndex(function (p) { return p.pid === A.myPid; });
@@ -413,6 +418,11 @@
     if (msg.k === 'err') { UI.toast(msg.msg || '할 수 없는 동작이에요', 1600); UI.sfx.bad(); return; }
     if (msg.k === 'st') {
       var v = msg.view;
+      if (!v) return;
+      /* 늦게 도착한 옛 상태는 버린다 (stateVer) */
+      if (msg.r && A.roundSeen === msg.r && A.lastV != null && v.v <= A.lastV) return;
+      if (msg.r && A.roundSeen !== msg.r) { A.roundSeen = msg.r; A.lastV = null; }
+      if (msg.r) A.lastV = v.v;
       A.view = v;
       if (v && v.players) {
         var idx = v.players.findIndex(function (p) { return p.pid === A.myPid; });
