@@ -208,7 +208,7 @@ img{-webkit-user-drag:none;user-select:none}
    게임 테이블
    ========================================================= */
 #scr-game{
-  background:#1a050c;overflow:hidden;
+  background:#0d0207;overflow:hidden;
   padding:var(--safe-t) 0 var(--safe-b);
 }
 .hud{
@@ -432,7 +432,7 @@ img{-webkit-user-drag:none;user-select:none}
 /* ---- 내 영역 / 손패 ---- */
 .myzone{
   position:relative;flex:0 0 auto;height:var(--mzh);
-  background:linear-gradient(180deg,transparent,rgba(0,0,0,.42) 42%,rgba(0,0,0,.62));
+  background:linear-gradient(180deg,rgba(13,2,7,0) 0%,rgba(13,2,7,.5) 26%,#0d0207 78%);
   z-index:7;
 }
 .hand{position:absolute;inset:0;perspective:900px}

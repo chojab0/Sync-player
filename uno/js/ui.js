@@ -360,7 +360,9 @@ var UI = (function () {
     if (!n) return;
     var W = handEl.clientWidth || window.innerWidth;
     var rightRail = 64;                       /* 오른쪽 UNO 버튼 자리 */
-    var cardW = Math.min(108, Math.max(68, W * 0.25));
+    var maxW = W > 700 ? 150 : 108;
+    var byHeight = (handEl.clientHeight - 40) / 1.5;      /* 손패 영역 높이에 맞춤 */
+    var cardW = Math.min(maxW, Math.max(56, Math.min(W * 0.25, byHeight)));
     var angStep = Math.max(1.6, Math.min(4.0, 26 / Math.max(n, 1)));
     var step = 0, x0 = 0, guard = 0;
 
