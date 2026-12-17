@@ -834,6 +834,15 @@
     has: function (id) { return !!BY_ID[id]; },
     // 어떤 사운드가 Apple 원본 음원이고 어떤 것이 합성음인지
     isOriginal: function (id) { return !!(BY_ID[id] && BY_ID[id].src); },
-    sourceOf: function (id) { const s = BY_ID[id]; return s ? (s.src || null) : null; }
+    sourceOf: function (id) { const s = BY_ID[id]; return s ? (s.src || null) : null; },
+    // 지금 재생 중인 파일의 상태(확인·디버깅용)
+    playing: function () {
+      if (!au) return null;
+      return {
+        id: currentId, src: au.currentSrc || au.src, paused: au.paused,
+        t: Math.round(au.currentTime * 100) / 100, duration: au.duration,
+        loop: au.loop, volume: Math.round(au.volume * 100) / 100, muted: au.muted
+      };
+    }
   };
 })(window);
