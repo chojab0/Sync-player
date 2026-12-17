@@ -35,8 +35,12 @@
     if (!Array.isArray(state.cities)) state.cities = DEFAULTS.cities.slice();
     if (!Array.isArray(state.alarms)) state.alarms = [];
     if (!Array.isArray(state.recent) || !state.recent.length) state.recent = DEFAULTS.recent.slice();
-    if (!Snd.has(state.alarmSound)) state.alarmSound = 'radial';
-    if (!Snd.has(state.timerSound)) state.timerSound = 'radial';
+    // 예전 id(합성음 시절 이름·영어 이름)로 저장된 설정을 지금 목록의 id로 옮긴다
+    state.alarmSound = Snd.resolve(state.alarmSound) || 'radial';
+    state.timerSound = Snd.resolve(state.timerSound) || 'radial';
+    state.alarms.forEach(function (a) {
+      a.sound = a.sound ? (Snd.resolve(a.sound) || state.alarmSound) : state.alarmSound;
+    });
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
@@ -492,11 +496,18 @@
   /* ============================ 사운드 시트 ============================ */
   function soundRowHtml(s, selected) {
     return '<div class="row tap sound-row' + (selected ? ' on' : '') + '" data-sound="' + s.id + '" role="button" tabindex="0">' +
-      '<div class="row-text"><div class="row-title">' + s.name + '</div>' +
-      (s.note ? '<div class="row-sub">' + s.note + '</div>' : '') + '</div>' +
+      '<div class="row-text"><div class="row-title">' + s.name + '</div></div>' +
       '<span class="check"><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></span>' +
       '<span class="preview-btn" role="button" tabindex="-1" aria-label="' + s.name + ' 미리 듣기">' +
       '<svg class="i" viewBox="0 0 24 24"><use href="#i-speaker"/></svg></span>' +
+      '</div>';
+  }
+
+  // iOS 처럼 하위 목록을 가진 한 줄 — 누르면 펼쳐진다
+  function soundGroupHtml(g, open) {
+    return '<div class="row tap sound-row sound-group' + (open ? ' open' : '') + '" data-group="' + g.id + '" role="button" tabindex="0" aria-expanded="' + (open ? 'true' : 'false') + '">' +
+      '<div class="row-text"><div class="row-title">' + g.name + '</div></div>' +
+      '<span class="row-value"><svg class="chev gchev"><use href="#i-chevron"/></svg></span>' +
       '</div>';
   }
 
@@ -507,11 +518,19 @@
       left: { label: '취소', onClick: () => Sheet.back() },
       right: { label: '완료', onClick: () => Sheet.back() },
       build: function (body) {
+        const collapsed = {};
         let html = '';
-        [['base', '기본'], ['classic', '클래식']].forEach(g => {
-          html += '<div class="section-title">' + g[1] + '</div><div class="list sound-list">';
-          Snd.sounds.filter(s => s.group === g[0]).forEach(s => {
-            html += soundRowHtml(s, s.id === sel);
+        Snd.groups.forEach(function (g) {
+          html += '<div class="section-title">' + g.title + '</div><div class="list sound-list">';
+          g.items.forEach(function (it) {
+            if (it.children) {
+              const open = !collapsed[it.id];
+              html += soundGroupHtml(it, open);
+              html += '<div class="sound-children"' + (open ? '' : ' hidden') + ' data-group-children="' + it.id + '">' +
+                it.children.map(function (c) { return soundRowHtml(c, c.id === sel); }).join('') + '</div>';
+            } else {
+              html += soundRowHtml(it, it.id === sel);
+            }
           });
           html += '</div>';
         });
@@ -522,6 +541,15 @@
         body.appendChild(wrap);
 
         wrap.addEventListener('click', ev => {
+          const grp = ev.target.closest('[data-group]');
+          if (grp) {
+            const id = grp.dataset.group;
+            const box = wrap.querySelector('[data-group-children="' + id + '"]');
+            const open = grp.classList.toggle('open');
+            grp.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (box) box.hidden = !open;
+            return;
+          }
           const row = ev.target.closest('[data-sound]');
           if (!row) return;
           const id = row.dataset.sound;
@@ -1436,7 +1464,7 @@
     ['pointerdown', 'keydown', 'touchstart'].forEach(ev => {
       document.addEventListener(ev, function once() {
         try {
-          Snd.boot(); Snd.unlock();
+          Snd.unlock();
           Snd.warm(state.alarmSound); Snd.warm(state.timerSound);
         } catch (e) {}
         document.removeEventListener(ev, once);

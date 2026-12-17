@@ -389,6 +389,13 @@ svg{display:block}
 /* 사운드 행 */
 .sound-row .row-title{font-size:17px}
 .sound-row.on .check{opacity:1}
+.sound-group .row-value{color:var(--text-3)}
+.sound-group .gchev{width:13px;height:13px;transition:transform .18s var(--ease)}
+.sound-group.open .gchev{transform:rotate(90deg)}
+.sound-children[hidden]{display:none}
+.sound-children .sound-row{padding-left:32px}
+.sound-children .sound-row .row-title{font-size:17px}
+.sound-children .sound-row + .sound-row::before{left:32px}
 .check{width:17px;height:17px;stroke:var(--orange);stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:0;flex:0 0 auto}
 .preview-btn{
   width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
