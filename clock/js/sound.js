@@ -39,7 +39,7 @@
     breeze: 'valley', pebbles: 'dollop', leap: 'daybreak',
     peak: 'apex', traffic: 'beacon', crystal: 'crystals', hill: 'hillside',
     overture: 'opening', wave: 'ripples', surf: 'waves',
-    starlight: 'stargaze', soar: 'uplift', beep: 'alarm'
+    starlight: 'stargaze', soar: 'ascending', beep: 'alarm'
   };
 
   /* ============================ 사운드 목록 ============================ */
@@ -101,14 +101,14 @@
     { id: 'opening', name: '도입음', src: 'sounds/opening.m4a' },
     { id: 'robot', name: '로보트 소리', src: 'sounds/robot.m4a' },
     { id: 'marimba', name: '마림바', src: 'sounds/marimba.m4a' },
-    { id: 'waves', name: '물결', src: 'sounds/waves.m4a' },
+    { id: 'ripples', name: '물결', src: 'sounds/ripples.m4a' },
     { id: 'twinkle', name: '반짝반짝', src: 'sounds/twinkle.m4a' },
     { id: 'radiate', name: '발산', src: 'sounds/radiate.m4a' },
     { id: 'night-owl', name: '밤부엉이', src: 'sounds/night-owl.m4a' },
     { id: 'constellation', name: '별자리', src: 'sounds/constellation.m4a' },
     { id: 'blues', name: '블루스', src: 'sounds/blues.m4a' },
     { id: 'hillside', name: '산비탈', src: 'sounds/hillside.m4a' },
-    { id: 'uplift', name: '상승음', src: 'sounds/uplift.m4a' },
+    { id: 'ascending', name: '상승음', src: 'sounds/ascending.m4a' },
     { id: 'sonar', name: '수중 음파 탐지기', src: 'sounds/sonar.m4a' },
     { id: 'circuit', name: '순환음', src: 'sounds/circuit.m4a' },
     { id: 'time-passing', name: '시계바늘 움직임', src: 'sounds/time-passing.m4a' },
@@ -122,21 +122,21 @@
     { id: 'illuminate', name: '일루미네이트', src: 'sounds/illuminate.m4a' },
     { id: 'radar', name: '전파 탐지기', src: 'sounds/radar.m4a' },
     { id: 'old-phone', name: '전화 벨소리', src: 'sounds/old-phone.m4a' },
-    { id: 'apex', name: '절정', src: 'sounds/apex.m4a' },
-    { id: 'summit', name: '정점', src: 'sounds/summit.m4a' },
+    { id: 'summit', name: '절정', src: 'sounds/summit.m4a' },
+    { id: 'apex', name: '정점', src: 'sounds/apex.m4a' },
     { id: 'bell-tower', name: '종탑 소리', src: 'sounds/bell-tower.m4a' },
     { id: 'chimes', name: '차임벨', src: 'sounds/chimes.m4a' },
     { id: 'doorbell', name: '초인종 소리', src: 'sounds/doorbell.m4a' },
     { id: 'crystals', name: '크리스탈', src: 'sounds/crystals.m4a' },
     { id: 'timba', name: '타악기', src: 'sounds/timba.m4a' },
     { id: 'trill', name: '트릴', src: 'sounds/trill.m4a' },
-    { id: 'ripples', name: '파장', src: 'sounds/ripples.m4a' },
+    { id: 'waves', name: '파장', src: 'sounds/waves.m4a' },
     { id: 'presto', name: '프레스토', src: 'sounds/presto.m4a' },
     { id: 'piano-riff', name: '피아노 연주', src: 'sounds/piano-riff.m4a' },
     { id: 'pinball', name: '핀볼 소리', src: 'sounds/pinball.m4a' },
     { id: 'harp', name: '하프', src: 'sounds/harp.m4a' },
     { id: 'by-the-seaside', name: '해변가', src: 'sounds/by-the-seaside.m4a' },
-    { id: 'ascending', name: '희망', src: 'sounds/ascending.m4a' }
+    { id: 'uplift', name: '희망', src: 'sounds/uplift.m4a' }
   ];
 
   /* 수면 알람(깨우기) — 아이폰의 'Wake Up' 묶음. 알람 목록에는 없지만 실제 Apple 음원이라 남겨 둔다. */

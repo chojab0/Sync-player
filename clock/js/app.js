@@ -74,7 +74,7 @@
     });
     if (name === 'world') updateWorld(new Date());
     if (name === 'stopwatch') paintStopwatch();
-    if (name === 'timer') paintTimer();
+    if (name === 'timer') { paintTimer(); ensureWheelScroll(); }
   }
   $$('[data-tab]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
 
@@ -481,9 +481,12 @@
     function back() {
       if (stack.length <= 1) return close();
       const el = stack.pop();
-      el.style.transform = '';
-      el.classList.add('behind');
-      setTimeout(() => teardown(el), 20);
+      // 뒤로 갈 때는 오른쪽으로 미끄러져 나가고, 앞 시트는 제자리로 돌아온다
+      el.classList.remove('push');
+      el.style.transition = 'transform ' + '.28s cubic-bezier(.32,.72,0,1), opacity .22s ease';
+      el.style.transform = 'translate(calc(-50% + 100%),0)';
+      el.style.pointerEvents = 'none';
+      setTimeout(() => teardown(el), 300);
       const prev = stack[stack.length - 1];
       if (prev) prev.classList.remove('behind');
     }
@@ -498,7 +501,7 @@
       closingTimer = setTimeout(() => {
         els.forEach(teardown);
         closingTimer = null;
-      }, 420);
+      }, 460);
     }
 
     document.addEventListener('keydown', e => {
@@ -812,7 +815,7 @@
       b.className = 'wheel-item' + (i === idx ? ' sel' : '');
       b.textContent = label;
       b.addEventListener('click', () => {
-        col.scrollTo({ top: i * IH, behavior: 'smooth' });
+        goTo(i);
       });
       col.appendChild(b);
       return b;
@@ -829,17 +832,125 @@
       btns.forEach((b, k) => b.classList.toggle('sel', k === i));
       onSel(i);
     }
+    function paintSel(i) {
+      cur = i;
+      btns.forEach((b, k) => b.classList.toggle('sel', k === i));
+    }
+    function nearest() {
+      return Math.max(0, Math.min(items.length - 1, Math.round(col.scrollTop / IH)));
+    }
+    // 특정 칸으로 이동 — 바로 반영하고 부드럽게 스크롤한다(클릭·키보드 공용)
+    function goTo(i) {
+      i = Math.max(0, Math.min(items.length - 1, i));
+      paintSel(i);
+      onSel(i);
+      animateTo(i * IH);
+    }
+    // 거리에 상관없이 270ms 동안 감속하며 이동(iOS 피커 같은 느낌)
+    let animRAF = 0;
+    function animateTo(target) {
+      cancelAnimationFrame(animRAF);
+      const from = col.scrollTop, delta = target - from, t0 = performance.now(), DUR = 270;
+      if (Math.abs(delta) < 1) { col.scrollTop = target; settleAfter(); return; }
+      const snap = getComputedStyle(col).scrollSnapType;
+      col.style.scrollBehavior = 'auto';
+      col.style.scrollSnapType = 'none';                 // 애니메이션 중 스냅이 끼어들지 않게
+      (function step() {
+        const k = Math.min(1, (performance.now() - t0) / DUR);
+        const e = 1 - Math.pow(1 - k, 3);                 // ease-out: 빠르게 시작해 부드럽게 멈춤
+        col.scrollTop = from + delta * e;
+        if (k < 1) { animRAF = requestAnimationFrame(step); return; }
+        col.scrollTop = target;
+        col.style.scrollSnapType = snap;
+        col.style.scrollBehavior = '';
+        settleAfter();
+      })();
+    }
+    // 스크롤이 멈춘 뒤 마지막 한 번 더 맞춘다(마지막 scroll 이벤트를 놓쳐 1칸 어긋나는 경우 방지)
+    let settleRAF = 0;
+    function settleAfter() {
+      cancelAnimationFrame(settleRAF);
+      let last = col.scrollTop, still = 0;
+      (function step() {
+        const now = col.scrollTop;
+        if (Math.abs(now - last) < 0.5) still++; else still = 0;
+        last = now;
+        if (still >= 3) { sync(); return; }
+        settleRAF = requestAnimationFrame(step);
+      })();
+    }
     col.addEventListener('scroll', () => {
       if (raf) return;
       raf = requestAnimationFrame(() => { raf = 0; sync(); });
     }, { passive: true });
     col.init = () => { col.scrollTop = cur * IH; };
+    // 지금 화면에 놓인(가운데 밴드에 걸린) 항목 번호 — 스크롤이 아직 안 맞았어도 사용자가 보는 값을 그대로 읽는다
+    col.value = () => Math.max(0, Math.min(items.length - 1, Math.round(col.scrollTop / IH)));
     // 밖에서 값을 옮길 때(최근 항목·타이머 초기화) — 스크롤을 옮기고 선택 표시도 맞춘다
     col.jump = function (i) {
       cur = i;
       btns.forEach((b, k) => b.classList.toggle('sel', k === i));
       col.scrollTop = i * IH;
     };
+
+    /* ------- 마우스 드래그 · 키보드 — 데스크톱에서도 휠처럼 돌린다 ------- */
+    let drag = null, draggedAt = 0;
+    function onPointerMove(ev) {
+      if (!drag) return;
+      const dy = ev.clientY - drag.y;
+      if (!drag.moved && Math.abs(dy) < 5) return;
+      drag.moved = true;
+      col.classList.add('dragging');
+      col.scrollTop = drag.top - dy;
+      ev.preventDefault();
+    }
+    function endDrag() {
+      document.removeEventListener('pointermove', onPointerMove, true);
+      document.removeEventListener('pointerup', endDrag, true);
+      document.removeEventListener('pointercancel', endDrag, true);
+      if (!drag) return;
+      const moved = drag.moved;
+      drag = null;
+      col.classList.remove('dragging');
+      col.style.scrollBehavior = '';
+      if (!moved) return;                                  // 움직임이 없으면 항목 클릭으로 둔다
+      draggedAt = performance.now();
+      const i = nearest();
+      paintSel(i);
+      onSel(i);
+      animateTo(i * IH);                                  // 가까운 눈금에 스냅
+    }
+    col.addEventListener('pointerdown', ev => {
+      if (ev.pointerType === 'touch') return;              // 터치는 브라우저 기본 스크롤에 맡긴다
+      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+      drag = { y: ev.clientY, top: col.scrollTop, moved: false };
+      col.style.scrollBehavior = 'auto';
+      document.addEventListener('pointermove', onPointerMove, true);
+      document.addEventListener('pointerup', endDrag, true);
+      document.addEventListener('pointercancel', endDrag, true);
+    });
+    // 드래그 끝에 따라오는 클릭은 무시(드래그와 클릭을 5px로 구분)
+    col.addEventListener('click', ev => {
+      if (performance.now() - draggedAt < 320) { ev.preventDefault(); ev.stopImmediatePropagation(); }
+    }, true);
+
+    col.tabIndex = 0;
+    col.setAttribute('aria-label', cls === 'hour' ? '시간' : cls === 'min' ? '분' : cls === 'sec' ? '초' : (cls === 'ampm' ? '오전 오후' : '값'));
+    col.addEventListener('keydown', ev => {
+      const k = ev.key;
+      if (k !== 'ArrowUp' && k !== 'ArrowDown' && k !== 'PageUp' && k !== 'PageDown' && k !== 'Home' && k !== 'End') return;
+      ev.preventDefault();
+      const step = (k === 'PageUp' || k === 'PageDown') ? 5 : 1;
+      let i = nearest();
+      if (k === 'ArrowUp') i -= step;
+      else if (k === 'ArrowDown') i += step;
+      else if (k === 'PageUp') i -= step;
+      else if (k === 'PageDown') i += step;
+      else if (k === 'Home') i = 0;
+      else i = items.length - 1;
+      goTo(i);
+    });
+    col.goTo = goTo;
     return col;
   }
 
@@ -1325,7 +1436,9 @@
     body.classList.toggle('paused', paused);
 
     const key = active ? (running ? 'run' : 'pause') : 'idle';
-    if (timer.uiKey !== key) {
+    const prevKey = timer.uiKey;
+    const switched = prevKey !== key;
+    if (switched) {
       timer.uiKey = key;
       const left = $('#timer-cancel'), right = $('#timer-primary');
       if (active) {
@@ -1345,14 +1458,21 @@
       }
     }
 
-    if (!active) return;
+    // 휠로 돌아왔을 때(취소·초기화·종료)만 화면에 놓인 값을 실제 남은 시간에 맞춘다
+    if (!active) {
+      if (switched && (prevKey === 'run' || prevKey === 'pause')) { wheelSet(timer.duration); ensureWheelScroll(); }
+      return;
+    }
 
-    $('#timer-time').textContent = fmtTimer(Math.max(0, timer.remaining));
+    const tEl = $('#timer-time');
+    const tTxt = fmtTimer(Math.max(0, timer.remaining));
+    if (tEl.textContent !== tTxt) tEl.textContent = tTxt;
 
     const total = Math.max(timer.duration, 1);
     const frac = clamp01(timer.remaining / total);
     const ring = $('#timer-progress');
-    ring.style.strokeDasharray = CIRC.toFixed(1);
+    const dash = CIRC.toFixed(1);
+    if (ring.style.strokeDasharray !== dash) ring.style.strokeDasharray = dash;
     ring.style.strokeDashoffset = (CIRC * (1 - frac)).toFixed(2);
 
     // 링만으로 남은 시간·끝나는 시각을 보여 준다(다이얼 손잡이는 설정용이라 숨긴다)
@@ -1372,6 +1492,24 @@
     w.hCol.jump(Math.min(23, Math.floor(total / 3600)));
     w.mCol.jump(Math.floor((total % 3600) / 60));
     w.sCol.jump(total % 60);
+  }
+
+  // 타이머 화면이 실제로 보일 때만 스크롤 위치를 잡는다(숨은 동안 scrollTop 은 무시된다)
+  function wheelVisible() {
+    const wrap = $('#timer-wheel');
+    return !!(wrap && !wrap.hidden && wrap.offsetHeight > 0);
+  }
+  function ensureWheelScroll() {
+    const w = timer.wheel;
+    if (!w || !wheelVisible()) return;
+    w.hCol.init(); w.mCol.init(); w.sCol.init();
+  }
+  // 시작 버튼은 '화면에 보이는' 휠 값을 그대로 쓴다(스크롤 이벤트를 놓쳤어도 어긋나지 않게)
+  function commitTimerWheel() {
+    const w = timer.wheel;
+    if (!w || !wheelVisible()) return;
+    const ms = (Math.min(23, w.hCol.value()) * 3600 + w.mCol.value() * 60 + w.sCol.value()) * 1000;
+    if (ms !== timer.duration || timer.remaining !== ms) setTimerDuration(ms, { keepWheel: true });
   }
 
   let timerSaveTimer = null;
@@ -1410,10 +1548,11 @@
     wrap.appendChild(mCol);
     wrap.appendChild(sCol);
     timer.wheel = { hCol: hCol, mCol: mCol, sCol: sCol };
-    requestAnimationFrame(() => { hCol.init(); mCol.init(); sCol.init(); });
+    requestAnimationFrame(() => { hCol.init(); mCol.init(); sCol.init(); ensureWheelScroll(); });
   }
 
   function timerStart() {
+    commitTimerWheel();
     if (timer.duration <= 0) { toast('시간을 먼저 정해 주세요'); return; }
     if (timer.remaining <= 0) timer.remaining = timer.duration;
     timer.endsAt = Date.now() + timer.remaining;
