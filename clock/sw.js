@@ -5,7 +5,7 @@
    · 정적 자원   : Stale-While-Revalidate
    · 다른 출처   : 손대지 않음
    ========================================================================= */
-const VER = 'clock-v6';
+const VER = 'clock-v7';
 const CORE = [
   './',
   './index.html',
