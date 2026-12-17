@@ -33,9 +33,18 @@
   <symbol id="i-timer" viewBox="0 0 24 24">
     <path d="M6.9 3.6h10.2c0 4.1-5.1 5.2-5.1 8.4s5.1 4.3 5.1 8.4H6.9c0-4.1 5.1-5.2 5.1-8.4S6.9 7.7 6.9 3.6z"/>
   </symbol>
-  <symbol id="i-dial" viewBox="0 0 24 24">
-    <circle cx="12" cy="12" r="8.6"/><path d="M12 7.6v4.6l3 1.8"/><path d="M12 2.4v1.9M12 19.7v1.9M2.4 12h1.9M19.7 12h1.9"/>
+  <symbol id="i-bed" viewBox="0 0 24 24">
+    <path d="M3.2 19.6V6.6"/>
+    <path d="M20.8 19.6v-5.4H3.2"/>
+    <path d="M5.8 14.2v-2.6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2.6"/>
   </symbol>
+  <symbol id="i-play" viewBox="0 0 24 24">
+    <path d="M8 5.4 18.2 12 8 18.6z"/>
+  </symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24">
+    <path d="M8.2 5.2h2.8v13.6H8.2zM13 5.2h2.8v13.6H13z"/>
+  </symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-speaker" viewBox="0 0 24 24">
     <path d="M11 4.6 6.6 8.3H3.6v7.4h3l4.4 3.7z"/><path d="M15.2 8.6a5 5 0 0 1 0 6.8M17.9 6.1a8.4 8.4 0 0 1 0 11.8"/>
   </symbol>
@@ -45,39 +54,21 @@
 
 <div class="app" id="app">
 
-  <!-- ============ 데스크톱 탭 ============ -->
-  <header class="topbar" id="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1.4"/>
-          <path d="M12 7.2V12l3.2 2.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-        </svg>
-        <span>시계</span>
-      </div>
-      <div class="segmented" role="tablist" aria-label="시계 탭">
-        <button class="seg on" role="tab" data-tab="world" aria-selected="true">세계 시계</button>
-        <button class="seg" role="tab" data-tab="alarm" aria-selected="false">알람</button>
-        <button class="seg" role="tab" data-tab="stopwatch" aria-selected="false">스톱워치</button>
-        <button class="seg" role="tab" data-tab="timer" aria-selected="false">타이머</button>
-      </div>
-      <div class="topbar-tail"></div>
-    </div>
-  </header>
-
   <main class="screens" id="screens">
 
     <!-- ==================== 세계 시계 ==================== -->
     <section class="screen on" id="scr-world" role="tabpanel" aria-label="세계 시계">
       <header class="navbar">
         <div class="nav-row">
-          <button class="txt-btn" id="world-edit" data-testid="world-edit">편집</button>
-          <button class="txt-btn plus" id="world-add" aria-label="도시 추가" data-testid="world-add">+</button>
+          <div class="nav-actions">
+            <button class="glass-pill" id="world-edit" data-testid="world-edit">편집</button>
+            <button class="glass-round" id="world-add" aria-label="도시 추가" data-testid="world-add">+</button>
+          </div>
         </div>
         <h1 class="large-title">세계 시계</h1>
       </header>
       <div class="screen-body">
-        <ul class="list" id="world-list" data-testid="world-list"></ul>
+        <ul class="list plain" id="world-list" data-testid="world-list"></ul>
         <p class="empty" id="world-empty" hidden>도시가 없습니다.<br>오른쪽 위 <b>+</b>를 눌러 도시를 추가하세요.</p>
       </div>
     </section>
@@ -86,15 +77,23 @@
     <section class="screen" id="scr-alarm" role="tabpanel" aria-label="알람" hidden>
       <header class="navbar">
         <div class="nav-row">
-          <button class="txt-btn" id="alarm-edit" data-testid="alarm-edit">편집</button>
-          <button class="txt-btn plus" id="alarm-add" aria-label="알람 추가" data-testid="alarm-add">+</button>
+          <div class="nav-actions">
+            <button class="glass-pill" id="alarm-edit" data-testid="alarm-edit">편집</button>
+            <button class="glass-round" id="alarm-add" aria-label="알람 추가" data-testid="alarm-add">+</button>
+          </div>
         </div>
         <h1 class="large-title">알람</h1>
       </header>
       <div class="screen-body">
-        <ul class="list" id="alarm-list" data-testid="alarm-list"></ul>
-        <h2 class="section-title" id="alarm-other-title" hidden>기타</h2>
-        <ul class="list" id="alarm-other" data-testid="alarm-other"></ul>
+        <h2 class="section-head"><svg class="sec-i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bed"/></svg>수면 | 기상</h2>
+        <ul class="list plain wake-list" id="alarm-wake" data-testid="alarm-wake"></ul>
+
+        <h2 class="section-head" id="alarm-repeat-title" hidden>반복</h2>
+        <ul class="list plain" id="alarm-list" data-testid="alarm-list"></ul>
+
+        <h2 class="section-head" id="alarm-other-title" hidden>기타</h2>
+        <ul class="list plain" id="alarm-other" data-testid="alarm-other"></ul>
+
         <p class="empty" id="alarm-empty" hidden>알람이 없습니다.<br>오른쪽 위 <b>+</b>를 눌러 알람을 추가하세요.</p>
         <div class="footnote">
           <button class="pill" id="btn-notify" data-testid="notify">알림 켜기</button>
@@ -105,39 +104,41 @@
 
     <!-- ==================== 스톱워치 ==================== -->
     <section class="screen" id="scr-stopwatch" role="tabpanel" aria-label="스톱워치" hidden>
-      <header class="navbar">
-        <div class="nav-row">
-          <span></span>
-          <button class="txt-btn mode-btn" id="sw-mode" aria-label="아날로그 다이얼로 보기" title="아날로그 다이얼" data-testid="sw-mode">
-            <svg class="i"><use href="#i-dial"/></svg>
-          </button>
-        </div>
-      </header>
       <div class="screen-body stopwatch" id="sw-body">
+        <div class="sw-stage" id="sw-stage">
 
-        <!-- 디지털 -->
-        <div class="sw-digital" id="sw-digital">
-          <div class="sw-time" id="sw-time" data-testid="sw-time"><span class="seg-h">00</span>:<span class="seg-m">00</span><span class="seg-frac">.00</span></div>
+          <!-- 디지털 -->
+          <div class="sw-digital" id="sw-digital">
+            <div class="sw-time" id="sw-time" data-testid="sw-time"><span class="seg-m">00</span>:<span class="seg-s">00</span><span class="seg-frac">.00</span></div>
+          </div>
+
+          <!-- 아날로그 -->
+          <div class="sw-analog" id="sw-analog" hidden>
+            <svg class="sw-dial" viewBox="0 0 320 320" id="sw-dial" aria-hidden="true">
+              <g id="sw-sub-ticks"></g>
+              <g id="sw-dial-ticks"></g>
+              <g id="sw-dial-nums" class="dial-nums"></g>
+              <g id="sw-sub-nums"></g>
+              <g id="sw-hand-sec" class="hand hand-sec"><line x1="160" y1="192" x2="160" y2="11"/></g>
+              <g id="sw-hand-lap" class="hand hand-lap" hidden><line x1="160" y1="160" x2="160" y2="16"/></g>
+              <g id="sw-hand-sub" class="hand hand-sub"><line x1="160" y1="109" x2="160" y2="79"/></g>
+              <text class="dial-digital" id="sw-dial-digital" x="160" y="223" text-anchor="middle">00:00.00</text>
+              <circle class="hand-hub" cx="160" cy="160" r="3"/>
+              <circle class="hand-hub-sub" cx="160" cy="109" r="2.2"/>
+            </svg>
+          </div>
         </div>
 
-        <!-- 아날로그 -->
-        <div class="sw-analog" id="sw-analog" hidden>
-          <svg class="sw-dial" viewBox="0 0 320 320" id="sw-dial" aria-hidden="true">
-            <g id="sw-dial-ticks"></g>
-            <g id="sw-dial-nums" class="dial-nums"></g>
-            <g id="sw-hand-min" class="hand hand-min"><line x1="160" y1="160" x2="160" y2="86"/></g>
-            <g id="sw-hand-sec" class="hand hand-sec"><line x1="160" y1="160" x2="160" y2="46"/><line x1="160" y1="160" x2="160" y2="186" class="tail"/></g>
-            <g id="sw-hand-lap" class="hand hand-lap" hidden><line x1="160" y1="160" x2="160" y2="52"/></g>
-            <circle class="hand-hub" cx="160" cy="160" r="5.5"/>
-            <circle class="hand-cap" cx="160" cy="160" r="2.4"/>
-          </svg>
-        </div>
-
-        <div class="sw-buttons">
+        <div class="sw-controls">
           <button class="round gray" id="sw-left" data-testid="sw-left">랩</button>
+          <div class="sw-dots" id="sw-mode" data-testid="sw-mode" role="tablist" aria-label="스톱워치 보기">
+            <button class="sw-dot on" type="button" data-mode="digital" role="tab" aria-selected="true" aria-label="디지털"></button>
+            <button class="sw-dot" type="button" data-mode="analog" role="tab" aria-selected="false" aria-label="아날로그"></button>
+          </div>
           <button class="round green" id="sw-right" data-testid="sw-right">시작</button>
         </div>
 
+        <div class="laps-sep"></div>
         <ul class="laps" id="sw-laps" data-testid="sw-laps"></ul>
       </div>
     </section>
@@ -145,42 +146,61 @@
     <!-- ==================== 타이머 ==================== -->
     <section class="screen" id="scr-timer" role="tabpanel" aria-label="타이머" hidden>
       <header class="navbar">
-        <div class="nav-row"><span></span><span></span></div>
+        <div class="nav-row">
+          <div class="nav-actions">
+            <button class="glass-pill" id="timer-edit" data-testid="timer-edit">편집</button>
+          </div>
+        </div>
         <h1 class="large-title">타이머</h1>
       </header>
       <div class="screen-body timer" id="timer-body">
-        <div class="dial-wrap" id="dial-wrap">
-          <svg class="timer-dial" viewBox="0 0 320 320" id="timer-dial" data-testid="timer-dial">
-            <circle class="dial-track" cx="160" cy="160" r="140"/>
-            <circle class="dial-progress" id="timer-progress" cx="160" cy="160" r="140" transform="rotate(-90 160 160)"/>
-            <g id="timer-ticks"></g>
-            <g id="timer-knob" class="dial-knob"><circle cx="160" cy="20" r="11"/></g>
-          </svg>
-          <div class="dial-center">
-            <div class="timer-time" id="timer-time" data-testid="timer-time">0:00</div>
-            <div class="timer-end" id="timer-end" data-testid="timer-end"></div>
+
+        <div class="timer-stage">
+          <!-- 실행 중 — 오렌지 프로그레스 링 -->
+          <div class="dial-wrap" id="dial-wrap" hidden>
+            <svg class="timer-dial" viewBox="0 0 320 320" id="timer-dial" data-testid="timer-dial">
+              <circle class="dial-track" cx="160" cy="160" r="140"/>
+              <circle class="dial-progress" id="timer-progress" cx="160" cy="160" r="140" transform="rotate(-90 160 160)"/>
+              <g id="timer-ticks"></g>
+              <g id="timer-knob" class="dial-knob"><circle cx="160" cy="20" r="11"/></g>
+            </svg>
+            <div class="dial-center">
+              <div class="timer-time" id="timer-time" data-testid="timer-time">0:00</div>
+              <div class="timer-end" id="timer-end" data-testid="timer-end"></div>
+            </div>
+          </div>
+
+          <!-- 설정 — 3열 휠 피커 -->
+          <div class="timer-wheel wheel" id="timer-wheel" data-testid="timer-wheel">
+            <div class="wheel-band"></div>
           </div>
         </div>
 
-        <div class="timer-buttons">
-          <button class="round gray" id="timer-cancel" data-testid="timer-cancel">취소</button>
-          <button class="round orange" id="timer-primary" data-testid="timer-primary">시작</button>
+        <div class="timer-actions">
+          <button class="ring-btn gray" id="timer-cancel" data-testid="timer-cancel" aria-label="취소"></button>
+          <button class="ring-btn green" id="timer-primary" data-testid="timer-primary" aria-label="시작"></button>
         </div>
 
-        <div class="group">
-          <div class="group-title">최근 항목</div>
-          <div class="chips" id="timer-recent" data-testid="timer-recent"></div>
-        </div>
+        <div class="timer-rest" id="timer-rest">
+          <div class="card" id="timer-card">
+            <button class="row tap" id="timer-label" data-testid="timer-label">
+              <span class="row-title">레이블</span>
+              <span class="row-value"><span id="timer-label-name">타이머</span></span>
+            </button>
+            <button class="row tap" id="timer-sound" data-testid="timer-sound">
+              <span class="row-title">사운드</span>
+              <span class="row-value"><span id="timer-sound-name">래디얼(기본 설정)</span><svg class="chev"><use href="#i-chevron"/></svg></span>
+            </button>
+          </div>
 
-        <button class="row select-row" id="timer-sound" data-testid="timer-sound">
-          <span class="row-title">타이머 종료 시</span>
-          <span class="row-value"><span id="timer-sound-name">래디얼(기본 설정)</span><svg class="chev"><use href="#i-chevron"/></svg></span>
-        </button>
+          <h2 class="big-section-title">최근 항목</h2>
+          <ul class="recent-list" id="timer-recent" data-testid="timer-recent"></ul>
+        </div>
       </div>
     </section>
   </main>
 
-  <!-- ============ 모바일 탭 바 ============ -->
+  <!-- ============ 플로팅 글래스 알약 탭 바 ============ -->
   <nav class="tabbar" id="tabbar" role="tablist" aria-label="시계 탭">
     <button class="tab on" role="tab" data-tab="world" aria-selected="true" data-testid="tab-world">
       <svg class="i"><use href="#i-globe"/></svg><span>세계 시계</span>

@@ -20,7 +20,9 @@
     timerSound: 'radial',
     recent: [60000, 180000, 300000, 600000],
     swMode: 'digital',
-    timerDuration: 300000
+    timerDuration: 300000,
+    timerLabel: '타이머',
+    wake: { on: false, h: 7, m: 0, sound: 'early-riser' }
   };
   let state = Object.assign({}, DEFAULTS, { cities: DEFAULTS.cities.slice(), alarms: [], recent: DEFAULTS.recent.slice() });
 
@@ -38,6 +40,9 @@
     // 예전 id(합성음 시절 이름·영어 이름)로 저장된 설정을 지금 목록의 id로 옮긴다
     state.alarmSound = Snd.resolve(state.alarmSound) || 'radial';
     state.timerSound = Snd.resolve(state.timerSound) || 'radial';
+    if (typeof state.timerLabel !== 'string' || !state.timerLabel.trim()) state.timerLabel = '타이머';
+    state.wake = Object.assign({ on: false, h: 7, m: 0, sound: 'early-riser' }, state.wake || {});
+    state.wake.sound = Snd.resolve(state.wake.sound) || 'early-riser';
     state.alarms.forEach(function (a) {
       a.sound = a.sound ? (Snd.resolve(a.sound) || state.alarmSound) : state.alarmSound;
     });
@@ -246,8 +251,8 @@
       li.setAttribute('data-testid', 'city-row');
       li.innerHTML =
         '<button class="minus" data-act="del" aria-label="' + c.ko + ' 삭제">−</button>' +
-        '<div class="row-text"><div class="row-title"></div><div class="row-sub"></div></div>' +
-        '<div class="city-time">--:--</div>';
+        '<div class="row-text"><div class="row-sub"></div><div class="row-title"></div></div>' +
+        '<div class="city-time"></div>';
       li.querySelector('.row-title').textContent = c.ko;
       li.addEventListener('click', ev => {
         if (ev.target.closest('[data-act="del"]')) removeCity(id);
@@ -269,12 +274,16 @@
       const c = CITY_BY_ID[id], r = worldRows[id];
       if (!c || !r) return;
       const p = cityParts(c.tz, now);
-      const hhmm = pad2(p.h) + ':' + pad2(p.m);
-      if (r.time.textContent !== hhmm) r.time.textContent = hhmm;
+      const ap = p.h < 12 ? '오전' : '오후';
+      const h12 = p.h % 12 === 0 ? 12 : p.h % 12;
+      const hhmm = ap + h12 + ':' + pad2(p.m);
+      if (r.time.dataset.v !== hhmm) {
+        r.time.dataset.v = hhmm;
+        r.time.innerHTML = '<span class="ampm">' + ap + '</span>' + h12 + ':' + pad2(p.m);
+      }
       const meta = dayWord(p, local) + ', ' + offsetText(c.tz, now);
       if (r.sub.textContent !== meta) r.sub.textContent = meta;
-      const ph = phaseOf(p.h);
-      if (r.li.dataset.phase !== ph) r.li.dataset.phase = ph;
+      if (r.li.dataset.phase !== 'flat') r.li.dataset.phase = 'flat';
     });
   }
 
@@ -393,6 +402,8 @@
       el.setAttribute('role', 'dialog');
       el.setAttribute('aria-modal', 'true');
       if (o.title) el.setAttribute('aria-label', o.title);
+      // 시트가 걷힐 때(닫기·뒤로 가기·딴 시트로 교체) 할 일 — 미리듣기 정지에 쓴다
+      el.__onClose = typeof o.onClose === 'function' ? o.onClose : null;
 
       const grab = document.createElement('div');
       grab.className = 'sheet-grab';
@@ -435,9 +446,17 @@
 
     function frame(fn) { requestAnimationFrame(() => requestAnimationFrame(fn)); }
 
+    function teardown(el) {
+      if (!el) return;
+      const fn = el.__onClose;
+      el.__onClose = null;
+      try { el.remove(); } catch (e) {}
+      if (fn) { try { fn(); } catch (e) {} }
+    }
+
     function open(o) {
       if (closingTimer) { clearTimeout(closingTimer); closingTimer = null; }
-      stack.forEach(s => s.remove());
+      stack.forEach(teardown);
       stack = [];
       ensureScrim();
       const el = make(o);
@@ -464,7 +483,7 @@
       const el = stack.pop();
       el.style.transform = '';
       el.classList.add('behind');
-      setTimeout(() => el.remove(), 20);
+      setTimeout(() => teardown(el), 20);
       const prev = stack[stack.length - 1];
       if (prev) prev.classList.remove('behind');
     }
@@ -477,7 +496,7 @@
       const els = stack.slice();
       stack = [];
       closingTimer = setTimeout(() => {
-        els.forEach(e => e.remove());
+        els.forEach(teardown);
         closingTimer = null;
       }, 420);
     }
@@ -517,6 +536,8 @@
       title: title || '사운드',
       left: { label: '취소', onClick: () => Sheet.back() },
       right: { label: '완료', onClick: () => Sheet.back() },
+      // 이 시트가 걷히면 미리듣기를 멈춘다 — 알람 편집 시트 위에 겹쳐 열렸어도 확실하게
+      onClose: function () { try { Snd.stop(0.2); } catch (e) {} },
       build: function (body) {
         const collapsed = {};
         let html = '';
@@ -568,13 +589,23 @@
     });
   }
 
+  // 스피커 표시 — 실제로 울리는 동안만 오렌지로 남긴다(미리듣기는 계속 반복된다)
+  let markTimer = null;
   function markPlaying(row) {
-    $$('.preview-btn.playing').forEach(b => b.classList.remove('playing'));
-    const b = row && row.querySelector('.preview-btn');
-    if (b) {
-      b.classList.add('playing');
-      setTimeout(() => b.classList.remove('playing'), 2600);
-    }
+    clearInterval(markTimer);
+    if (!row) return;
+    const paint = function () {
+      const id = Snd.playingId();
+      $$('.preview-btn.playing').forEach(b => {
+        const r = b.closest('[data-sound]');
+        if (!id || !r || r.dataset.sound !== id) b.classList.remove('playing');
+      });
+      if (!id) { clearInterval(markTimer); markTimer = null; return; }
+      const btn = row.querySelector('.preview-btn');
+      if (btn) btn.classList.add('playing');
+    };
+    paint();
+    markTimer = setInterval(paint, 400);
   }
 
   /* ============================ 알람 ============================ */
@@ -642,15 +673,120 @@
   }
 
   function renderAlarms() {
-    const main = $('#alarm-list'), other = $('#alarm-other');
+    const main = $('#alarm-list'), other = $('#alarm-other'), wake = $('#alarm-wake');
     main.innerHTML = '';
     other.innerHTML = '';
+    wake.innerHTML = '';
+    wake.appendChild(wakeRow());
     const repeating = state.alarms.filter(a => a.days && a.days.length).sort(alarmSort);
     const once = state.alarms.filter(a => !a.days || !a.days.length).sort(alarmSort);
     repeating.forEach(a => main.appendChild(alarmRow(a)));
     once.forEach(a => other.appendChild(alarmRow(a)));
+    $('#alarm-repeat-title').hidden = repeating.length === 0;
     $('#alarm-other-title').hidden = once.length === 0;
     $('#alarm-empty').hidden = state.alarms.length > 0;
+  }
+
+  /* ---------------------------- 수면 | 기상 ---------------------------- */
+  const WAKE_SOUNDS = ['early-riser', 'droplets'];
+
+  function wakeRow() {
+    const w = state.wake;
+    const li = document.createElement('li');
+    li.className = 'row wake tap';
+    li.setAttribute('data-testid', 'wake-row');
+    const ap = w.h < 12 ? '오전' : '오후';
+    const h12 = w.h % 12 === 0 ? 12 : w.h % 12;
+    const set = !!w.on;
+    li.innerHTML =
+      '<div class="wake-main">' +
+        '<div class="wake-big' + (set ? '' : ' off') + '" data-testid="wake-time"></div>' +
+        '<div class="wake-sub" data-testid="wake-sub">내일 아침</div>' +
+      '</div>' +
+      '<button class="wake-pill" type="button" data-act="change" data-testid="wake-change">변경</button>' +
+      (set ? '<button class="switch" role="switch" data-act="toggle" aria-checked="true" ' +
+        'aria-label="기상 알람" data-testid="wake-toggle"><span class="knob"></span></button>' : '');
+    const big = li.querySelector('[data-testid="wake-time"]');
+    if (set) big.innerHTML = '<span class="ampm">' + ap + '</span>' + h12 + ':' + pad2(w.m);
+    else big.textContent = '알람 없음';
+
+    li.addEventListener('click', ev => {
+      if (ev.target.closest('[data-act="toggle"]')) {
+        w.on = !w.on;
+        save();
+        renderAlarms();
+        return;
+      }
+      openWakeSheet();
+    });
+    return li;
+  }
+
+  function openWakeSheet() {
+    const w = state.wake;
+    const draft = { h: w.h, m: w.m, sound: w.sound };
+    let soundSpan = null;
+    Sheet.open({
+      title: '수면 | 기상',
+      left: { label: '취소', onClick: () => Sheet.close() },
+      right: {
+        label: '저장',
+        onClick: function () {
+          state.wake = { on: true, h: draft.h, m: draft.m, sound: draft.sound };
+          save();
+          renderAlarms();
+          Sheet.close();
+          toast('기상 알람을 ' + (draft.h < 12 ? '오전 ' : '오후 ') +
+            (draft.h % 12 === 0 ? 12 : draft.h % 12) + ':' + pad2(draft.m) + '에 맞췄습니다');
+        }
+      },
+      onClose: function () { try { Snd.stop(0.2); } catch (e) {} },
+      build: function (body) {
+        const wrap = document.createElement('div');
+        wrap.className = 'wheel';
+        wrap.setAttribute('data-testid', 'wake-wheel');
+        const band = document.createElement('div');
+        band.className = 'wheel-band';
+        wrap.appendChild(band);
+
+        let ampm = draft.h < 12 ? 0 : 1;
+        let h12 = draft.h % 12 === 0 ? 12 : draft.h % 12;
+        const sync = () => { draft.h = (h12 % 12) + (ampm === 1 ? 12 : 0); };
+        const apCol = makeColumn(['오전', '오후'], ampm, 'ampm', i => { ampm = i; sync(); });
+        const hCol = makeColumn(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'],
+          h12 - 1, 'hour', i => { h12 = i + 1; sync(); });
+        const mCol = makeColumn(Array.from({ length: 60 }, (_, i) => pad2(i)), draft.m, 'min',
+          i => { draft.m = i; });
+        wrap.appendChild(apCol); wrap.appendChild(hCol); wrap.appendChild(mCol);
+        body.appendChild(wrap);
+
+        const list = document.createElement('div');
+        list.className = 'list';
+        list.innerHTML =
+          '<div class="row tap" data-k="sound" role="button" tabindex="0">' +
+          '<span class="row-title">사운드</span><span class="row-value"><span data-v="sound"></span>' +
+          '<svg class="chev" viewBox="0 0 24 24"><use href="#i-chevron"/></svg></span></div>' +
+          '<div class="row"><span class="row-title">기상 알람</span>' +
+          '<button class="switch" type="button" role="switch" data-k="on" aria-checked="true" ' +
+          'aria-label="기상 알람"><span class="knob"></span></button></div>';
+        body.appendChild(list);
+        soundSpan = list.querySelector('[data-v="sound"]');
+        soundSpan.textContent = Snd.nameOf(draft.sound);
+
+        list.addEventListener('click', ev => {
+          const row = ev.target.closest('[data-k]');
+          if (!row) return;
+          if (row.dataset.k === 'sound') {
+            openSoundSheet(draft.sound, id => {
+              draft.sound = id;
+              soundSpan.textContent = Snd.nameOf(id);
+            }, '기상 사운드');
+          }
+        });
+
+        requestAnimationFrame(() => { apCol.init(); hCol.init(); mCol.init(); });
+      }
+    });
   }
 
   let alarmEditing = false;
@@ -663,7 +799,8 @@
 
   /* ---------------------------- 휠 피커 ---------------------------- */
   const WHEEL_ITEM = 38;
-  function makeColumn(items, idx, cls, onSel) {
+  function makeColumn(items, idx, cls, onSel, itemH) {
+    const IH = itemH || WHEEL_ITEM;
     const col = document.createElement('div');
     col.className = 'wheel-col ' + cls;
     const padTop = document.createElement('div');
@@ -675,7 +812,7 @@
       b.className = 'wheel-item' + (i === idx ? ' sel' : '');
       b.textContent = label;
       b.addEventListener('click', () => {
-        col.scrollTo({ top: i * WHEEL_ITEM, behavior: 'smooth' });
+        col.scrollTo({ top: i * IH, behavior: 'smooth' });
       });
       col.appendChild(b);
       return b;
@@ -686,7 +823,7 @@
 
     let cur = idx, raf = 0;
     function sync() {
-      const i = Math.max(0, Math.min(items.length - 1, Math.round(col.scrollTop / WHEEL_ITEM)));
+      const i = Math.max(0, Math.min(items.length - 1, Math.round(col.scrollTop / IH)));
       if (i === cur) return;
       cur = i;
       btns.forEach((b, k) => b.classList.toggle('sel', k === i));
@@ -696,7 +833,13 @@
       if (raf) return;
       raf = requestAnimationFrame(() => { raf = 0; sync(); });
     }, { passive: true });
-    col.init = () => { col.scrollTop = cur * WHEEL_ITEM; };
+    col.init = () => { col.scrollTop = cur * IH; };
+    // 밖에서 값을 옮길 때(최근 항목·타이머 초기화) — 스크롤을 옮기고 선택 표시도 맞춘다
+    col.jump = function (i) {
+      cur = i;
+      btns.forEach((b, k) => b.classList.toggle('sel', k === i));
+      col.scrollTop = i * IH;
+    };
     return col;
   }
 
@@ -939,11 +1082,16 @@
   function paintHands() {
     const ms = sw.elapsed;
     const secAng = (ms % 60000) / 60000 * 360;
-    const minAng = (ms % 3600000) / 3600000 * 360;
+    const subAng = (ms % 1800000) / 1800000 * 360;      // 위쪽 30분 서브다이얼
     const lapAng = (sw.lastLap % 60000) / 60000 * 360;
-    const hs = $('#sw-hand-sec'), hm = $('#sw-hand-min'), hl = $('#sw-hand-lap');
+    const hs = $('#sw-hand-sec'), hsub = $('#sw-hand-sub'), hl = $('#sw-hand-lap');
     if (hs) hs.setAttribute('transform', 'rotate(' + secAng.toFixed(2) + ' 160 160)');
-    if (hm) hm.setAttribute('transform', 'rotate(' + minAng.toFixed(2) + ' 160 160)');
+    if (hsub) hsub.setAttribute('transform', 'rotate(' + subAng.toFixed(2) + ' 160 109)');
+    const txt = $('#sw-dial-digital');
+    if (txt) {
+      const str = fmtSpan(ms);
+      if (txt.textContent !== str) txt.textContent = str;
+    }
     if (hl) {
       if (sw.laps.length) {
         hl.hidden = false;
@@ -1033,57 +1181,107 @@
     swButtons();
   });
 
-  $('#sw-mode').addEventListener('click', () => {
-    sw.mode = sw.mode === 'analog' ? 'digital' : 'analog';
-    state.swMode = sw.mode;
-    save();
-    applySwMode();
+  $('#sw-mode').addEventListener('click', ev => {
+    const b = ev.target.closest('.sw-dot');
+    if (b) setSwMode(b.dataset.mode);
   });
+
+  function setSwMode(mode, persist) {
+    sw.mode = mode === 'analog' ? 'analog' : 'digital';
+    if (persist !== false) { state.swMode = sw.mode; save(); }
+    applySwMode();
+  }
+
+  // 좌우로 밀어서 디지털 ↔ 아날로그
+  (function swSwipe() {
+    const stage = $('#sw-stage');
+    if (!stage) return;
+    let x0 = null, y0 = 0, t0 = 0;
+    stage.addEventListener('pointerdown', ev => {
+      if (ev.pointerType === 'mouse' && ev.buttons !== 1) return;
+      x0 = ev.clientX; y0 = ev.clientY; t0 = Date.now();
+    });
+    stage.addEventListener('pointerup', ev => {
+      if (x0 === null) return;
+      const dx = ev.clientX - x0, dy = ev.clientY - y0;
+      x0 = null;
+      if (Date.now() - t0 > 800) return;
+      if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+      setSwMode(dx < 0 ? 'analog' : 'digital');
+    });
+    stage.addEventListener('pointercancel', () => { x0 = null; });
+  })();
 
   function applySwMode() {
     const digital = $('#sw-digital'), analog = $('#sw-analog');
-    if (sw.mode === 'analog') {
-      digital.hidden = true;
-      analog.hidden = false;
-      $('#sw-mode').classList.add('on');
-      $('#sw-mode').setAttribute('aria-label', '디지털로 보기');
-      $('#sw-mode').setAttribute('title', '디지털');
-      paintHands();
-    } else {
-      digital.hidden = false;
-      analog.hidden = true;
-      $('#sw-mode').classList.remove('on');
-      $('#sw-mode').setAttribute('aria-label', '아날로그 다이얼로 보기');
-      $('#sw-mode').setAttribute('title', '아날로그 다이얼');
-    }
+    const isAnalog = sw.mode === 'analog';
+    if (digital) digital.hidden = isAnalog;
+    if (analog) analog.hidden = !isAnalog;
+    $$('#sw-mode .sw-dot').forEach(b => {
+      const on = b.dataset.mode === sw.mode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    if (isAnalog) paintHands();
   }
 
   function buildSwDial() {
     const ticks = $('#sw-dial-ticks');
     const nums = $('#sw-dial-nums');
+    const subTicks = $('#sw-sub-ticks');
+    const subNums = $('#sw-sub-nums');
     if (!ticks || ticks.childNodes.length) return;
     const NS = 'http://www.w3.org/2000/svg';
-    for (let i = 0; i < 60; i++) {
-      const ang = i * 6 * Math.PI / 180;
-      const major = i % 5 === 0;
-      const r1 = major ? 118 : 128;
-      const r2 = 138;
+
+    // 0.2초 눈금 300개 — 5초마타 긴 눈금
+    for (let i = 0; i < 300; i++) {
+      const deg = i * 1.2;
+      const major = i % 25 === 0;
+      const r1 = major ? 133 : 138, r2 = 152;
+      const a = deg * Math.PI / 180;
       const ln = document.createElementNS(NS, 'line');
-      ln.setAttribute('x1', (160 + Math.sin(ang) * r1).toFixed(1));
-      ln.setAttribute('y1', (160 - Math.cos(ang) * r1).toFixed(1));
-      ln.setAttribute('x2', (160 + Math.sin(ang) * r2).toFixed(1));
-      ln.setAttribute('y2', (160 - Math.cos(ang) * r2).toFixed(1));
+      ln.setAttribute('x1', (160 + Math.sin(a) * r1).toFixed(2));
+      ln.setAttribute('y1', (160 - Math.cos(a) * r1).toFixed(2));
+      ln.setAttribute('x2', (160 + Math.sin(a) * r2).toFixed(2));
+      ln.setAttribute('y2', (160 - Math.cos(a) * r2).toFixed(2));
       ln.setAttribute('class', 'tick' + (major ? ' major' : ''));
       ticks.appendChild(ln);
     }
-    [0, 10, 20, 30, 40, 50].forEach(s => {
-      const ang = s * 6 * Math.PI / 180;
+
+    // 숫자 — 60, 5, 10, …, 55
+    [60, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].forEach(s => {
+      const a = (s % 60) * 6 * Math.PI / 180;
       const t = document.createElementNS(NS, 'text');
-      t.setAttribute('x', (160 + Math.sin(ang) * 100).toFixed(1));
-      t.setAttribute('y', (160 - Math.cos(ang) * 100).toFixed(1));
+      t.setAttribute('x', (160 + Math.sin(a) * 118).toFixed(1));
+      t.setAttribute('y', (160 - Math.cos(a) * 118).toFixed(1));
       t.setAttribute('class', 'dial-num');
       t.textContent = String(s);
       nums.appendChild(t);
+    });
+
+    // 위쪽 30분 서브다이얼 — 30 이 12시 자리
+    const SCX = 160, SCY = 109;
+    for (let i = 0; i < 120; i++) {
+      const deg = i * 3;
+      const major = i % 5 === 0;
+      const r1 = major ? 33 : 36, r2 = 40;
+      const a = deg * Math.PI / 180;
+      const ln = document.createElementNS(NS, 'line');
+      ln.setAttribute('x1', (SCX + Math.sin(a) * r1).toFixed(2));
+      ln.setAttribute('y1', (SCY - Math.cos(a) * r1).toFixed(2));
+      ln.setAttribute('x2', (SCX + Math.sin(a) * r2).toFixed(2));
+      ln.setAttribute('y2', (SCY - Math.cos(a) * r2).toFixed(2));
+      ln.setAttribute('class', 'sub-tick' + (major ? ' major' : ''));
+      subTicks.appendChild(ln);
+    }
+    [30, 5, 10, 15, 20, 25].forEach(v => {
+      const a = (v % 30) * 12 * Math.PI / 180;
+      const t = document.createElementNS(NS, 'text');
+      t.setAttribute('x', (SCX + Math.sin(a) * 21).toFixed(1));
+      t.setAttribute('y', (SCY - Math.cos(a) * 21).toFixed(1));
+      t.setAttribute('class', 'sub-num');
+      t.textContent = String(v);
+      subNums.appendChild(t);
     });
   }
 
@@ -1092,9 +1290,12 @@
     duration: state.timerDuration || 300000,
     remaining: state.timerDuration || 300000,
     running: false,
-    endsAt: 0
+    endsAt: 0,
+    wheel: null,
+    uiKey: ''
   };
   const CIRC = 2 * Math.PI * 140;
+  const clamp01 = v => Math.max(0, Math.min(1, v));
 
   function fmtTimer(ms) {
     const total = Math.max(0, Math.round(ms / 1000));
@@ -1106,59 +1307,110 @@
     return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
   }
 
+  function timerPaused() {
+    return !timer.running && timer.remaining > 0 && timer.remaining < timer.duration;
+  }
+
   function paintTimer() {
+    const running = timer.running;
+    const paused = timerPaused();
+    const active = running || paused;            // 오렌지 링을 보여 주는 상태
+
+    $('#dial-wrap').hidden = !active;
+    $('#timer-wheel').hidden = active;
+    $('#timer-rest').hidden = active;
+
     const body = $('#timer-body');
-    const paused = !timer.running && timer.remaining > 0 && timer.remaining < timer.duration;
-    const displayMs = timer.running ? timer.remaining
-      : (timer.remaining === 0 ? 0 : (paused ? timer.remaining : timer.duration));
-    $('#timer-time').textContent = fmtTimer(displayMs);
+    body.classList.toggle('running', running);
+    body.classList.toggle('paused', paused);
+
+    const key = active ? (running ? 'run' : 'pause') : 'idle';
+    if (timer.uiKey !== key) {
+      timer.uiKey = key;
+      const left = $('#timer-cancel'), right = $('#timer-primary');
+      if (active) {
+        left.className = 'ring-btn gray';
+        left.textContent = '취소';
+        left.setAttribute('aria-label', '취소');
+        right.className = 'ring-btn orange';
+        right.innerHTML = '<svg class="i fill"><use href="#i-' + (running ? 'pause' : 'play') + '"/></svg>';
+        right.setAttribute('aria-label', running ? '일시 정지' : '재개');
+      } else {
+        left.className = 'ring-btn gray';
+        left.innerHTML = '<svg class="i"><use href="#i-x"/></svg>';
+        left.setAttribute('aria-label', '취소');
+        right.className = 'ring-btn green';
+        right.innerHTML = '<svg class="i fill"><use href="#i-play"/></svg>';
+        right.setAttribute('aria-label', '시작');
+      }
+    }
+
+    if (!active) return;
+
+    $('#timer-time').textContent = fmtTimer(Math.max(0, timer.remaining));
 
     const total = Math.max(timer.duration, 1);
-    let frac;        // 링이 채워진 비율
-    let knobFrac;    // 노브가 놓이는 각도
-    if (timer.running || paused) {
-      frac = Math.max(0, Math.min(1, timer.remaining / total));
-      knobFrac = frac;
-    } else if (timer.remaining === 0) {
-      frac = 0; knobFrac = 0;
-    } else {
-      frac = 1;                                     // 대기 중엔 꽉 찬 오렌지 링
-      knobFrac = Math.max(0, Math.min(1, timer.duration / 3600000));
-    }
+    const frac = clamp01(timer.remaining / total);
     const ring = $('#timer-progress');
     ring.style.strokeDasharray = CIRC.toFixed(1);
     ring.style.strokeDashoffset = (CIRC * (1 - frac)).toFixed(2);
 
+    // 링만으로 남은 시간·끝나는 시각을 보여 준다(다이얼 손잡이는 설정용이라 숨긴다)
     const knob = $('#timer-knob');
-    knob.setAttribute('transform', 'rotate(' + (knobFrac * 360).toFixed(2) + ' 160 160)');
-    knob.style.opacity = (timer.running || paused) ? '0' : '1';
-    knob.hidden = timer.remaining === 0;
+    knob.style.opacity = '0';
 
-    body.classList.toggle('running', timer.running);
-
+    const endsAt = running ? timer.endsAt : Date.now() + timer.remaining;
+    const endTxt = '🔔 ' + clockHHMM(endsAt);
     const endEl = $('#timer-end');
-    if (timer.running) {
-      endEl.textContent = '🔔 ' + clockHHMM(timer.endsAt);
-    } else if (timer.remaining > 0) {
-      endEl.textContent = '🔔 ' + clockHHMM(Date.now() + timer.duration);
-    } else {
-      endEl.textContent = '';
-    }
-
-    const primary = $('#timer-primary');
-    if (timer.running) primary.textContent = '일시 정지';
-    else if (paused) primary.textContent = '재개';
-    else primary.textContent = '시작';
-    $('#timer-cancel').disabled = !timer.running && timer.remaining === timer.duration;
+    if (endEl.textContent !== endTxt) endEl.textContent = endTxt;
   }
 
-  function setTimerDuration(ms) {
+  function wheelSet(ms) {
+    const w = timer.wheel;
+    if (!w) return;
+    const total = Math.max(0, Math.round(ms / 1000));
+    w.hCol.jump(Math.min(23, Math.floor(total / 3600)));
+    w.mCol.jump(Math.floor((total % 3600) / 60));
+    w.sCol.jump(total % 60);
+  }
+
+  let timerSaveTimer = null;
+  function saveTimerSoon() {
+    clearTimeout(timerSaveTimer);
+    timerSaveTimer = setTimeout(save, 250);
+  }
+
+  function setTimerDuration(ms, opts) {
     if (timer.running) return;
     timer.duration = Math.max(0, ms);
     timer.remaining = timer.duration;
     state.timerDuration = timer.duration;
-    save();
+    saveTimerSoon();
+    if (!(opts && opts.keepWheel)) wheelSet(timer.duration);
     paintTimer();
+  }
+
+  // 테이머 화면의 3열 휠 피커 — 시간 · 분 · 초
+  function buildTimerWheel() {
+    const wrap = $('#timer-wheel');
+    if (!wrap || timer.wheel) return;
+    const ITEM = 46;
+    const total = Math.max(0, Math.round(timer.duration / 1000));
+    let h = Math.min(23, Math.floor(total / 3600));
+    let m = Math.floor((total % 3600) / 60);
+    let s = total % 60;
+    const sync = () => setTimerDuration((h * 3600 + m * 60 + s) * 1000, { keepWheel: true });
+    const hCol = makeColumn(Array.from({ length: 24 }, (_, i) => i + ' 시간'), h, 'hour', i => { h = i; sync(); }, ITEM);
+    const mCol = makeColumn(Array.from({ length: 60 }, (_, i) => i + ' 분'), m, 'min', i => { m = i; sync(); }, ITEM);
+    const sCol = makeColumn(Array.from({ length: 60 }, (_, i) => i + ' 초'), s, 'sec', i => { s = i; sync(); }, ITEM);
+    hCol.setAttribute('data-testid', 'wheel-hours');
+    mCol.setAttribute('data-testid', 'wheel-minutes');
+    sCol.setAttribute('data-testid', 'wheel-seconds');
+    wrap.appendChild(hCol);
+    wrap.appendChild(mCol);
+    wrap.appendChild(sCol);
+    timer.wheel = { hCol: hCol, mCol: mCol, sCol: sCol };
+    requestAnimationFrame(() => { hCol.init(); mCol.init(); sCol.init(); });
   }
 
   function timerStart() {
@@ -1187,14 +1439,17 @@
     timer.remaining = 0;
     paintTimer();
     const dur = timer.duration;
-    showRing('타이머', fmtTimer(dur), '타이머 종료', state.timerSound, { snooze: true, kind: 'timer', duration: dur });
+    showRing('타이머', fmtTimer(dur), state.timerLabel || '타이머', state.timerSound,
+      { snooze: true, kind: 'timer', duration: dur });
   }
 
   $('#timer-primary').addEventListener('click', () => {
     if (timer.running) timerPause();
     else timerStart();
   });
-  $('#timer-cancel').addEventListener('click', timerReset);
+  $('#timer-cancel').addEventListener('click', () => {
+    if (timer.running || timerPaused()) timerReset();
+  });
 
   function pushRecent(ms) {
     const list = state.recent.filter(x => x !== ms);
@@ -1211,25 +1466,87 @@
   }
   function paintRecent() {
     const box = $('#timer-recent');
+    if (!box) return;
     box.innerHTML = '';
     state.recent.forEach(ms => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'chip';
-      b.setAttribute('data-testid', 'recent-chip');
-      b.dataset.ms = String(ms);
-      b.textContent = durLabel(ms);
-      b.addEventListener('click', () => { setTimerDuration(ms); });
-      box.appendChild(b);
+      const li = document.createElement('li');
+      li.className = 'recent';
+      li.setAttribute('data-testid', 'recent-chip');
+      li.dataset.ms = String(ms);
+      li.innerHTML =
+        '<button class="minus" data-act="del" aria-label="최근 항목 삭제">−</button>' +
+        '<span class="recent-text"><span class="recent-big"></span><span class="recent-sub"></span></span>' +
+        '<button class="play-btn" type="button" data-act="start" aria-label="' + durLabel(ms) + ' 타이머 시작">' +
+        '<svg class="i"><use href="#i-play"/></svg></button>';
+      li.querySelector('.recent-big').textContent = fmtTimer(ms);
+      li.querySelector('.recent-sub').textContent = durLabel(ms);
+      li.addEventListener('click', ev => {
+        if (ev.target.closest('[data-act="del"]')) {
+          state.recent = state.recent.filter(x => x !== ms);
+          save();
+          paintRecent();
+          return;
+        }
+        if (timer.running) return;
+        if (!ev.target.closest('[data-act="start"]') && $('#scr-timer').classList.contains('editing')) return;
+        startTimerWith(ms);
+      });
+      box.appendChild(li);
     });
   }
+
+  function startTimerWith(ms) {
+    if (timer.running) timerReset();
+    timer.duration = ms;
+    timer.remaining = ms;
+    state.timerDuration = ms;
+    save();
+    wheelSet(ms);
+    timerStart();
+  }
+
+  function paintTimerLabel() {
+    const el = $('#timer-label-name');
+    if (el) el.textContent = state.timerLabel || '타이머';
+  }
+
+  $('#timer-label').addEventListener('click', () => {
+    let input;
+    const commit = function () {
+      state.timerLabel = (input.value || '').trim() || '타이머';
+      save();
+      paintTimerLabel();
+      Sheet.back();
+    };
+    Sheet.push({
+      title: '레이블',
+      left: { label: '취소', onClick: () => Sheet.back() },
+      right: { label: '완료', onClick: commit },
+      build: function (body) {
+        const box = document.createElement('div');
+        box.className = 'list';
+        box.innerHTML = '<div class="row"><input class="text-field" type="text" maxlength="24" ' +
+          'data-testid="timer-label-input" placeholder="타이머" aria-label="레이블"></div>';
+        body.appendChild(box);
+        input = box.querySelector('input');
+        input.value = state.timerLabel === '타이머' ? '' : state.timerLabel;
+        setTimeout(() => { try { input.focus({ preventScroll: true }); } catch (e) {} }, 280);
+        input.addEventListener('keydown', e => { if (e.key === 'Enter') commit(); });
+      }
+    });
+  });
+
+  $('#timer-edit').addEventListener('click', () => {
+    const on = !$('#scr-timer').classList.contains('editing');
+    $('#scr-timer').classList.toggle('editing', on);
+    $('#timer-edit').textContent = on ? '완료' : '편집';
+  });
 
   $('#timer-sound').addEventListener('click', () => {
     openSoundSheet(state.timerSound, id => {
       state.timerSound = id;
       save();
       $('#timer-sound-name').textContent = Snd.nameOf(id);
-      Snd.preview(id);
     }, '타이머 종료 시');
   });
 
@@ -1363,6 +1680,19 @@
   function checkAlarms(now) {
     const h = now.getHours(), m = now.getMinutes(), dow = now.getDay();
     const dayKey = now.getFullYear() + '-' + (now.getMonth() + 1) + '-' + now.getDate();
+
+    // 수면 | 기상
+    const w = state.wake;
+    if (w && w.on && w.h === h && w.m === m) {
+      const wkey = 'wake|' + dayKey + '|' + h + ':' + m;
+      if (w.lastFired !== wkey) {
+        w.lastFired = wkey;
+        save();
+        showRing('알람', alarmClock(w), '기상', w.sound || 'early-riser',
+          { snooze: true, meridiem: w.h < 12 ? '오전' : '오후' });
+      }
+    }
+
     state.alarms.slice().forEach(a => {
       if (!a.on || a.h !== h || a.m !== m) return;
       if (a.days && a.days.length && a.days.indexOf(dow) < 0) return;
@@ -1447,6 +1777,7 @@
     load();
     buildSwDial();
     buildTimerDial();
+    buildTimerWheel();
     renderWorld();
     renderAlarms();
     paintRecent();
@@ -1455,6 +1786,7 @@
     paintStopwatch();
     applySwMode();
     paintTimer();
+    paintTimerLabel();
     $('#timer-sound-name').textContent = Snd.nameOf(state.timerSound);
     refreshNotifyButton();
     setTab('world');
