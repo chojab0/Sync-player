@@ -4,6 +4,8 @@
                     다시 인코딩하지 않고(-c copy) 그대로 담았다.
    · 목록·이름·순서는 iOS 26 한국어판 시계 앱의 사운드 목록과 같다.
      (기본 26행 + 반향 하위 7종, 클래식 52종)
+   · 재생은 HTMLAudioElement(<audio>) + loop = true — 미리듣기·알람·타이머
+     모두 계속 반복한다. 시작은 페이드 인 없이 원래 음량 그대로 낸다.
    ========================================================================= */
 (function (global) {
   'use strict';
@@ -12,7 +14,6 @@
   const AU = new Map();         // id -> <audio>; 첫 제스처 때 만들어 두면 타이머 재생이 막히지 않는다
   let au = null;                // 지금 울리고 있는 엘리먼트
   let currentId = null;         // 지금 울리고 있는 사운드 id
-  let previewSeq = 0;           // 미리듣기 예약 취소용
 
   // 사파리는 사용자 제스처가 있어야 스크립트가 소리를 틀 수 있다.
   // 첫 터치/키 입력 때 조용한 소리를 한 번 재생해 페이지의 미디어 잠금을 열어 둔다.
@@ -217,17 +218,7 @@
   // 엘리먼트마다 페이드 세대를 따로 둔다 — 다른 소리로 넘어갈 때 앞 엘리먼트의 페이드아웃이 끊기지 않도록
   function bumpFade(a) { a.__fade = (a.__fade || 0) + 1; return a.__fade; }
 
-  function fadeIn(a, dur) {
-    const my = bumpFade(a), t0 = Date.now();
-    a.volume = 0.0001;
-    (function step() {
-      if (a.__fade !== my) return;
-      const k = Math.min(1, (Date.now() - t0) / (dur * 1000));
-      try { a.volume = Math.max(0.0001, k); } catch (e) { return; }
-      if (k < 1) setTimeout(step, 16);
-    })();
-  }
-
+  // 정지할 때만 페이드아웃 — 시작할 때는 페이드 인 없이 바로 제 음량(1)으로 낸다
   function stopAudio(fade) {
     const a = au;
     au = null;
@@ -250,9 +241,17 @@
 
   /* ---------------------------- 재생 제어 ---------------------------- */
   function stopPlaying(fade) {
-    previewSeq++;
     currentId = null;
     stopAudio(fade);
+  }
+
+  // 엘리먼트를 처음부터 즉시 제 음량으로 재생한다(페이드 인 없음)
+  function startAudio(a, loop) {
+    bumpFade(a);                       // 앞 엘리먼트에 걸린 페이드아웃 세대 취소
+    try { a.currentTime = 0; } catch (e) {}
+    a.loop = loop;
+    a.muted = false;
+    a.volume = 1;
   }
 
   function play(id, opts) {
@@ -265,16 +264,14 @@
 
     const a = audioFor(s);
     au = a;
-    try { a.currentTime = 0; } catch (e) {}
-    a.loop = loop;
-    a.muted = false;
+    startAudio(a, loop);
     a.onended = loop ? null : function () { if (au === a) { au = null; currentId = null; } };
     const p = a.play();
     if (p && p.catch) p.catch(function () { /* 자동재생이 막히면 조용히 실패 */ });
-    fadeIn(a, 0.25);
     return { id: s.id, loop: loop, src: s.src };
   }
 
+  // 미리듣기 — 시트를 닫기(중단) 전까지, 다른 소리를 누를 때까지 계속 반복한다
   function preview(id) {
     unlock();
     const s = BY_ID[resolve(id) || 'radial'];
@@ -284,18 +281,11 @@
 
     const a = audioFor(s);
     au = a;
-    try { a.currentTime = 0; } catch (e) {}
-    a.loop = false;
-    a.muted = false;
-    a.onended = function () { if (au === a) { au = null; currentId = null; } };
+    startAudio(a, true);
+    a.onended = null;
     const p = a.play();
     if (p && p.catch) p.catch(function () {});
-    fadeIn(a, 0.15);
-    // 긴 음원(여정·아르페지오처럼 1분 가까운 것)이 목록을 닫은 뒤에도 계속 울리지 않게 15초에서 자른다
-    const seq = previewSeq;
-    setTimeout(function () {
-      if (seq === previewSeq && au === a) stopPlaying(0.6);
-    }, 15000);
+    return s.id;
   }
 
   global.ClockSound = {
