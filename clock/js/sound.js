@@ -17,6 +17,7 @@
   /* ------------------- 음원 파일 재생기(HTMLAudioElement) ------------------- */
   const AU = new Map();         // id -> <audio>; 첫 제스처 때 만들어 두면 타이머 재생이 막히지 않는다
   let au = null;                // 지금 울리고 있는 엘리먼트
+  let previewSeq = 0;           // 미리듣기 예약 취소용
   const SILENT = 'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
 
   function boot() {
@@ -731,6 +732,7 @@
   /* ---------------------------- 재생 제어 ---------------------------- */
   function stopPlaying(fade) {
     token++;
+    previewSeq++;
     if (timer) { clearTimeout(timer); timer = null; }
     currentId = null;
     stopAudio(fade);
@@ -806,6 +808,11 @@
       const p = a.play();
       if (p && p.catch) p.catch(function () {});
       fadeIn(a, 0.15);
+      // 긴 음원(기상·물방울처럼 1분짜리)이 목록을 닫은 뒤에도 계속 울리지 않게 15초에서 자른다
+      const seq = previewSeq;
+      setTimeout(function () {
+        if (seq === previewSeq && au === a) stopPlaying(0.6);
+      }, 15000);
       return;
     }
 
