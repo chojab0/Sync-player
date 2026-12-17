@@ -1,0 +1,61 @@
+{
+  "name": "sync-clock-desktop",
+  "productName": "Sync Clock",
+  "version": "1.0.0",
+  "description": "시계 (Sync Clock) — 세계 시계·알람·스톱워치·타이머를 Windows 데스크톱 앱으로. 창을 닫아도 트레이에서 알람이 계속 울립니다.",
+  "main": "main.js",
+  "author": {
+    "name": "chojab0",
+    "email": "chojab0@users.noreply.github.com"
+  },
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.chojab0.sync.clock",
+    "productName": "Sync Clock",
+    "asar": true,
+    "compression": "normal",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "server.js",
+      "assets/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../clock",
+        "to": "clock",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "Sync-Clock-${version}-portable.exe",
+      "requestExecutionLevel": "user"
+    }
+  }
+}
