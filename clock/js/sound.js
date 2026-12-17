@@ -4,19 +4,32 @@
                     다시 인코딩하지 않고(-c copy) 그대로 담았다.
    · 목록·이름·순서는 iOS 26 한국어판 시계 앱의 사운드 목록과 같다.
      (기본 26행 + 반향 하위 7종, 클래식 52종)
+
+   재생 엔진 (2026-12-17)
+   · AudioContext + decodeAudioData + AudioBufferSourceNode(loop=true) 로
+     '완전 갭리스' 반복 재생을 한다. <audio loop> 는 AAC 앞뒤 패딩 때문에
+     한 바퀴마다 40~50ms 씩 끊기므로 1순위 엔진에서 밀어냈다.
+   · 디코딩한 버퍼에서 파일 앞의 인코더 프라이밍 무음(2112 샘플 ≈ 48ms)만
+     잘라 낸다. 원본 파일은 손대지 않는다(Apple 원본 스트림 유지).
+   · 디코딩·AudioContext 를 못 쓰는 브라우저에서만 <audio> 로 폴백한다.
    ========================================================================= */
 (function (global) {
   'use strict';
 
   /* ---------------------------- 재생기 상태 ---------------------------- */
-  const AU = new Map();         // id -> <audio>; 첫 제스처 때 만들어 두면 타이머 재생이 막히지 않는다
-  let au = null;                // 지금 울리고 있는 엘리먼트
+  const AU = new Map();         // id -> <audio> : 폴백 전용 (디코딩이 안 될 때)
+  const BUF = new Map();        // id -> Promise<{ buffer, trim }> : 갭리스 재생용 디코딩 결과
+  let actx = null;              // AudioContext — 첫 손가락 터치에서 만들고 연다
+  let master = null;            // 전체 음량 노드
+  let cur = null;               // 지금 울리고 있는 소리
   let currentId = null;         // 지금 울리고 있는 사운드 id
-  let previewSeq = 0;           // 미리듣기 예약 취소용
+  let playSeq = 0;              // 재생 세대 — 늦게 도착한 디코딩 결과를 버린다
+  let previewTimer = null;      // 미리듣기 안전 타임아웃
+  const PREVIEW_MAX = 30000;    // 미리듣기는 이만큼(30초)만 — 시트를 닫으면 바로 멈춘다
 
   // 사파리는 사용자 제스처가 있어야 스크립트가 소리를 틀 수 있다.
   // 첫 터치/키 입력 때 조용한 소리를 한 번 재생해 페이지의 미디어 잠금을 열어 둔다.
-  const SILENT = 'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
+  const SILENT = 'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
   let primed = false;
 
   function primeMedia() {
@@ -31,7 +44,57 @@
     } catch (e) { /* 열지 못해도 그냥 간다 */ }
   }
 
-  function unlock() { primeMedia(); }
+  /* ---------------------------- AudioContext ---------------------------- */
+  function makeCtx() {
+    if (actx) return actx;
+    const AC = global.AudioContext || global.webkitAudioContext;
+    if (!AC) return null;
+    try { actx = new AC({ latencyHint: 'interactive' }); }
+    catch (e) {
+      try { actx = new AC(); } catch (e2) { actx = null; }
+    }
+    if (!actx) return null;
+    try {
+      master = actx.createGain();
+      master.gain.value = 1;
+      master.connect(actx.destination);
+    } catch (e) { master = null; }
+    if (actx.addEventListener) {
+      actx.addEventListener('statechange', function () {
+        // 화면을 껐다 켜거나 다른 앱을 다녀오면 iOS 가 컨텍스트를 잠근다 — 풀어 준다
+        if (actx && actx.state === 'suspended' && !document.hidden) {
+          const p = actx.resume();
+          if (p && p.catch) p.catch(function () {});
+        }
+      });
+    }
+    return actx;
+  }
+
+  // 제스처(터치·키) 안에서 부른다 — 잠긴 컨텍스트를 연다
+  function openCtx() {
+    const c = makeCtx();
+    if (!c) return null;
+    if (c.state !== 'running' && c.resume) {
+      const p = c.resume();
+      if (p && p.catch) p.catch(function () {});
+    }
+    return c;
+  }
+
+  function unlock() {
+    primeMedia();                  // 폴백(<audio>) 쪽 잠금 해제
+    const c = openCtx();
+    if (!c) return;
+    try {
+      // iOS 는 제스처 안에서 실제로 소리를 한 번 내야 컨텍스트가 확실히 열린다
+      const b = c.createBuffer(1, 1, c.sampleRate || 44100);
+      const n = c.createBufferSource();
+      n.buffer = b;
+      n.connect(c.destination);
+      n.start(0);
+    } catch (e) { /* 열리면 그만 */ }
+  }
 
   // 예전 이름(합성음 시절 id 등)을 지금 id로 옮겨 준다.
   const ALIAS = {
@@ -182,7 +245,83 @@
     return s.parentName ? s.parentName + ' · ' + s.name : s.name;
   }
 
-  /* ---------------------------- 오디오 엘리먼트 ---------------------------- */
+  /* ---------------------------- 디코딩 + 앞 무음 다듬기 ---------------------------- */
+  // AAC(.m4a) 파일은 앞머리에 인코더 프라이밍(2112 샘플 ≈ 48ms)이 무음으로 붙어 있다.
+  // 이걸 그대로 두고 반복하면 한 바퀴마다 48ms 씩 끊겨 박자가 밀린다(실제로 86개
+  // 파일 모두 앞 무음 18.6~47.9ms, 중간값 47.9ms). 원본 파일은 건드리지 않고
+  // 디코딩한 버퍼에서 앞쪽 무음만 덜어 낸다.
+  //   · 300ms 안에서 첫 소리가 나는 지점을 찾으면 거기까지 자른다.
+  //   · 그 안에서 못 찾으면(아주 조용하게 시작하는 곡) 프라이밍 2112 샘플만 덜어 낸다.
+  //     → 원래의 숨 고르는 구간은 그대로 두고, 반복할 때 생기는 이음매만 없앤다.
+  const TRIM_MAX = 0.30;        // 살펴볼 최대 길이(초)
+  const TRIM_AMP = 0.0012;      // ≈ -58 dBFS
+  const PRIMING = 2112;         // AAC 인코더 프라이밍 샘플 수(44.1kHz 에서 47.9ms)
+
+  function trimHead(buf) {
+    const sr = buf.sampleRate;
+    const chs = buf.numberOfChannels;
+    const data = [];
+    for (let c = 0; c < chs; c++) data.push(buf.getChannelData(c));
+    const scan = Math.min(buf.length - 1, Math.round(sr * TRIM_MAX));
+    let start = -1;
+    for (let i = 0; i < scan; i++) {
+      let amp = 0;
+      for (let c = 0; c < chs; c++) {
+        const v = data[c][i];
+        const a = v < 0 ? -v : v;
+        if (a > amp) amp = a;
+      }
+      if (amp > TRIM_AMP) { start = i; break; }
+    }
+    if (start < 0) {
+      // 앞이 통째로 조용하다 — 프라이밍만 덜어 낸다(원래의 조용한 도입은 유지)
+      const n = Math.min(PRIMING, buf.length - 1);
+      let loud = false;
+      for (let i = 0; i < n && !loud; i++) {
+        for (let c = 0; c < chs; c++) { if (Math.abs(data[c][i]) > 0.01) { loud = true; break; } }
+      }
+      start = loud ? 0 : n;
+    }
+    if (start < 8) return { buffer: buf, trim: 0 };
+    const len = buf.length - start;
+    const out = actx.createBuffer(chs, len, sr);
+    const fade = Math.min(Math.round(sr * 0.0012), len >> 1);   // 남은 딱딱한 시작을 살짝 눅인다
+    for (let c = 0; c < chs; c++) {
+      const dst = out.getChannelData(c);
+      dst.set(data[c].subarray(start));
+      for (let i = 0; i < fade; i++) dst[i] *= (i + 1) / (fade + 1);
+    }
+    return { buffer: out, trim: start / sr };
+  }
+
+  // 한 번 받아 두면 계속 쓴다. 실패하면 캐시에서 지워 다음에 다시 시도한다.
+  function decode(id) {
+    const s = BY_ID[resolve(id) || ''];
+    if (!s) return Promise.reject(new Error('unknown sound: ' + id));
+    const hit = BUF.get(s.id);
+    if (hit) return hit;
+    const p = new Promise(function (ok, no) {
+      const c = makeCtx();
+      if (!c) { no(new Error('no AudioContext')); return; }
+      fetch(s.src, { credentials: 'same-origin' }).then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.arrayBuffer();
+      }).then(function (ab) {
+        return new Promise(function (okBuf, noBuf) {
+          // 최신 브라우저는 프로미스를, 옛 사파리는 콜백을 쓴다 — 둘 다 받아 둔다
+          const r = c.decodeAudioData(ab, okBuf, noBuf);
+          if (r && r.then) r.then(okBuf, noBuf);
+        });
+      }).then(function (buf) {
+        ok(trimHead(buf));
+      }).catch(no);
+    });
+    BUF.set(s.id, p);
+    p.catch(function () { if (BUF.get(s.id) === p) BUF.delete(s.id); });
+    return p;
+  }
+
+  /* ---------------------------- <audio> 폴백 ---------------------------- */
   function audioFor(s) {
     let a = AU.get(s.id);
     if (a) return a;
@@ -196,17 +335,16 @@
     return a;
   }
 
-  // 미리 받아 두기 + 무음으로 한 번 재생해 잠금을 풀어 두기(알람이 제때 울리도록)
-  function warm(id) {
-    const s = BY_ID[resolve(id) || ''];
-    if (!s) return;
+  // 폴백 엘리먼트를 미리 받아 두고 무음으로 한 번 재생해 잠금을 풀어 둔다
+  function warmElement(s) {
     const a = audioFor(s);
     try {
       a.muted = true;
       const p = a.play();
       const back = function () {
         try { a.muted = false; } catch (e) {}
-        if (au === a) return;              // 이미 미리듣기·알람이 쓰고 있으면 건드리지 않는다
+        const c = cur;
+        if (c && c.el === a) return;                 // 이미 쓰고 있으면 건드리지 않는다
         try { a.pause(); a.currentTime = 0; } catch (e) {}
       };
       if (p && p.then) p.then(back).catch(function () { try { a.muted = false; } catch (e) {} });
@@ -214,88 +352,169 @@
     } catch (e) { try { a.muted = false; } catch (e2) {} }
   }
 
-  // 엘리먼트마다 페이드 세대를 따로 둔다 — 다른 소리로 넘어갈 때 앞 엘리먼트의 페이드아웃이 끊기지 않도록
+  // 엘리먼트마다 페이드 세대를 따로 둔다 — 다른 소리로 넘어갈 때 앞 페이드아웃이 끊기지 않도록
   function bumpFade(a) { a.__fade = (a.__fade || 0) + 1; return a.__fade; }
 
-  function fadeIn(a, dur) {
-    const my = bumpFade(a), t0 = Date.now();
-    a.volume = 0.0001;
+  function fadeEl(a, from, to, dur, done) {
+    const my = bumpFade(a);
+    const t0 = Date.now();
+    const d = Math.max(0.02, dur || 0.2);
     (function step() {
       if (a.__fade !== my) return;
-      const k = Math.min(1, (Date.now() - t0) / (dur * 1000));
-      try { a.volume = Math.max(0.0001, k); } catch (e) { return; }
-      if (k < 1) setTimeout(step, 16);
+      const k = Math.min(1, (Date.now() - t0) / (d * 1000));
+      try { a.volume = Math.max(0.0001, from + (to - from) * k); } catch (e) { return; }
+      if (k < 1) { setTimeout(step, 16); return; }
+      if (done) done();
     })();
   }
 
-  function stopAudio(fade) {
-    const a = au;
-    au = null;
-    if (!a) return;
+  /* ---------------------------- 재생 ---------------------------- */
+  function startBuffer(s, r, my, fadeIn) {
+    const c = openCtx();
+    if (!c) return false;
+    const node = c.createBufferSource();
+    node.buffer = r.buffer;
+    node.loop = my.loop;
+    if (my.loop) { node.loopStart = 0; node.loopEnd = r.buffer.duration; }
+    const g = c.createGain();
+    node.connect(g);
+    g.connect(master || c.destination);
+    const t0 = c.currentTime + 0.004;
+    const f = Math.max(0.005, fadeIn == null ? 0.15 : fadeIn);
+    try {
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(1, t0 + f);
+    } catch (e) { try { g.gain.value = 1; } catch (e2) {} }
+
+    my.engine = 'buffer';
+    my.ctx = c;
+    my.node = node;
+    my.gain = g;
+    my.startedAt = t0;
+    my.duration = r.buffer.duration;
+    my.trim = r.trim || 0;
+    node.onended = function () {
+      if (cur === my) { cur = null; currentId = null; }
+      try { node.disconnect(); } catch (e) {}
+      try { g.disconnect(); } catch (e) {}
+    };
+    try { node.start(t0); } catch (e) { return false; }
+    return true;
+  }
+
+  function startElement(s, my, fadeIn) {
+    const a = audioFor(s);
+    my.engine = 'element';
+    my.el = a;
+    try { a.currentTime = 0; } catch (e) {}
+    a.loop = my.loop;
+    a.muted = false;
+    try { a.volume = 0.0001; } catch (e) {}
+    a.onended = function () {
+      if (cur === my && !my.loop) { cur = null; currentId = null; }
+    };
+    const p = a.play();
+    if (p && p.catch) p.catch(function () {});
+    fadeEl(a, 0.0001, 1, Math.max(0.03, fadeIn == null ? 0.15 : fadeIn));
+    my.duration = a.duration || 0;
+    my.startedAt = 0;
+  }
+
+  // 디코딩을 기다렸다가(수십 ms) 버퍼로 울린다. 실패하면 <audio> 로.
+  function start(s, loop, fadeIn) {
+    const seq = ++playSeq;
+    stopNow(0.08);
+    currentId = s.id;
+    const my = {
+      id: s.id, src: s.src, loop: !!loop, engine: null,
+      duration: 0, startedAt: 0, trim: 0, node: null, gain: null, ctx: null, el: null
+    };
+    cur = my;
+    decode(s.id).then(function (r) {
+      if (seq !== playSeq || cur !== my) return;    // 그 사이에 다른 소리로 넘어갔으면 버린다
+      if (!startBuffer(s, r, my, fadeIn)) startElement(s, my, fadeIn);
+    }).catch(function () {
+      if (seq !== playSeq || cur !== my) return;
+      startElement(s, my, fadeIn);
+    });
+    return my;
+  }
+
+  function stopNow(fade) {
+    const c = cur;
+    cur = null;
+    if (!c) return;
     const f = fade == null ? 0.35 : fade;
-    if (f <= 0.03) {
-      bumpFade(a);
-      try { a.pause(); a.currentTime = 0; a.volume = 1; } catch (e) {}
+
+    if (c.engine === 'buffer' && c.ctx && c.gain && c.node) {
+      const t = c.ctx.currentTime;
+      const d = Math.max(0.012, f);
+      try {
+        const gp = c.gain.gain;
+        if (gp.cancelAndHoldAtTime) gp.cancelAndHoldAtTime(t);
+        else { gp.cancelScheduledValues(t); gp.setValueAtTime(Math.max(0.0001, gp.value || 1), t); }
+        gp.exponentialRampToValueAtTime(0.0001, t + d);
+        c.node.stop(t + d + 0.03);
+      } catch (e) {
+        try { c.node.stop(); } catch (e2) {}
+      }
       return;
     }
-    const my = bumpFade(a), from = a.volume, t0 = Date.now();
-    (function step() {
-      if (a.__fade !== my) return;
-      const k = Math.min(1, (Date.now() - t0) / (f * 1000));
-      try { a.volume = Math.max(0.0001, from * (1 - k)); } catch (e) { return; }
-      if (k < 1) { setTimeout(step, 16); return; }
-      try { a.pause(); a.currentTime = 0; a.volume = 1; } catch (e) {}
-    })();
+
+    if (c.el) {
+      const a = c.el;
+      const from = a.volume || 1;
+      fadeEl(a, from, 0, f, function () {
+        try { a.pause(); a.currentTime = 0; a.volume = 1; } catch (e) {}
+      });
+    }
   }
 
-  /* ---------------------------- 재생 제어 ---------------------------- */
+  function clearPreviewTimer() {
+    if (previewTimer) { clearTimeout(previewTimer); previewTimer = null; }
+  }
+
   function stopPlaying(fade) {
-    previewSeq++;
+    playSeq++;
     currentId = null;
-    stopAudio(fade);
+    clearPreviewTimer();
+    stopNow(fade);
   }
 
+  /* ---------------------------- 공개 API ---------------------------- */
+  // 알람·타이머 — loop 기본값은 계속 반복
   function play(id, opts) {
     unlock();
     const s = BY_ID[resolve(id) || 'radial'];
     if (!s) return null;
-    stopPlaying(0.08);
+    clearPreviewTimer();
     const loop = !(opts && opts.loop === false);
-    currentId = s.id;
-
-    const a = audioFor(s);
-    au = a;
-    try { a.currentTime = 0; } catch (e) {}
-    a.loop = loop;
-    a.muted = false;
-    a.onended = loop ? null : function () { if (au === a) { au = null; currentId = null; } };
-    const p = a.play();
-    if (p && p.catch) p.catch(function () { /* 자동재생이 막히면 조용히 실패 */ });
-    fadeIn(a, 0.25);
-    return { id: s.id, loop: loop, src: s.src };
+    const my = start(s, loop, 0.25);
+    return { id: s.id, loop: loop, src: s.src, engine: my.engine || 'buffer' };
   }
 
+  // 미리듣기 — 아이폰 사운드 선택 창처럼 누르면 계속 반복한다.
+  // 다른 소리를 누르거나 시트를 닫으면 멈추고, 만약을 위해 30초에서도 끊는다.
   function preview(id) {
     unlock();
     const s = BY_ID[resolve(id) || 'radial'];
     if (!s) return;
-    stopPlaying(0.1);
-    currentId = s.id;
+    clearPreviewTimer();
+    const my = start(s, true, 0.12);
+    const seq = playSeq;
+    previewTimer = setTimeout(function () {
+      previewTimer = null;
+      if (seq === playSeq) stopPlaying(0.6);
+    }, PREVIEW_MAX);
+    return my && my.id;
+  }
 
-    const a = audioFor(s);
-    au = a;
-    try { a.currentTime = 0; } catch (e) {}
-    a.loop = false;
-    a.muted = false;
-    a.onended = function () { if (au === a) { au = null; currentId = null; } };
-    const p = a.play();
-    if (p && p.catch) p.catch(function () {});
-    fadeIn(a, 0.15);
-    // 긴 음원(여정·아르페지오처럼 1분 가까운 것)이 목록을 닫은 뒤에도 계속 울리지 않게 15초에서 자른다
-    const seq = previewSeq;
-    setTimeout(function () {
-      if (seq === previewSeq && au === a) stopPlaying(0.6);
-    }, 15000);
+  // 알람이 제때 울리도록 미리 받아·디코딩해 둔다
+  function warm(id) {
+    const s = BY_ID[resolve(id) || ''];
+    if (!s) return;
+    if (!makeCtx()) { warmElement(s); return; }
+    decode(s.id).catch(function () { warmElement(s); });
   }
 
   global.ClockSound = {
@@ -311,14 +530,45 @@
     nameOf: nameOf,
     has: function (id) { return !!resolve(id); },
     sourceOf: function (id) { const s = BY_ID[resolve(id) || '']; return s ? s.src : null; },
-    // 지금 재생 중인 파일의 상태(확인·디버깅용)
-    playing: function () {
-      if (!au) return null;
-      return {
-        id: currentId, src: au.currentSrc || au.src, paused: au.paused,
-        t: Math.round(au.currentTime * 100) / 100, duration: au.duration,
-        loop: au.loop, volume: Math.round(au.volume * 100) / 100, muted: au.muted
-      };
+    // 확인·디버깅용
+    engine: function () { return actx ? 'webaudio' : 'element'; },
+    contextState: function () { return actx ? actx.state : null; },
+    // 디코딩 결과(앞 무음 다듬은 길이)를 미리 볼 때 — 테스트·확인용
+    inspect: function (id) {
+      return decode(id).then(function (r) {
+        return { id: resolve(id), duration: r.buffer.duration, trimMs: Math.round(r.trim * 1000), sampleRate: r.buffer.sampleRate };
+      });
+    },
+    // 지금 재생 중인 상태
+    playing: function showing() {
+      const c = cur;
+      if (!c) return null;
+      if (c.engine === 'buffer' && c.ctx) {
+        const now = c.ctx.currentTime;
+        const el = Math.max(0, now - c.startedAt);
+        const d = c.duration || 0;
+        const t = c.loop && d ? el % d : Math.min(el, d);
+        return {
+          id: c.id, src: c.src, engine: 'buffer', loop: c.loop,
+          state: c.ctx.state, paused: c.ctx.state !== 'running',
+          t: Math.round(t * 1000) / 1000,
+          duration: Math.round(d * 1000) / 1000,
+          elapsed: Math.round(el * 1000) / 1000,
+          loops: c.loop && d ? Math.floor(el / d) : 0,
+          trimMs: Math.round((c.trim || 0) * 1000)
+        };
+      }
+      if (c.el) {
+        return {
+          id: c.id, src: c.el.currentSrc || c.el.src, engine: 'element', loop: c.el.loop,
+          state: c.el.paused ? 'paused' : 'running', paused: c.el.paused,
+          t: Math.round(c.el.currentTime * 100) / 100,
+          duration: c.el.duration,
+          loops: c.el.loop && c.el.duration ? Math.floor(c.el.currentTime / c.el.duration) : 0,
+          volume: Math.round(c.el.volume * 100) / 100, muted: c.el.muted
+        };
+      }
+      return { id: c.id, src: c.src, engine: 'loading', loop: c.loop, state: 'loading' };
     }
   };
 })(window);
