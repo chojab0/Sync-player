@@ -5,7 +5,7 @@
    · 정적 자원   : Stale-While-Revalidate
    · 다른 출처   : 손대지 않음
    ========================================================================= */
-const VER = 'clock-v1';
+const VER = 'clock-v2';
 const CORE = [
   './',
   './index.html',
@@ -16,7 +16,9 @@ const CORE = [
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/icon-180.png'
+  './icons/icon-180.png',
+  // Apple 원본 음원은 처음 쓸 때 받아 캐시한다(아래 fetch 핸들러). 기본음만 미리 받아 둔다.
+  './sounds/radial.m4a'
 ];
 
 self.addEventListener('install', e => {

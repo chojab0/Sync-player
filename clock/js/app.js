@@ -1435,7 +1435,10 @@
 
     ['pointerdown', 'keydown', 'touchstart'].forEach(ev => {
       document.addEventListener(ev, function once() {
-        try { Snd.boot(); Snd.unlock(); } catch (e) {}
+        try {
+          Snd.boot(); Snd.unlock();
+          Snd.warm(state.alarmSound); Snd.warm(state.timerSound);
+        } catch (e) {}
         document.removeEventListener(ev, once);
       }, { passive: true });
     });
