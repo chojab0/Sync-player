@@ -286,9 +286,9 @@
     let wakeLock = null;
 
     const LEVEL_CFG = {
-      low: { label: '은은하게 따뜻해지는 중', workers: 2, gpuIter: 120, gpuPasses: 1 },
-      mid: { label: '기분 좋게 데워지는 중', workers: 4, gpuIter: 280, gpuPasses: 3 },
-      high: { label: '최대 화력으로 데우는 중', workers: 8, gpuIter: 500, gpuPasses: 6 }
+      low: { label: '은은하게 따뜻해지는 중', workers: 3, gpuIter: 180, gpuPasses: 4 },
+      mid: { label: '기분 좋게 데워지는 중', workers: 6, gpuIter: 360, gpuPasses: 10 },
+      high: { label: '최대 화력으로 데우는 중', workers: 12, gpuIter: 550, gpuPasses: 22 }
     };
 
     const statsText = document.getElementById('statsText');
@@ -301,6 +301,7 @@
     let prog = null;
     let uTime = null;
     let uIter = null;
+    let uPass = null;
     let uRes = null;
 
     function initGL() {
@@ -313,6 +314,7 @@
         precision highp float;
         uniform float u_time;
         uniform float u_iter;
+        uniform float u_pass;
         uniform vec2 u_res;
         void main() {
           vec2 uv = gl_FragCoord.xy / max(u_res, vec2(1.0));
@@ -321,13 +323,14 @@
             vec2 z = uv * 2.0 - 1.0;
             for (int i = 0; i < 550; i++) {
               if (float(i) >= u_iter) break;
-              z = vec2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y) + vec2(0.285, 0.01 + 0.002 * sin(u_time));
-              acc += (sin(z.x * 3.1 + u_time) * cos(z.y * 2.7) + dot(z, z)) * 0.0002;
+              z = vec2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y) + vec2(0.285 + u_pass * 0.001, 0.01 + 0.002 * sin(u_time));
+              acc += (sin(z.x * 3.1 + u_time + u_pass) * cos(z.y * 2.7) + dot(z, z)) * 0.0002;
             }
           }
           float glow = 0.35 + 0.25 * sin(u_time * 1.2 + uv.y * 3.0) + clamp(acc, 0.0, 0.3);
           vec3 col = mix(vec3(0.08, 0.03, 0.01), vec3(0.92, 0.36, 0.08), glow * (1.0 - length(uv - 0.5) * 0.7));
-          gl_FragColor = vec4(col, 1.0);
+          float w = u_iter > 0.5 ? 0.12 : 1.0;
+          gl_FragColor = vec4(col * w, w);
         }
       `;
 
@@ -352,6 +355,7 @@
 
       uTime = gl.getUniformLocation(prog, 'u_time');
       uIter = gl.getUniformLocation(prog, 'u_iter');
+      uPass = gl.getUniformLocation(prog, 'u_pass');
       uRes = gl.getUniformLocation(prog, 'u_res');
     }
 
@@ -366,10 +370,19 @@
     function renderLoop(ts) {
       if (gl && prog) {
         const passes = running ? LEVEL_CFG[level].gpuPasses : 1;
+        if (running) {
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          gl.clearColor(0.05, 0.02, 0.01, 1.0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+        } else {
+          gl.disable(gl.BLEND);
+        }
         gl.uniform1f(uTime, ts * 0.001);
         gl.uniform1f(uIter, running ? LEVEL_CFG[level].gpuIter : 0.0);
         gl.uniform2f(uRes, glCanvas.width, glCanvas.height);
         for (let p = 0; p < passes; p++) {
+          gl.uniform1f(uPass, p);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         }
       }
