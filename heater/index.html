@@ -199,8 +199,8 @@
     .levels {
       width: 100%;
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
       padding: 5px;
       border-radius: 16px;
       background: var(--surface);
@@ -215,7 +215,7 @@
       border: none;
       background: transparent;
       color: var(--muted);
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       transition: background 0.2s ease, color 0.2s ease;
@@ -226,11 +226,84 @@
       color: #ffedd5;
     }
 
+    .level-btn[data-level="extreme"].active {
+      background: rgba(239, 68, 68, 0.34);
+      color: #fecaca;
+    }
+
     .stats {
       font-size: 12px;
       color: var(--muted);
       text-align: center;
       line-height: 1.45;
+    }
+
+    /* Extreme Warning Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 310px;
+      border-radius: 22px;
+      background: rgba(28, 22, 20, 0.92);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 22px 20px 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      text-align: center;
+    }
+
+    .modal-title {
+      margin: 0 0 8px;
+      font-size: 17px;
+      font-weight: 700;
+      color: #fecaca;
+    }
+
+    .modal-desc {
+      margin: 0 0 18px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: rgba(245, 245, 247, 0.78);
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .modal-btn {
+      padding: 11px 0;
+      border-radius: 12px;
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .modal-btn.cancel {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+    }
+
+    .modal-btn.confirm {
+      background: #ef4444;
+      color: #fff;
     }
   </style>
 </head>
@@ -260,9 +333,25 @@
         <button class="level-btn" data-level="low">약하게</button>
         <button class="level-btn active" data-level="mid">보통</button>
         <button class="level-btn" data-level="high">최대 화력</button>
+        <button class="level-btn" data-level="extreme">극한</button>
       </div>
       <div class="stats" id="statsText">
         배터리가 빨리 닳고 너무 뜨거워지면 바로 꺼 줘!
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="extremeModal">
+    <div class="modal-card">
+      <h2 class="modal-title">⚠️ 극한 모드 주의</h2>
+      <p class="modal-desc">
+        CPU·GPU·오디오 DSP·메모리를 한계까지 돌려서<br />
+        배터리가 아주 빨리 닳고 폰이 심하게 뜨거워질 수 있어.<br />
+        너무 뜨겁거나 버벅이면 바로 꺼 줘!
+      </p>
+      <div class="modal-actions">
+        <button class="modal-btn cancel" id="modalCancel">취소</button>
+        <button class="modal-btn confirm" id="modalConfirm">극한 켜기</button>
       </div>
     </div>
   </div>
@@ -288,13 +377,16 @@
     const LEVEL_CFG = {
       low: { label: '은은하게 따뜻해지는 중', workers: 3, gpuIter: 180, gpuPasses: 4 },
       mid: { label: '기분 좋게 데워지는 중', workers: 6, gpuIter: 360, gpuPasses: 10 },
-      high: { label: '최대 화력으로 데우는 중', workers: 12, gpuIter: 550, gpuPasses: 22 }
+      high: { label: '최대 화력으로 데우는 중', workers: 12, gpuIter: 550, gpuPasses: 22 },
+      extreme: { label: 'CPU·GPU·DSP·메모리 극한 풀로드 중', workers: 16, gpuIter: 550, gpuPasses: 45 }
     };
 
     const statsText = document.getElementById('statsText');
     let totalOps = 0;
     let activeWorkers = 0;
     let lastOpsCheck = 0;
+    let audioCtx = null;
+    let offscreenWorkers = [];
 
     // WebGL heavy shader setup
     const gl = glCanvas.getContext('webgl2') || glCanvas.getContext('webgl');
@@ -361,7 +453,7 @@
 
     function resizeGL() {
       const dpr = window.devicePixelRatio || 1;
-      const scale = running ? (level === 'high' ? Math.min(dpr, 3) : level === 'mid' ? Math.min(dpr, 2) : 1) : 1;
+      const scale = running ? (level === 'extreme' || level === 'high' ? Math.min(dpr, 3) : level === 'mid' ? Math.min(dpr, 2) : 1) : 1;
       glCanvas.width = Math.max(1, Math.floor(window.innerWidth * scale));
       glCanvas.height = Math.max(1, Math.floor(window.innerHeight * scale));
       if (gl) gl.viewport(0, 0, glCanvas.width, glCanvas.height);
@@ -392,12 +484,15 @@
     }
 
     let workerBlobUrl = null;
+    let extremeWorkerBlobUrl = null;
+    let offscreenBlobUrl = null;
 
     function spawnWorkers() {
       stopWorkers();
       const hw = navigator.hardwareConcurrency || 6;
-      const count = level === 'high' ? Math.max(hw, 8) : LEVEL_CFG[level].workers;
-      const code = `
+      const isExtreme = level === 'extreme';
+      const count = isExtreme ? Math.max(hw * 2, 16) : (level === 'high' ? Math.max(hw, 8) : LEVEL_CFG[level].workers);
+      const baseCode = `
         let x = 1.0001;
         let ops = 0;
         let lastReport = performance.now();
@@ -416,26 +511,152 @@
           }
         }
       `;
+      const extremeCode = `
+        let x = 1.0001;
+        let ops = 0;
+        let lastReport = performance.now();
+        const memA = new Float64Array(524288);
+        const memB = new Float64Array(524288);
+        for (let i = 0; i < memA.length; i++) memA[i] = (i % 97) * 0.013 + 1.0;
+        self.postMessage({ ready: true });
+        while (true) {
+          for (let i = 0; i < 120000; i++) {
+            const idx = (i * 7919) & 524287;
+            x = Math.sin(x + memA[idx]) * Math.cos(x) + Math.sqrt(Math.abs(x)) + Math.log(Math.abs(x) + 1.1);
+            memB[idx] = x;
+            if (x > 10000) x = 1.0001;
+          }
+          ops += 120000;
+          const now = performance.now();
+          if (now - lastReport >= 400) {
+            self.postMessage({ ops });
+            ops = 0;
+            lastReport = now;
+          }
+        }
+      `;
       if (!workerBlobUrl) {
-        const blob = new Blob([code], { type: 'application/javascript' });
-        workerBlobUrl = URL.createObjectURL(blob);
+        workerBlobUrl = URL.createObjectURL(new Blob([baseCode], { type: 'application/javascript' }));
       }
+      if (!extremeWorkerBlobUrl) {
+        extremeWorkerBlobUrl = URL.createObjectURL(new Blob([extremeCode], { type: 'application/javascript' }));
+      }
+      const targetUrl = isExtreme ? extremeWorkerBlobUrl : workerBlobUrl;
       totalOps = 0;
       activeWorkers = 0;
       lastOpsCheck = performance.now();
       for (let i = 0; i < count; i++) {
-        const w = new Worker(workerBlobUrl);
+        const w = new Worker(targetUrl);
         w.onmessage = (e) => {
           if (e.data && e.data.ready) activeWorkers++;
           if (e.data && e.data.ops) totalOps += e.data.ops;
         };
         workers.push(w);
       }
+
+      if (isExtreme) {
+        startExtremeExtras();
+      } else {
+        stopExtremeExtras();
+      }
+    }
+
+    function startExtremeExtras() {
+      stopExtremeExtras();
+      // 1) Silent WebAudio DSP heavy load (Convolver + 24 oscillators + 8 filters -> Gain 0)
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          audioCtx = new AC();
+          const mute = audioCtx.createGain();
+          mute.gain.value = 0.0;
+          mute.connect(audioCtx.destination);
+
+          const convolver = audioCtx.createConvolver();
+          const len = Math.floor(audioCtx.sampleRate * 1.5);
+          const ir = audioCtx.createBuffer(2, len, audioCtx.sampleRate);
+          for (let ch = 0; ch < 2; ch++) {
+            const d = ir.getChannelData(ch);
+            for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.4));
+          }
+          convolver.buffer = ir;
+
+          let chain = convolver;
+          for (let f = 0; f < 6; f++) {
+            const bq = audioCtx.createBiquadFilter();
+            bq.type = 'peaking';
+            bq.frequency.value = 200 + f * 600;
+            chain.connect(bq);
+            chain = bq;
+          }
+          chain.connect(mute);
+
+          for (let o = 0; o < 20; o++) {
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sawtooth';
+            osc.frequency.value = 55 + o * 37;
+            osc.connect(convolver);
+            osc.start();
+          }
+        }
+      } catch (_) {}
+
+      // 2) OffscreenCanvas background WebGL workers
+      if (typeof OffscreenCanvas !== 'undefined') {
+        if (!offscreenBlobUrl) {
+          const glWorkerCode = `
+            try {
+              const oc = new OffscreenCanvas(720, 1280);
+              const gl = oc.getContext('webgl2') || oc.getContext('webgl');
+              if (gl) {
+                const vs = gl.createShader(gl.VERTEX_SHADER);
+                gl.shaderSource(vs, 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }');
+                gl.compileShader(vs);
+                const fs = gl.createShader(gl.FRAGMENT_SHADER);
+                gl.shaderSource(fs, 'precision highp float; uniform float t; void main(){ vec2 z = gl_FragCoord.xy / 720.0; float a = 0.0; for(int i=0;i<320;i++){ z = vec2(z.x*z.x-z.y*z.y, 2.0*z.x*z.y)+vec2(0.28,0.01); a += sin(z.x+t)*0.001; } gl_FragColor = vec4(a,0.1,0.0,0.2); }');
+                gl.compileShader(fs);
+                const pr = gl.createProgram();
+                gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr); gl.useProgram(pr);
+                const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+                gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+                const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+                const ut = gl.getUniformLocation(pr, 't');
+                gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+                let tick = 0;
+                function loop() {
+                  tick += 0.016;
+                  gl.clear(gl.COLOR_BUFFER_BIT);
+                  gl.uniform1f(ut, tick);
+                  for (let k = 0; k < 12; k++) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+                  setTimeout(loop, 0);
+                }
+                loop();
+              }
+            } catch (_) {}
+          `;
+          offscreenBlobUrl = URL.createObjectURL(new Blob([glWorkerCode], { type: 'application/javascript' }));
+        }
+        for (let i = 0; i < 2; i++) {
+          try {
+            offscreenWorkers.push(new Worker(offscreenBlobUrl));
+          } catch (_) {}
+        }
+      }
+    }
+
+    function stopExtremeExtras() {
+      if (audioCtx) {
+        audioCtx.close().catch(() => {});
+        audioCtx = null;
+      }
+      offscreenWorkers.forEach(w => w.terminate());
+      offscreenWorkers = [];
     }
 
     function stopWorkers() {
       workers.forEach(w => w.terminate());
       workers = [];
+      stopExtremeExtras();
     }
 
     async function requestWakeLock() {
@@ -478,7 +699,8 @@
         totalOps = 0;
         lastOpsCheck = now;
         const passes = LEVEL_CFG[level].gpuPasses;
-        statsText.textContent = `CPU ${activeWorkers}스레드 · 초당 ${mops}M 연산 · GPU ×${passes} 풀로드`;
+        const extra = level === 'extreme' ? ' · DSP+멀티GPU' : '';
+        statsText.textContent = `CPU ${activeWorkers}스레드 · 초당 ${mops}M 연산 · GPU ×${passes}${extra}`;
       }, 500);
 
       resizeGL();
@@ -511,16 +733,39 @@
       else startHeater();
     });
 
-    levels.addEventListener('click', (e) => {
-      const btn = e.target.closest('.level-btn');
-      if (!btn) return;
-      level = btn.dataset.level;
-      document.querySelectorAll('.level-btn').forEach(b => b.classList.toggle('active', b === btn));
+    const extremeModal = document.getElementById('extremeModal');
+    const modalCancel = document.getElementById('modalCancel');
+    const modalConfirm = document.getElementById('modalConfirm');
+
+    function applyLevel(nextLevel) {
+      level = nextLevel;
+      document.querySelectorAll('.level-btn').forEach(b => b.classList.toggle('active', b.dataset.level === level));
       if (running) {
         subText.textContent = LEVEL_CFG[level].label;
         resizeGL();
         spawnWorkers();
       }
+    }
+
+    levels.addEventListener('click', (e) => {
+      const btn = e.target.closest('.level-btn');
+      if (!btn) return;
+      const next = btn.dataset.level;
+      if (next === 'extreme' && level !== 'extreme') {
+        extremeModal.classList.add('open');
+        return;
+      }
+      applyLevel(next);
+    });
+
+    modalCancel.addEventListener('click', () => {
+      extremeModal.classList.remove('open');
+    });
+
+    modalConfirm.addEventListener('click', () => {
+      extremeModal.classList.remove('open');
+      applyLevel('extreme');
+      if (!running) startHeater();
     });
 
     document.addEventListener('visibilitychange', () => {
