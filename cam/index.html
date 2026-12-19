@@ -424,6 +424,31 @@
     canvas {
       display: none;
     }
+
+    .toast {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 12px) + 60px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 60;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: rgba(28, 28, 30, 0.9);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
   </style>
 </head>
 <body>
@@ -456,6 +481,7 @@
 
     <div class="controls">
       <div class="zoom-pill" id="zoomPill">
+        <button class="zoom-btn" data-zoom="0.5">0.5x</button>
         <button class="zoom-btn active" data-zoom="1">1x</button>
         <button class="zoom-btn" data-zoom="1.5">1.5x</button>
         <button class="zoom-btn" data-zoom="2">2x</button>
@@ -510,11 +536,13 @@
     </div>
 
     <canvas id="canvas"></canvas>
+    <div class="toast" id="toast"></div>
   </div>
 
   <script>
     const video = document.getElementById('video');
     const canvas = document.getElementById('canvas');
+    const toast = document.getElementById('toast');
     const flash = document.getElementById('flash');
     const shutterBtn = document.getElementById('shutterBtn');
     const flipBtn = document.getElementById('flipBtn');
@@ -537,58 +565,130 @@
     let facingMode = 'environment';
     let zoomLevel = 1;
     let hwZoomSupported = false;
+    let hwZoomMin = 1;
+    let hwZoomMax = 1;
+    let ultraWideDeviceId = null;
+    let usingUltraWide = false;
+    let toastTimer = null;
     let lastBlob = null;
     let lastUrl = null;
 
-    async function startCamera() {
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+    }
+
+    async function detectUltraWide() {
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const videos = devices.filter(d => d.kind === 'videoinput');
+        const uw = videos.find(d => /ultra\s*wide|초광각|0\.5/i.test(d.label));
+        ultraWideDeviceId = uw ? uw.deviceId : null;
+      } catch (_) {
+        ultraWideDeviceId = null;
+      }
+    }
+
+    async function startCamera(targetDeviceId = null) {
       permOverlay.classList.remove('show');
       if (stream) {
         stream.getTracks().forEach(t => t.stop());
       }
 
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: false,
-          video: {
-            facingMode: { ideal: facingMode },
+      const videoConstraints = targetDeviceId
+        ? {
+            deviceId: { exact: targetDeviceId },
             width: { ideal: 4032 },
             height: { ideal: 3024 }
           }
+        : {
+            facingMode: { ideal: facingMode },
+            width: { ideal: 4032 },
+            height: { ideal: 3024 }
+          };
+
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: videoConstraints
         });
 
         video.srcObject = stream;
         await video.play();
 
+        await detectUltraWide();
+
         const track = stream.getVideoTracks()[0];
         const caps = track.getCapabilities ? track.getCapabilities() : {};
-        hwZoomSupported = Boolean(caps.zoom && caps.zoom.max >= 2);
-        applyZoom(zoomLevel);
+        hwZoomSupported = Boolean(caps.zoom && (caps.zoom.max >= 2 || caps.zoom.min <= 0.6));
+        hwZoomMin = caps.zoom ? caps.zoom.min : 1;
+        hwZoomMax = caps.zoom ? caps.zoom.max : 1;
+        usingUltraWide = Boolean(targetDeviceId && targetDeviceId === ultraWideDeviceId);
+
+        updateZoomUI(zoomLevel);
+        applyZoomVisualOrHardware(zoomLevel);
       } catch (err) {
         permMsg.textContent = '사파리 설정에서 카메라 권한을 허용했는지 확인해 줘! (' + (err.name || 'Error') + ')';
         permOverlay.classList.add('show');
       }
     }
 
-    async function applyZoom(level) {
-      zoomLevel = level;
+    function updateZoomUI(level) {
       document.querySelectorAll('.zoom-btn').forEach(btn => {
         btn.classList.toggle('active', Number(btn.dataset.zoom) === level);
       });
+    }
 
+    async function applyZoomVisualOrHardware(level) {
       const mirror = facingMode === 'user' ? 'scaleX(-1) ' : '';
 
-      if (hwZoomSupported && stream) {
+      if (usingUltraWide && level === 0.5) {
+        video.style.transform = mirror + 'scale(1)';
+        return;
+      }
+
+      if (hwZoomSupported && stream && level >= hwZoomMin && level <= hwZoomMax) {
         const track = stream.getVideoTracks()[0];
-        const caps = track.getCapabilities();
-        const clamped = Math.min(caps.zoom.max, Math.max(caps.zoom.min, level));
         try {
-          await track.applyConstraints({ advanced: [{ zoom: clamped }] });
+          await track.applyConstraints({ advanced: [{ zoom: level }] });
           video.style.transform = mirror + 'scale(1)';
           return;
         } catch (_) {}
       }
 
-      video.style.transform = mirror + `scale(${level})`;
+      video.style.transform = mirror + `scale(${Math.max(1, level)})`;
+    }
+
+    async function selectZoom(level) {
+      if (level < 1) {
+        if (facingMode === 'user') {
+          showToast('전면 카메라는 0.5x를 지원하지 않아!');
+          return;
+        }
+        if (hwZoomSupported && hwZoomMin <= 0.6) {
+          zoomLevel = level;
+          updateZoomUI(level);
+          await applyZoomVisualOrHardware(level);
+          return;
+        }
+        if (ultraWideDeviceId) {
+          zoomLevel = 0.5;
+          await startCamera(ultraWideDeviceId);
+          return;
+        }
+        showToast('iOS 사파리가 0.5x 초광각 렌즈를 막아둬서 1x부터만 돼!');
+        return;
+      }
+
+      zoomLevel = level;
+      if (usingUltraWide) {
+        await startCamera();
+        return;
+      }
+      updateZoomUI(level);
+      await applyZoomVisualOrHardware(level);
     }
 
     function capturePhoto() {
@@ -670,7 +770,7 @@
     zoomPill.addEventListener('click', (e) => {
       const btn = e.target.closest('.zoom-btn');
       if (!btn) return;
-      applyZoom(Number(btn.dataset.zoom));
+      selectZoom(Number(btn.dataset.zoom));
     });
     thumbBtn.addEventListener('click', () => {
       if (lastUrl) previewModal.classList.add('show');
