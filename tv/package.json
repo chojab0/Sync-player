@@ -1,0 +1,14 @@
+{
+  "name": "lg-webos-tv-remote",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LG webOS TV 로컬 웹 리모컨 — 의존성 0, Node.js 내장 모듈만으로 동작하는 HTTP + WebSocket + SSAP 브리지",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js --open",
+    "test": "node test/smoke.js"
+  },
+  "engines": {
+    "node": ">=16"
+  }
+}

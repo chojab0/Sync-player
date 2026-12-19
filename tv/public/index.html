@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TV 리모컨">
+<meta name="theme-color" content="#07070a">
+<title>LG TV 리모컨</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+</head>
+<body>
+
+<!-- 아이콘 스프라이트 -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.5 6.6a8 8 0 1 0 11 0"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M4 12h2M10 12h10"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/><circle cx="8" cy="12" r="2"/></symbol>
+  <symbol id="i-remote" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="4.2"/><circle cx="12" cy="8.5" r="2.3"/><path d="M9.5 15.5h5M9.5 18.5h3"/></symbol>
+  <symbol id="i-apps" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="3.2"/><path d="M6.5 10.2h.01M10 10.2h.01M13.5 10.2h.01M17 10.2h.01M8 14.2h8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5.5 12h13"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.6v4.8h3.4L12 18.2V5.8L7.4 9.6H4z"/><path d="M15.6 9.2a4.2 4.2 0 0 1 0 5.6M18.3 6.6a8 8 0 0 1 0 10.8"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.6v4.8h3.4L12 18.2V5.8L7.4 9.6H4z"/><path d="M16 9.5l4.5 5M20.5 9.5l-4.5 5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 14.5l6-6 6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.8 11.6L12 4.6l8.2 7"/><path d="M6 10v9.2h12V10"/><path d="M10 19.2v-4.6h4v4.6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8.2 5.6v12.8L19 12z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.8" y="5.5" width="3.6" height="13" rx="1.3" fill="currentColor" stroke="none"/><rect x="13.6" y="5.5" width="3.6" height="13" rx="1.3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 1 0-2.4 6.2"/><path d="M20 5.5v6h-6"/></symbol>
+  <symbol id="i-wake" viewBox="0 0 24 24"><path d="M12 3.5v4M12 20v-2M4.9 6.9l2.3 2.3M16.8 14.8l2.3 2.3M3.5 14h4M20 14h-2"/><circle cx="12" cy="13.5" r="4.6"/></symbol>
+  <symbol id="i-input" viewBox="0 0 24 24"><path d="M14 4.5h5.5v15H14"/><path d="M3.5 12h11M10.5 8l4 4-4 4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l.8 12h8.4L17 7"/></symbol>
+  <symbol id="i-enter" viewBox="0 0 24 24"><path d="M19 6v6a2 2 0 0 1-2 2H6"/><path d="M10 10l-4 4 4 4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.5L19 7.5"/></symbol>
+</svg>
+
+<div id="app">
+  <!-- 상단 바 -->
+  <header class="topbar">
+    <button id="statusPill" class="status-pill glass" type="button" aria-label="TV 연결 상태 · 설정 열기">
+      <span class="status-dot" id="statusDot"></span>
+      <span class="status-texts">
+        <span id="statusMain" class="status-main">서버 연결 중…</span>
+        <span id="statusSub" class="status-sub"></span>
+      </span>
+    </button>
+    <div class="top-actions">
+      <button id="settingsBtn" class="icon-btn glass" type="button" aria-label="TV 설정">
+        <svg class="ic"><use href="#i-sliders"/></svg>
+      </button>
+      <button id="powerBtn" class="icon-btn glass power-btn" type="button" aria-label="TV 전원 메뉴">
+        <svg class="ic"><use href="#i-power"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- 전원 메뉴 -->
+  <div id="powerMenu" class="popmenu hidden" role="menu">
+    <button class="popmenu-item" id="powerOffItem" type="button" role="menuitem">
+      <svg class="ic"><use href="#i-power"/></svg><span>TV 끄기</span>
+    </button>
+    <button class="popmenu-item" id="powerOnItem" type="button" role="menuitem">
+      <svg class="ic"><use href="#i-wake"/></svg><span>TV 켜기 <em>WOL</em></span>
+    </button>
+  </div>
+
+  <!-- 상태 배너 -->
+  <div id="banner" class="banner hidden" role="status">
+    <span class="banner-spinner" id="bannerSpinner"></span>
+    <span id="bannerText" class="banner-text"></span>
+    <button id="bannerBtn" class="banner-btn hidden" type="button"></button>
+  </div>
+
+  <!-- 탭 -->
+  <nav class="tabs glass" role="tablist" aria-label="리모컨 모드">
+    <button class="tab active" data-tab="remote" role="tab" aria-selected="true" type="button">
+      <svg class="ic"><use href="#i-remote"/></svg><span>리모컨</span>
+    </button>
+    <button class="tab" data-tab="apps" role="tab" aria-selected="false" type="button">
+      <svg class="ic"><use href="#i-apps"/></svg><span>앱·입력</span>
+    </button>
+    <button class="tab" data-tab="keyboard" role="tab" aria-selected="false" type="button">
+      <svg class="ic"><use href="#i-keyboard"/></svg><span>키보드</span>
+    </button>
+  </nav>
+
+  <main id="views">
+
+    <!-- ─────── 리모컨 ─────── -->
+    <section id="view-remote" class="view active" data-view="remote">
+      <div class="remote-top">
+        <!-- 터치패드 -->
+        <div id="modeTouch" class="mode-pane">
+          <div id="touchpad" class="touchpad no-swipe" aria-label="매직 리모컨 터치패드">
+            <div class="touchpad-hint" id="touchpadHint">스와이프로 커서 이동<br>탭하면 클릭</div>
+            <div class="touch-cursor" id="touchCursor"></div>
+            <div class="scroll-rail no-swipe" id="scrollRail" aria-label="스크롤 바">
+              <div class="scroll-thumb" id="scrollThumb"></div>
+            </div>
+          </div>
+        </div>
+        <!-- D-Pad -->
+        <div id="modeDpad" class="mode-pane hidden">
+          <div id="dpad" class="dpad no-swipe" aria-label="방향키">
+            <button class="dpad-btn up" data-button="UP" type="button" aria-label="위"><svg class="ic"><use href="#i-chev"/></svg></button>
+            <button class="dpad-btn right" data-button="RIGHT" type="button" aria-label="오른쪽"><svg class="ic rot-90"><use href="#i-chev"/></svg></button>
+            <button class="dpad-btn down" data-button="DOWN" type="button" aria-label="아래"><svg class="ic rot-180"><use href="#i-chev"/></svg></button>
+            <button class="dpad-btn left" data-button="LEFT" type="button" aria-label="왼쪽"><svg class="ic rot-270"><use href="#i-chev"/></svg></button>
+            <button class="dpad-btn ok" data-button="ENTER" type="button" aria-label="확인"><span>확인</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 터치패드 / 방향키 전환 -->
+      <div class="seg mode-toggle" role="tablist" aria-label="조작 방식">
+        <button class="seg-btn active" data-mode="touch" type="button">터치패드</button>
+        <button class="seg-btn" data-mode="dpad" type="button">방향키</button>
+      </div>
+
+      <!-- 볼륨 · 뒤로/홈/재생 · 채널 -->
+      <div class="controls">
+        <div class="pill glass" aria-label="볼륨">
+          <button class="pill-btn" data-action="volume" data-delta="1" type="button" aria-label="볼륨 올리기"><svg class="ic"><use href="#i-plus"/></svg></button>
+          <button class="pill-btn" id="muteBtn" data-action="mute" type="button" aria-label="음소거">
+            <svg class="ic" id="muteIcon"><use href="#i-volume"/></svg>
+          </button>
+          <button class="pill-btn" data-action="volume" data-delta="-1" type="button" aria-label="볼륨 내리기"><svg class="ic"><use href="#i-minus"/></svg></button>
+        </div>
+
+        <div class="round-row">
+          <button class="round-btn glass" data-button="BACK" type="button" aria-label="뒤로">
+            <svg class="ic"><use href="#i-back"/></svg><span>뒤로</span>
+          </button>
+          <button class="round-btn glass" data-button="HOME" type="button" aria-label="홈">
+            <svg class="ic"><use href="#i-home"/></svg><span>홈</span>
+          </button>
+          <button class="round-btn glass" id="playBtn" type="button" aria-label="재생 또는 일시정지">
+            <svg class="ic" id="playIcon"><use href="#i-play"/></svg><span id="playLabel">재생</span>
+          </button>
+        </div>
+
+        <div class="pill glass" aria-label="채널">
+          <button class="pill-btn ch" data-action="channel" data-delta="1" type="button" aria-label="채널 올리기">
+            <svg class="ic"><use href="#i-chev"/></svg><span>채널</span>
+          </button>
+          <button class="pill-btn ch" data-action="channel" data-delta="-1" type="button" aria-label="채널 내리기">
+            <svg class="ic rot-180"><use href="#i-chev"/></svg><span>채널</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────── 앱 · 입력 ─────── -->
+    <section id="view-apps" class="view" data-view="apps">
+      <div class="section-head">
+        <h2>TV 앱</h2>
+        <button id="refreshAppsBtn" class="small-btn glass" type="button">
+          <svg class="ic"><use href="#i-refresh"/></svg><span>새로고침</span>
+        </button>
+      </div>
+      <div id="appGrid" class="app-grid">
+        <div class="empty">TV에 연결되면 설치된 앱 목록이 여기에 보여요</div>
+      </div>
+
+      <div class="section-head">
+        <h2>외부 입력</h2>
+      </div>
+      <div id="inputList" class="input-list">
+        <div class="empty small">HDMI 등 외부 입력이 여기에 보여요</div>
+      </div>
+    </section>
+
+    <!-- ─────── 키보드 ─────── -->
+    <section id="view-keyboard" class="view" data-view="keyboard">
+      <div class="kb-card glass">
+        <div class="kb-icon"><svg class="ic"><use href="#i-keyboard"/></svg></div>
+        <h2>TV에 글자 보내기</h2>
+        <p class="kb-desc">TV에서 검색창을 열어 둔 다음 아래에 입력해 보세요. 글자가 TV 화면에 바로 써져요.</p>
+        <form id="kbForm" autocomplete="off">
+          <div class="kb-field">
+            <input id="kbInput" type="text" enterkeyhint="send" placeholder="여기에 입력…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="TV에 보낼 글자">
+            <span class="kb-sync" id="kbSync" aria-hidden="true"></span>
+          </div>
+        </form>
+        <div class="kb-actions">
+          <button id="kbEnter" class="kb-btn primary" type="button">
+            <svg class="ic"><use href="#i-enter"/></svg><span>엔터 보내기</span>
+          </button>
+          <button id="kbBackspace" class="kb-btn" type="button">
+            <svg class="ic"><use href="#i-trash"/></svg><span>지우기</span>
+          </button>
+        </div>
+        <p class="kb-hint">키보드의 <b>엔터(검색)</b>를 누르면 TV 검색도 바로 실행돼요.</p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- 설정 시트 -->
+<div id="sheetBackdrop" class="backdrop hidden"></div>
+<section id="sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="TV 연결 설정">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head">
+    <h2>TV 연결</h2>
+    <button id="sheetClose" class="icon-btn plain" type="button" aria-label="닫기"><svg class="ic"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="sheet-body">
+
+    <div class="card glass" id="currentTvCard">
+      <div class="card-title">지금 연결된 TV</div>
+      <div id="currentTvInfo" class="tv-info">
+        <div class="tv-info-empty">아직 연결된 TV가 없어요</div>
+      </div>
+      <div class="row-btns" id="currentTvBtns">
+        <button id="btnReconnect" class="wide-btn primary hidden" type="button">다시 연결</button>
+        <button id="btnDisconnect" class="wide-btn hidden" type="button">연결 해제</button>
+      </div>
+    </div>
+
+    <div class="card glass">
+      <div class="card-title">TV 자동 검색</div>
+      <button id="scanBtn" class="wide-btn primary" type="button">같은 Wi-Fi에서 TV 찾기</button>
+      <div id="scanStatus" class="hint"></div>
+      <div id="deviceList" class="device-list"></div>
+    </div>
+
+    <div class="card glass">
+      <div class="card-title">직접 입력</div>
+      <label class="field">
+        <span>TV IP 주소</span>
+        <input id="ipInput" inputmode="decimal" placeholder="예: 192.168.0.25" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </label>
+      <label class="field">
+        <span>TV MAC 주소 <em>전원 켤 때 필요 · 선택</em></span>
+        <input id="macInput" placeholder="AA:BB:CC:DD:EE:FF" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      </label>
+      <button id="connectBtn" class="wide-btn primary" type="button">연결하기</button>
+      <p class="hint">처음 연결하면 TV 화면에 연결 요청이 떠요. TV 리모컨으로 <b>‘예/허용’</b>을 눌러 주세요. 다음부터는 물어보지 않고 바로 연결돼요.</p>
+    </div>
+
+    <div class="card glass">
+      <div class="card-title">아이폰에서 열기</div>
+      <div class="qr-wrap"><img id="qrImg" alt="아이폰 접속용 QR 코드" width="164" height="164"></div>
+      <div id="urlList" class="url-list"></div>
+      <p class="hint">PC와 아이폰이 같은 Wi-Fi에 있어야 해요. 아이폰 카메라로 QR을 찍으면 바로 열려요.</p>
+    </div>
+
+    <p class="footer-note">LG webOS TV 웹 리모컨 · 같은 Wi-Fi에서만 동작해요</p>
+  </div>
+</section>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+# TV별 페어링 키(client-key)와 IP/MAC가 들어 있는 개인 설정 — 절대 커밋하지 않는다
+tv-config.json
+node_modules/
+*.log
