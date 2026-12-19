@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="손난로" />
+  <meta name="theme-color" content="#120904" />
+  <title>손난로</title>
+  <style>
+    :root {
+      --bg: #0c0704;
+      --text: #fff7ed;
+      --muted: rgba(255, 237, 213, 0.64);
+      --border: rgba(255, 180, 110, 0.16);
+      --surface: rgba(42, 24, 14, 0.65);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Apple SD Gothic Neo", sans-serif;
+      overflow: hidden;
+    }
+
+    .app {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(env(safe-area-inset-top, 16px) + 20px) 24px calc(env(safe-area-inset-bottom, 16px) + 24px);
+    }
+
+    #glCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      opacity: 0.35;
+      transition: opacity 0.6s ease;
+    }
+
+    .app.running #glCanvas {
+      opacity: 0.85;
+    }
+
+    .header {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      color: #fed7aa;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.3);
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .app.running .dot {
+      background: #fb923c;
+      box-shadow: 0 0 10px #f97316;
+    }
+
+    h1 {
+      margin: 6px 0 0;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .sub {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    /* Center Orb Button */
+    .orb-wrap {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .orb-glow {
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(249, 115, 22, 0.35) 0%, rgba(234, 88, 12, 0.08) 55%, rgba(0, 0, 0, 0) 75%);
+      transform: scale(0.85);
+      opacity: 0.35;
+      transition: transform 0.6s ease, opacity 0.6s ease;
+      pointer-events: none;
+    }
+
+    .app.running .orb-glow {
+      opacity: 1;
+      animation: breathe 2.6s ease-in-out infinite;
+    }
+
+    @keyframes breathe {
+      0%, 100% { transform: scale(0.98); opacity: 0.85; }
+      50% { transform: scale(1.16); opacity: 1; }
+    }
+
+    .orb-btn {
+      position: relative;
+      width: 176px;
+      height: 176px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 200, 150, 0.28);
+      background: radial-gradient(circle at 35% 30%, rgba(255, 165, 90, 0.25), rgba(45, 22, 10, 0.85));
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+      transition: transform 0.16s ease, border-color 0.3s ease, background 0.3s ease;
+    }
+
+    .orb-btn:active {
+      transform: scale(0.95);
+    }
+
+    .app.running .orb-btn {
+      border-color: rgba(251, 146, 60, 0.7);
+      background: radial-gradient(circle at 35% 30%, rgba(251, 146, 60, 0.5), rgba(154, 52, 18, 0.88));
+      box-shadow: 0 0 60px rgba(249, 115, 22, 0.35);
+    }
+
+    .orb-state {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .orb-timer {
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+    }
+
+    /* Bottom Controls */
+    .bottom {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 340px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .levels {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 5px;
+      border-radius: 16px;
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+    }
+
+    .level-btn {
+      padding: 11px 0;
+      border-radius: 12px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .level-btn.active {
+      background: rgba(251, 146, 60, 0.24);
+      color: #ffedd5;
+    }
+
+    .stats {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="glCanvas"></canvas>
+
+  <div class="app" id="app">
+    <div class="header">
+      <div class="pill">
+        <span class="dot"></span>
+        <span id="statusText">대기 중</span>
+      </div>
+      <h1>포켓 손난로</h1>
+      <p class="sub" id="subText">누르면 CPU·GPU가 열을 내기 시작해</p>
+    </div>
+
+    <div class="orb-wrap">
+      <div class="orb-glow"></div>
+      <button class="orb-btn" id="toggleBtn">
+        <span class="orb-state" id="orbState">켜기</span>
+        <span class="orb-timer" id="timerText">00:00</span>
+      </button>
+    </div>
+
+    <div class="bottom">
+      <div class="levels" id="levels">
+        <button class="level-btn" data-level="low">약하게</button>
+        <button class="level-btn active" data-level="mid">보통</button>
+        <button class="level-btn" data-level="high">최대 화력</button>
+      </div>
+      <div class="stats" id="statsText">
+        배터리가 빨리 닳고 너무 뜨거워지면 바로 꺼 줘!
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const app = document.getElementById('app');
+    const toggleBtn = document.getElementById('toggleBtn');
+    const orbState = document.getElementById('orbState');
+    const timerText = document.getElementById('timerText');
+    const statusText = document.getElementById('statusText');
+    const subText = document.getElementById('subText');
+    const levels = document.getElementById('levels');
+    const glCanvas = document.getElementById('glCanvas');
+
+    let running = false;
+    let level = 'mid';
+    let workers = [];
+    let startTime = 0;
+    let timerId = null;
+    let rafId = null;
+    let wakeLock = null;
+
+    const LEVEL_CFG = {
+      low: { label: '은은하게 따뜻해지는 중', workerRatio: 0.4, gpuIter: 60 },
+      mid: { label: '기분 좋게 데워지는 중', workerRatio: 0.75, gpuIter: 180 },
+      high: { label: '최대 화력으로 데우는 중', workerRatio: 1.0, gpuIter: 380 }
+    };
+
+    // WebGL heavy shader setup
+    const gl = glCanvas.getContext('webgl2') || glCanvas.getContext('webgl');
+    let prog = null;
+    let uTime = null;
+    let uIter = null;
+    let uRes = null;
+
+    function initGL() {
+      if (!gl) return;
+      const vsSrc = `
+        attribute vec2 p;
+        void main() { gl_Position = vec4(p, 0.0, 1.0); }
+      `;
+      const fsSrc = `
+        precision highp float;
+        uniform float u_time;
+        uniform float u_iter;
+        uniform vec2 u_res;
+        void main() {
+          vec2 uv = gl_FragCoord.xy / max(u_res, vec2(1.0));
+          float acc = 0.0;
+          if (u_iter > 0.5) {
+            vec2 z = uv * 2.0 - 1.0;
+            for (int i = 0; i < 400; i++) {
+              if (float(i) >= u_iter) break;
+              z = vec2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y) + vec2(0.285, 0.01 + 0.002 * sin(u_time));
+              acc += dot(z, z) * 0.0002;
+            }
+          }
+          float glow = 0.35 + 0.25 * sin(u_time * 1.2 + uv.y * 3.0) + clamp(acc, 0.0, 0.3);
+          vec3 col = mix(vec3(0.08, 0.03, 0.01), vec3(0.92, 0.36, 0.08), glow * (1.0 - length(uv - 0.5) * 0.7));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `;
+
+      const compile = (type, src) => {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        return s;
+      };
+      prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+      gl.linkProgram(prog);
+      gl.useProgram(prog);
+
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'p');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+      uTime = gl.getUniformLocation(prog, 'u_time');
+      uIter = gl.getUniformLocation(prog, 'u_iter');
+      uRes = gl.getUniformLocation(prog, 'u_res');
+    }
+
+    function resizeGL() {
+      const scale = running && level === 'high' ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+      glCanvas.width = Math.max(1, Math.floor(window.innerWidth * scale));
+      glCanvas.height = Math.max(1, Math.floor(window.innerHeight * scale));
+      if (gl) gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+    }
+
+    function renderLoop(ts) {
+      if (gl && prog) {
+        gl.uniform1f(uTime, ts * 0.001);
+        gl.uniform1f(uIter, running ? LEVEL_CFG[level].gpuIter : 0.0);
+        gl.uniform2f(uRes, glCanvas.width, glCanvas.height);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+      if (running) {
+        rafId = requestAnimationFrame(renderLoop);
+      }
+    }
+
+    function spawnWorkers() {
+      stopWorkers();
+      const cores = navigator.hardwareConcurrency || 4;
+      const count = Math.max(1, Math.round(cores * LEVEL_CFG[level].workerRatio));
+      const code = `
+        let x = 1.0001;
+        while (true) {
+          for (let i = 0; i < 200000; i++) {
+            x = Math.sin(x) * Math.cos(x) + Math.sqrt(Math.abs(x)) + 1.00001;
+            if (x > 10000) x = 1.0001;
+          }
+        }
+      `;
+      const blob = new Blob([code], { type: 'application/javascript' });
+      const url = URL.createObjectURL(blob);
+      for (let i = 0; i < count; i++) {
+        workers.push(new Worker(url));
+      }
+      URL.revokeObjectURL(url);
+    }
+
+    function stopWorkers() {
+      workers.forEach(w => w.terminate());
+      workers = [];
+    }
+
+    async function requestWakeLock() {
+      if ('wakeLock' in navigator) {
+        try {
+          wakeLock = await navigator.wakeLock.request('screen');
+        } catch (_) {}
+      }
+    }
+
+    function releaseWakeLock() {
+      if (wakeLock) {
+        wakeLock.release().catch(() => {});
+        wakeLock = null;
+      }
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function startHeater() {
+      running = true;
+      app.classList.add('running');
+      orbState.textContent = '끄기';
+      statusText.textContent = '발열 중';
+      subText.textContent = LEVEL_CFG[level].label;
+
+      startTime = Date.now();
+      timerText.textContent = '00:00';
+      clearInterval(timerId);
+      timerId = setInterval(() => {
+        const sec = Math.floor((Date.now() - startTime) / 1000);
+        timerText.textContent = formatTime(sec);
+      }, 500);
+
+      resizeGL();
+      spawnWorkers();
+      requestWakeLock();
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(renderLoop);
+    }
+
+    function stopHeater() {
+      running = false;
+      app.classList.remove('running');
+      orbState.textContent = '켜기';
+      statusText.textContent = '대기 중';
+      subText.textContent = '누르면 CPU·GPU가 열을 내기 시작해';
+      clearInterval(timerId);
+      cancelAnimationFrame(rafId);
+      stopWorkers();
+      releaseWakeLock();
+      resizeGL();
+      if (gl && prog) {
+        gl.uniform1f(uIter, 0.0);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      if (running) stopHeater();
+      else startHeater();
+    });
+
+    levels.addEventListener('click', (e) => {
+      const btn = e.target.closest('.level-btn');
+      if (!btn) return;
+      level = btn.dataset.level;
+      document.querySelectorAll('.level-btn').forEach(b => b.classList.toggle('active', b === btn));
+      if (running) {
+        subText.textContent = LEVEL_CFG[level].label;
+        resizeGL();
+        spawnWorkers();
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && running) {
+        requestWakeLock();
+      }
+    });
+
+    window.addEventListener('resize', resizeGL);
+    initGL();
+    resizeGL();
+    if (gl && prog) {
+      gl.uniform1f(uTime, 0.0);
+      gl.uniform1f(uIter, 0.0);
+      gl.uniform2f(uRes, glCanvas.width, glCanvas.height);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+  </script>
+</body>
+</html>
