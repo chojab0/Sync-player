@@ -286,10 +286,15 @@
     let wakeLock = null;
 
     const LEVEL_CFG = {
-      low: { label: '은은하게 따뜻해지는 중', workerRatio: 0.4, gpuIter: 60 },
-      mid: { label: '기분 좋게 데워지는 중', workerRatio: 0.75, gpuIter: 180 },
-      high: { label: '최대 화력으로 데우는 중', workerRatio: 1.0, gpuIter: 380 }
+      low: { label: '은은하게 따뜻해지는 중', workers: 2, gpuIter: 120, gpuPasses: 1 },
+      mid: { label: '기분 좋게 데워지는 중', workers: 4, gpuIter: 280, gpuPasses: 3 },
+      high: { label: '최대 화력으로 데우는 중', workers: 8, gpuIter: 500, gpuPasses: 6 }
     };
+
+    const statsText = document.getElementById('statsText');
+    let totalOps = 0;
+    let activeWorkers = 0;
+    let lastOpsCheck = 0;
 
     // WebGL heavy shader setup
     const gl = glCanvas.getContext('webgl2') || glCanvas.getContext('webgl');
@@ -314,10 +319,10 @@
           float acc = 0.0;
           if (u_iter > 0.5) {
             vec2 z = uv * 2.0 - 1.0;
-            for (int i = 0; i < 400; i++) {
+            for (int i = 0; i < 550; i++) {
               if (float(i) >= u_iter) break;
               z = vec2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y) + vec2(0.285, 0.01 + 0.002 * sin(u_time));
-              acc += dot(z, z) * 0.0002;
+              acc += (sin(z.x * 3.1 + u_time) * cos(z.y * 2.7) + dot(z, z)) * 0.0002;
             }
           }
           float glow = 0.35 + 0.25 * sin(u_time * 1.2 + uv.y * 3.0) + clamp(acc, 0.0, 0.3);
@@ -351,7 +356,8 @@
     }
 
     function resizeGL() {
-      const scale = running && level === 'high' ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+      const dpr = window.devicePixelRatio || 1;
+      const scale = running ? (level === 'high' ? Math.min(dpr, 3) : level === 'mid' ? Math.min(dpr, 2) : 1) : 1;
       glCanvas.width = Math.max(1, Math.floor(window.innerWidth * scale));
       glCanvas.height = Math.max(1, Math.floor(window.innerHeight * scale));
       if (gl) gl.viewport(0, 0, glCanvas.width, glCanvas.height);
@@ -359,35 +365,59 @@
 
     function renderLoop(ts) {
       if (gl && prog) {
+        const passes = running ? LEVEL_CFG[level].gpuPasses : 1;
         gl.uniform1f(uTime, ts * 0.001);
         gl.uniform1f(uIter, running ? LEVEL_CFG[level].gpuIter : 0.0);
         gl.uniform2f(uRes, glCanvas.width, glCanvas.height);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        for (let p = 0; p < passes; p++) {
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
       }
       if (running) {
         rafId = requestAnimationFrame(renderLoop);
       }
     }
 
+    let workerBlobUrl = null;
+
     function spawnWorkers() {
       stopWorkers();
-      const cores = navigator.hardwareConcurrency || 4;
-      const count = Math.max(1, Math.round(cores * LEVEL_CFG[level].workerRatio));
+      const hw = navigator.hardwareConcurrency || 6;
+      const count = level === 'high' ? Math.max(hw, 8) : LEVEL_CFG[level].workers;
       const code = `
         let x = 1.0001;
+        let ops = 0;
+        let lastReport = performance.now();
+        self.postMessage({ ready: true });
         while (true) {
-          for (let i = 0; i < 200000; i++) {
-            x = Math.sin(x) * Math.cos(x) + Math.sqrt(Math.abs(x)) + 1.00001;
+          for (let i = 0; i < 150000; i++) {
+            x = Math.sin(x) * Math.cos(x) + Math.sqrt(Math.abs(x)) + Math.log(Math.abs(x) + 1.1);
             if (x > 10000) x = 1.0001;
+          }
+          ops += 150000;
+          const now = performance.now();
+          if (now - lastReport >= 400) {
+            self.postMessage({ ops });
+            ops = 0;
+            lastReport = now;
           }
         }
       `;
-      const blob = new Blob([code], { type: 'application/javascript' });
-      const url = URL.createObjectURL(blob);
-      for (let i = 0; i < count; i++) {
-        workers.push(new Worker(url));
+      if (!workerBlobUrl) {
+        const blob = new Blob([code], { type: 'application/javascript' });
+        workerBlobUrl = URL.createObjectURL(blob);
       }
-      URL.revokeObjectURL(url);
+      totalOps = 0;
+      activeWorkers = 0;
+      lastOpsCheck = performance.now();
+      for (let i = 0; i < count; i++) {
+        const w = new Worker(workerBlobUrl);
+        w.onmessage = (e) => {
+          if (e.data && e.data.ready) activeWorkers++;
+          if (e.data && e.data.ops) totalOps += e.data.ops;
+        };
+        workers.push(w);
+      }
     }
 
     function stopWorkers() {
@@ -429,6 +459,13 @@
       timerId = setInterval(() => {
         const sec = Math.floor((Date.now() - startTime) / 1000);
         timerText.textContent = formatTime(sec);
+        const now = performance.now();
+        const dt = Math.max((now - lastOpsCheck) / 1000, 0.2);
+        const mops = (totalOps / dt / 1e6).toFixed(1);
+        totalOps = 0;
+        lastOpsCheck = now;
+        const passes = LEVEL_CFG[level].gpuPasses;
+        statsText.textContent = `CPU ${activeWorkers}스레드 · 초당 ${mops}M 연산 · GPU ×${passes} 풀로드`;
       }, 500);
 
       resizeGL();
@@ -448,6 +485,7 @@
       cancelAnimationFrame(rafId);
       stopWorkers();
       releaseWakeLock();
+      statsText.textContent = '배터리가 빨리 닳고 너무 뜨거워지면 바로 꺼 줘!';
       resizeGL();
       if (gl && prog) {
         gl.uniform1f(uIter, 0.0);
