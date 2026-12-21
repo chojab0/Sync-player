@@ -2107,6 +2107,8 @@ function buildCoinLockers(scene, M, world, addMesh, addCollider, boxGeo, spec) {
   const signBack = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.72, 0.05), M.frame); signBack.position.set(0, H + 0.52, depth / 2); g.add(signBack);
 
   let hidePivot = null;
+  const doorParts = [], knobParts = [], labelParts = [];
+  const labelMat = new THREE.MeshStandardMaterial({ color: 0xc8c0a0, roughness: 0.6 });
   for (let r = 0; r < rows; r++) for (let c2 = 0; c2 < cols; c2++) {
     const dx = (c2 - (cols - 1) / 2) * cw, dy = 0.08 + r * ch + ch / 2;
     const isHide = (c2 === spec.hideCol && r === spec.hideRow);
@@ -2121,21 +2123,20 @@ function buildCoinLockers(scene, M, world, addMesh, addCollider, boxGeo, spec) {
       door.position.set((cw - 0.08) / 2, 0, 0); hidePivot.add(door);
       const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.05, 8), M.dark);
       knob.rotation.x = Math.PI / 2; knob.position.set(cw - 0.2, 0, 0.04); hidePivot.add(knob);
-      // louver slits
-      for (let k = -1; k <= 1; k++) {
-        const slit = new THREE.Mesh(new THREE.BoxGeometry(cw - 0.32, 0.016, 0.012), M.dark);
-        slit.position.set((cw - 0.08) / 2, 0.06 + k * 0.05, 0.024); hidePivot.add(slit);
-      }
+      const slitParts = [];
+      for (let k = -1; k <= 1; k++) slitParts.push({ geo: new THREE.BoxGeometry(cw - 0.32, 0.016, 0.012), x: (cw - 0.08) / 2, y: 0.06 + k * 0.05, z: 0.024 });
+      mergedMesh(hidePivot, slitParts, M.dark);
       hidePivot.rotation.y = spec.doorOpen !== undefined ? spec.doorOpen : -1.35;
     } else {
-      const door = new THREE.Mesh(boxGeo(cw - 0.08, ch - 0.07, 0.03, 0.6), doorMat);
-      door.position.set(dx, dy, depth / 2 + 0.01); g.add(door);
-      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.04, 6), M.dark);
-      knob.rotation.x = Math.PI / 2; knob.position.set(dx + cw * 0.32, dy, depth / 2 + 0.04); g.add(knob);
-      const label = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.01), new THREE.MeshStandardMaterial({ color: 0xc8c0a0, roughness: 0.6 }));
-      label.position.set(dx, dy + 0.1, depth / 2 + 0.03); g.add(label);
+      doorParts.push({ geo: boxGeo(cw - 0.08, ch - 0.07, 0.03, 0.6), x: dx, y: dy, z: depth / 2 + 0.01 });
+      knobParts.push({ geo: new THREE.CylinderGeometry(0.018, 0.018, 0.04, 6), x: dx + cw * 0.32, y: dy, z: depth / 2 + 0.04, rx: Math.PI / 2 });
+      labelParts.push({ geo: new THREE.BoxGeometry(0.16, 0.05, 0.01), x: dx, y: dy + 0.1, z: depth / 2 + 0.03 });
     }
   }
+  // static locker fronts merged → 3 draw calls per bank (was ~33)
+  if (doorParts.length) mergedMesh(g, doorParts, doorMat);
+  if (knobParts.length) mergedMesh(g, knobParts, M.dark);
+  if (labelParts.length) mergedMesh(g, labelParts, labelMat);
   // world-space collider for the locker bank
   const rot = Math.abs(Math.sin(spec.yaw)) > 0.5;
   const hw = rot ? depth / 2 + 0.02 : W / 2;
