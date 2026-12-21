@@ -9,8 +9,10 @@ Three.js 기반 1인칭 3D 공포 탈출 웹게임. **2000년대 휴대폰 / VHS
 
 ## 🤡 2026-12-21 대형 업데이트 — 3D 광대 괴물 · 다국어 · 맵 확장 · 리얼 재질
 - **진짜 3D 광대 괴물 (CC0 GLB)**: 도형 조립 괴물을 폐기하고 **Scary Clown Character**(mint.gg CC0, 19,392 tris, 512px JPEG 텍스처 3장, 2.1MB→**0.96MB GLB**)로 교체. 오프라인에서 휴머노이드 18본 스켈레톤(골반·척추·흉곽·목·머리·양팔 3관절·양다리 3관절)을 리깅·스키닝해 `assets/models/clown_monster.glb`로 저장하고, 게임 안에서 본을 절차 애니메이션으로 직접 움직입니다 — 절뚝이는 걸음·걸음 흔들림·고개 갸웃/경련·**추격 시 몸을 숙이고 팔을 뻗는 자세**·은신처 유리/문을 더듬는 손·**점프스케어 시 얼굴 클로즈업 줌**(FOV −26°, 얼굴을 렌즈 높이에 맞춤). 로머(2.12m, 창백한 광대·청록 눈빛)와 가디언(2.52m, 핏빛 광대·붉은 눈빛) 2종. 열차 진입 차단(`MONSTER_TRAIN_KEEP_OUT_Z = 2.25`) 유지 + 플레이어에게 바짝 붙지 않도록 최소 거리(1.28m/1.35m) 확보로 카메라가 몸속에 들어가지 않음.
-- **실제 사람 목소리 괴물 대사 3개 언어 (한국어·日本語·English)**: 신경망 TTS(edge-tts: InJoon / Keita / Christopher)로 만든 **실제 음성 .mp3 36종**을 호러 피치 다운·리버브(EQ/에코/컴프레서)로 가공해 내장하고 `AudioBuffer`로 재생. 기존 그라울·신스 소리는 추격/수색 중엔 나오지 않습니다.
-  - **실제 웃음 녹음 3종**(Freesound CC0: Evil Laugh MUAHAHA·Clown Laugh 01·Clown Cackle) — 추격 시작·추격 중 랜덤.
+- **실제 사람 목소리 괴물 대사 3개 언어 (한국어·日本語·English)**: 연기 보이스 합성(`speech` — 광기·추격은 `Puck`, 수색·은신은 `Charon`)으로 `<laugh>`·`<sigh>`·`<short pause>` 연기 태그를 넣어 녹음한 **음성 .mp3 36종**을 ffmpeg 이중 보이스 호러 믹스로 가공해 내장하고 `AudioBuffer`로 재생. 기존 그라울·신스 소리는 추격/수색 중엔 나오지 않습니다.
+  - **광기·추격·도발 대사 8종**(`chase1~6`·`flash`·`vend`): 앞·중간·끝에 웃음이 터지는 히스테릭한 광대 연기(Puck, c00lkidd/Forsaken 스타일) + 1.04배 원음에 미세한 불안정 비브라토 + 0.72~0.75배 저음 악령 그림자 레이어(volume 0.55~0.65) + 비트크러시 디지털 고스트 레이어(0.20, 110ms 지연) + c00lkidd 스타일로 재가공한 웃음(`laugh1~3`, volume 0.25~0.30) + 이중 에코 + 문장 끝 글리치 스터터·테이프스톱 피치 붕괴·비트크러시 마무리(대사 자체는 선명하게 유지).
+  - **스산한 수색·은신·발견·피격 대사 4종**(`hide`·`search`·`train`·`blocked`): 낮고 스산한 속삭임(Charon, `<sigh>`·`<short pause>`·`<laugh>`) + 0.95배 원음 + 0.72배 악령 저음 레이어(volume 0.75) + 공간 에코·로우패스.
+  - **실제 웃음 녹음 3종**(Freesound CC0: Evil Laugh MUAHAHA·Clown Laugh 01·Clown Cackle) — c00lkidd(Forsaken) 스타일로 고음 피치 상승 리샘플 + 비트크러시·샘플홀드 + 글리치 스터터 + 끝부분 테이프스톱 피치 붕괴로 재가공, 추격 시작·추격 중 랜덤.
   - **추격 대사 6종 랜덤**("어디 숨었니…?" "잡았다…!" "도망쳐 봤자 소용없어…" 등), **상황별 반응**: 은신처 숨을 때 "어디 숨었나~ 숨소리 다 들리는데~" · 수색 중 "나와… 나와!" · 자판기 "목마른가 보네~ 천천히 마셔~" · 손전등 비출 때 "눈부시네~" · 스프린트 도주 "봐야 내 손바닥 안이야!" · 열차 안전구역 피신 "거기 숨으면 못 찾을 줄 알았지?" · 가디언 봉쇄 "꺼져…!" · 피격 "잡았다…!"
   - **하단 자막**: 괴물이 말하면 선택한 목소리 언어로 자막이 뜨고, UI 언어와 다르면 번역 자막이 함께 표시.
 - **UI 다국어 (한국어 / 日本語 / English) + 괴물 목소리 언어 설정**: 타이틀과 일시정지 화면에 `UI 언어` / `괴물 목소리` 셀렉트 2개. 실시간 전환(타이틀·HUD·프롬프트·토스트·인트로·사망/탈출 통계·버튼·리듬게임 힌트·자막까지 전부) 및 localStorage 저장.
@@ -163,12 +165,12 @@ https://freesound.org/
 ### 사운드 추가 — Freesound CC0 / 신경망 TTS (2026-12-21)
 | 게임 파일 | 원본 | 출처 |
 |---|---|---|
-| laugh1.mp3 | Evil Laugh MUAHAHA.wav by WannyManny | https://freesound.org/people/WannyManny/sounds/626796/ |
-| laugh2.mp3 | Clown Laugh 01 by alexisrivera3d | https://freesound.org/people/alexisrivera3d/sounds/808417/ |
-| laugh3.mp3 | Clown Cackle by magnuswaker | https://freesound.org/people/magnuswaker/sounds/581095/ |
+| laugh1.mp3 | Evil Laugh MUAHAHA.wav by WannyManny → c00lkidd 스타일(고음 피치 상승·비트크러시·글리치 스터터·테이프스톱 피치 붕괴) | https://freesound.org/people/WannyManny/sounds/626796/ |
+| laugh2.mp3 | Clown Laugh 01 by alexisrivera3d → c00lkidd 스타일(고음 피치 상승·비트크러시·글리치 스터터·테이프스톱 피치 붕괴) | https://freesound.org/people/alexisrivera3d/sounds/808417/ |
+| laugh3.mp3 | Clown Cackle by magnuswaker → c00lkidd 스타일(고음 피치 상승·비트크러시·글리치 스터터·테이프스톱 피치 붕괴) | https://freesound.org/people/magnuswaker/sounds/581095/ |
 | chase_loop.mp3 | Horror Chase Music loop by PearceWilsonKing (14.55s) + heart_thump(펄스 레이어) 믹스 | https://freesound.org/people/PearceWilsonKing/sounds/422274/ |
 | chase_sting.mp3 | Horror Loop by caboose3146 (앞 3.2s 가공) | https://freesound.org/people/caboose3146/sounds/365646/ |
-| v_{ko,ja,en}_{chase1..6,hide,vend,flash,train,search,blocked}.mp3 (36종) | edge-tts 신경망 음성합성(ko-KR-InJoonNeural / ja-JP-KeitaNeural / en-US-ChristopherNeural) → ffmpeg로 피치 다운·EQ·리버브·컴프레서 가공, 모노 24kHz 48kbps | 이 프로젝트용으로 생성 |
+| v_{ko,ja,en}_{chase1..6,hide,vend,flash,train,search,blocked}.mp3 (36종) | `speech` 연기 보이스 합성(Puck: 광기 웃음 / Charon: 스산한 속삭임, `<laugh>`·`<sigh>`·`<short pause>` 태그) → ffmpeg 이중 보이스 믹스(원음 1.04×/0.95× + 저음 악령 레이어 0.72~0.75× + 비브라토·c00lkidd 웃음 레이어·비트크러시 고스트·공간 에코·컴프레서·라우드니스 정규화 + 광기 대사 끝 글리치 워프), 모노 24kHz 64kbps | 이 프로젝트용으로 생성 |
 
 ### 텍스처 추가 — 이 프로젝트용 절차 생성 (2026-12-21)
 | 키 | 내용 |
