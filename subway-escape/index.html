@@ -7,6 +7,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>지하철 탈출 · SUBWAY ESCAPE</title>
+<!-- monster subtitle typeface: Nanum Myeongjo (Korean myeongjo serif); falls back to system serif offline -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
 /* ====================================================================
    MONOCHROME UI — white / gray / black only.
@@ -25,6 +29,7 @@
   --panel-solid:rgba(10,10,10,.94);
   --mono:"SFMono-Regular","Cascadia Mono","Consolas","Courier New",monospace;
   --sans:"Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic","Hiragino Sans","Segoe UI",sans-serif;
+  --myeongjo:"Nanum Myeongjo","NanumMyeongjo","Noto Serif KR","Noto Serif CJK KR","AppleMyungjo","Apple SD Myungjo Neo","Batang","바탕","Shippori Mincho","Times New Roman",serif;
 }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#000; color:var(--paper);
@@ -112,31 +117,35 @@ button { font-family:inherit; }
 #hide-ui { position:fixed; inset:0; z-index:15; pointer-events:none; opacity:0; transition:opacity .25s ease; }
 #hide-ui.on { opacity:1; }
 #hide-vignette { position:absolute; inset:0; box-shadow:inset 0 0 140px 40px rgba(0,0,0,.78); }
-#rhythm { position:absolute; left:50%; top:50%; width:220px; height:220px; transform:translate(-50%,-50%); opacity:0; transition:opacity .2s ease; }
-#hide-ui.rhythm-on #rhythm { opacity:1; }
-#rhythm-target { position:absolute; left:50%; top:50%; width:112px; height:112px; margin:-56px 0 0 -56px; border-radius:50%; border:2px solid var(--paper); box-shadow:0 0 18px rgba(255,255,255,.28), inset 0 0 14px rgba(255,255,255,.12); transition: box-shadow .07s linear, border-color .07s linear, border-width .07s linear, transform .07s linear; }
-#rhythm-target.hot { border-color:#fff; border-width:4px; box-shadow:0 0 34px rgba(255,255,255,.95), 0 0 12px rgba(255,255,255,.9), inset 0 0 26px rgba(255,255,255,.42); transform:scale(1.06); }
-#rhythm-ring { position:absolute; left:50%; top:50%; width:112px; height:112px; border-radius:50%; border:2px solid var(--paper-dim); transform:translate(-50%,-50%) scale(1.78); will-change:transform; }
-#rhythm-ring.hot { border-color:#fff; box-shadow:0 0 30px rgba(255,255,255,.95), 0 0 10px rgba(255,255,255,.9), inset 0 0 18px rgba(255,255,255,.4); border-width:4px; animation: rhythmHot .22s ease-in-out infinite alternate; }
+/* big, centered, high-contrast ring (300px base, still ~60% of a phone landscape screen) */
+#rhythm { position:absolute; left:50%; top:50%; width:300px; height:300px; transform:translate(-50%,-50%); opacity:0; transition:opacity .2s ease; }
+#rhythm::before { content:''; position:absolute; inset:-14px; border-radius:50%; background:radial-gradient(circle at 50% 46%, rgba(0,0,0,.66) 0%, rgba(0,0,0,.52) 44%, rgba(0,0,0,.24) 64%, rgba(0,0,0,0) 76%); }
+#hide-ui.rhythm-on #rhythm { opacity:1; pointer-events:auto; }
+#rhythm-target { position:absolute; left:50%; top:50%; width:140px; height:140px; margin:-70px 0 0 -70px; border-radius:50%; border:3px solid var(--paper); box-shadow:0 0 22px rgba(255,255,255,.35), inset 0 0 16px rgba(255,255,255,.14); transition: box-shadow .07s linear, border-color .07s linear, border-width .07s linear, transform .07s linear; }
+#rhythm-target.hot { border-color:#fff; border-width:5px; box-shadow:0 0 40px rgba(255,255,255,.95), 0 0 14px rgba(255,255,255,.9), inset 0 0 30px rgba(255,255,255,.45); transform:scale(1.06); }
+#rhythm-ring { position:absolute; left:50%; top:50%; width:140px; height:140px; border-radius:50%; border:3px solid var(--paper); transform:translate(-50%,-50%) scale(1.78); will-change:transform; }
+#rhythm-ring.hot { border-color:#fff; box-shadow:0 0 34px rgba(255,255,255,.95), 0 0 12px rgba(255,255,255,.9), inset 0 0 20px rgba(255,255,255,.4); border-width:5px; animation: rhythmHot .22s ease-in-out infinite alternate; }
 @keyframes rhythmHot { from { filter: brightness(1); } to { filter: brightness(1.55); } }
-#rhythm-core { position:absolute; left:50%; top:50%; width:34px; height:34px; margin:-17px 0 0 -17px; border-radius:50%; background:var(--paper); opacity:.82; transform:scale(1); transition:transform .07s linear, opacity .07s linear; }
-#rhythm-core.beat { transform:scale(1.42); opacity:1; box-shadow:0 0 26px rgba(255,255,255,.85); }
+#rhythm-core { position:absolute; left:50%; top:50%; width:44px; height:44px; margin:-22px 0 0 -22px; border-radius:50%; background:var(--paper); opacity:.85; transform:scale(1); transition:transform .07s linear, opacity .07s linear; }
+#rhythm-core.beat { transform:scale(1.42); opacity:1; box-shadow:0 0 28px rgba(255,255,255,.85); }
 #rhythm.hitflash #rhythm-core { transform:scale(1.85); opacity:1; box-shadow:0 0 46px rgba(255,255,255,1), 0 0 16px #fff; }
 #rhythm.hitflash #rhythm-dots i.on { box-shadow:0 0 18px rgba(255,255,255,1), 0 0 6px #fff; }
-#rhythm-dots { position:absolute; left:50%; top:calc(50% + 96px); transform:translateX(-50%); display:flex; gap:12px; }
-#rhythm-dots i { width:11px; height:11px; border-radius:50%; border:1px solid var(--paper); background:transparent; transition:background .12s, box-shadow .12s; }
+#rhythm-dots { position:absolute; left:50%; top:calc(50% + 124px); transform:translateX(-50%); display:flex; gap:14px; }
+#rhythm-dots i { width:13px; height:13px; border-radius:50%; border:1px solid var(--paper); background:transparent; transition:background .12s, box-shadow .12s; }
 #rhythm-dots i.on { background:var(--paper); box-shadow:0 0 12px rgba(255,255,255,.8); }
-#rhythm-barwrap { position:absolute; left:50%; top:calc(50% + 122px); transform:translateX(-50%); width:132px; height:2px; background:rgba(243,243,240,.18); overflow:hidden; }
+#rhythm-barwrap { position:absolute; left:50%; top:calc(50% + 152px); transform:translateX(-50%); width:164px; height:3px; background:rgba(243,243,240,.22); overflow:hidden; }
 #rhythm-fill { display:block; height:100%; width:0%; background:var(--paper); transition:width .15s ease; }
-#rhythm-hint { position:absolute; left:50%; top:calc(50% + 138px); transform:translateX(-50%); white-space:nowrap; font:600 10px var(--mono); letter-spacing:.14em; color:var(--paper-dim); text-shadow:0 1px 3px #000; }
+#rhythm-hint { position:absolute; left:50%; top:calc(50% + 170px); transform:translateX(-50%); white-space:nowrap; font:600 11px var(--mono); letter-spacing:.12em; color:var(--paper); text-shadow:0 1px 3px #000; }
 #rhythm-hint kbd { display:inline-block; padding:1px 6px; margin:0 4px; background:var(--paper); color:var(--ink); font:800 10px var(--mono); border-radius:1px; }
+@media (hover:none) and (pointer:coarse) { #rhythm-hint kbd { display:none; } }
 #hide-ui.safe #rhythm { opacity:0; }
 body.hiding #touch-ui #joy-zone, body.hiding #touch-ui #btn-jump, body.hiding #touch-ui #btn-sprint { opacity:.18; pointer-events:none; }
 body.hiding #look-zone { left:0; width:100%; right:auto; }
 body.hiding #crosshair { opacity:0; }
 body.hiding #vitals { opacity:0; }
 @media (orientation: landscape) and (max-height: 520px) {
-  #rhythm { top:47%; transform:translate(-50%,-50%) scale(.8); }
+  #rhythm { transform:translate(-50%,-50%) scale(.74); }
+  #rhythm-hint { font-size:10px; }
 }
 
 #toast-wrap { position:absolute; left:50%; bottom:calc(158px + env(safe-area-inset-bottom)); transform:translateX(-50%);
@@ -303,18 +312,22 @@ body.hiding #vitals { opacity:0; }
 .lang-set select:focus { border-color:var(--paper); }
 #monster-sub { position:fixed; left:50%; bottom:calc(208px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:16; pointer-events:none;
   max-width:min(88vw,760px); text-align:center; opacity:0; transition:opacity .28s ease; padding:8px 18px;
-  background:linear-gradient(90deg, rgba(0,0,0,0), rgba(0,0,0,.72) 14%, rgba(0,0,0,.72) 86%, rgba(0,0,0,0)); }
+  background:linear-gradient(90deg, rgba(0,0,0,0), rgba(0,0,0,.76) 14%, rgba(0,0,0,.76) 86%, rgba(0,0,0,0)); }
 #monster-sub.on { opacity:1; }
-#monster-sub-main { font:800 clamp(15px,2.2vw,22px)/1.3 var(--sans); color:#fff; letter-spacing:.04em; text-shadow:0 0 14px rgba(0,0,0,.95), 0 2px 4px #000; }
-#monster-sub-tr { margin-top:4px; font:500 clamp(11px,1.5vw,14px)/1.4 var(--sans); color:var(--paper-dim); text-shadow:0 1px 3px #000; }
+/* clown lines: blood-red myeongjo serif with a dark outline so they read over any scene */
+#monster-sub-main { font:800 clamp(17px,2.5vw,26px)/1.32 var(--myeongjo); color:#ff2828; letter-spacing:.02em;
+  text-shadow:0 0 1px #000, 0 1px 2px #000, 0 2px 6px rgba(0,0,0,.95), 0 0 20px rgba(255,20,20,.6), 0 0 36px rgba(170,0,0,.4);
+  -webkit-text-stroke:.35px rgba(35,0,0,.85); paint-order:stroke fill; }
+#monster-sub-tr { margin-top:4px; font:700 clamp(12px,1.6vw,15px)/1.4 var(--myeongjo); color:#ff6a5f; letter-spacing:.02em;
+  text-shadow:0 0 1px #000, 0 1px 2px #000, 0 0 12px rgba(140,0,0,.5); }
 #monster-sub-tr:empty { display:none; }
 @media (orientation: landscape) and (max-height: 520px) {
   .lang-set { margin-top:8px; gap:6px; }
   .lang-set label { font-size:9.5px; }
   .lang-set select { font-size:9.5px; padding:3px 6px; }
   #monster-sub { bottom:calc(122px + env(safe-area-inset-bottom)); padding:4px 14px; }
-  #monster-sub-main { font-size:clamp(13px,2.4vh,17px); }
-  #monster-sub-tr { font-size:10px; margin-top:2px; }
+  #monster-sub-main { font-size:clamp(17px,3.8vh,22px); }
+  #monster-sub-tr { font-size:12px; margin-top:2px; }
 }
 </style>
 </head>
@@ -410,9 +423,9 @@ body.hiding #vitals { opacity:0; }
     </div>
     <div class="lang-set">
       <label><span data-i18n="settings.uiLang">UI 언어</span>
-        <select id="sel-ui-lang" aria-label="UI language"><option value="ko">한국어</option><option value="ja">日本語</option><option value="en">English</option></select></label>
+        <select id="sel-ui-lang" aria-label="UI language"><option value="ko" selected>한국어</option><option value="ja">日本語</option><option value="en">English</option></select></label>
       <label><span data-i18n="settings.voiceLang">괴물 목소리</span>
-        <select id="sel-voice-lang" aria-label="Monster voice"><option value="ko">한국어</option><option value="ja">日本語</option><option value="en">English</option></select></label>
+        <select id="sel-voice-lang" aria-label="Monster voice"><option value="ko" selected>한국어</option><option value="ja">日本語</option><option value="en">English</option></select></label>
     </div>
     <button class="start-btn" id="btn-start" type="button" data-i18n="title.start">▶  게임 시작</button>
     <div class="brand-foot" data-i18n="title.foot">🎧 헤드폰 권장 · 2000년대 휴대폰 / VHS 바디캠 · 괴물 5마리 순찰 중</div>
@@ -427,9 +440,9 @@ body.hiding #vitals { opacity:0; }
     <p data-i18n="pause.desc" data-i18n-html>화면을 다시 클릭하면 계속됩니다.<br>괴물들이 당신을 기다리고 있다...</p>
     <div class="lang-set">
       <label><span data-i18n="settings.uiLang">UI 언어</span>
-        <select id="sel-ui-lang-p" aria-label="UI language"><option value="ko">한국어</option><option value="ja">日本語</option><option value="en">English</option></select></label>
+        <select id="sel-ui-lang-p" aria-label="UI language"><option value="ko" selected>한국어</option><option value="ja">日本語</option><option value="en">English</option></select></label>
       <label><span data-i18n="settings.voiceLang">괴물 목소리</span>
-        <select id="sel-voice-lang-p" aria-label="Monster voice"><option value="ko">한국어</option><option value="ja">日本語</option><option value="en">English</option></select></label>
+        <select id="sel-voice-lang-p" aria-label="Monster voice"><option value="ko" selected>한국어</option><option value="ja">日本語</option><option value="en">English</option></select></label>
     </div>
     <button class="btn primary" id="pause-resume" type="button" data-i18n="pause.resume">계속하기</button>
     <button class="btn" id="pause-restart" type="button" data-i18n="pause.restart">다시 시작</button>

@@ -11,7 +11,8 @@ function readLang(key, def) {
   return def;
 }
 let uiLang = readLang(LS_UI, 'ko');
-let voiceLang = readLang(LS_VOICE, 'ko');
+// monster voice language follows the UI language unless the user picked one in the settings
+let voiceLang = readLang(LS_VOICE, uiLang);
 
 const listeners = [];
 export function onLangChange(fn) { listeners.push(fn); }
@@ -48,7 +49,7 @@ export const UI = {
   'title.key.pause': { ko: '일시정지', ja: '一時停止', en: 'PAUSE' },
   'title.key.touch': { ko: '모바일 자동 지원', ja: 'モバイル自動対応', en: 'TOUCH supported' },
   'title.start': { ko: '▶  게임 시작', ja: '▶  ゲーム開始', en: '▶  START GAME' },
-  'title.foot': { ko: '🎧 헤드폰 권장 · 2000년대 휴대폰 / VHS 바디캠 · 괴물 5마리 순찰 중', ja: '🎧 ヘッドホン推奨 · 2000年代の携帯 / VHS ボディカム · 怪物5体が巡回中', en: '🎧 Headphones recommended · 2000s phone / VHS bodycam · 5 monsters patrolling' },
+  'title.foot': { ko: '🎧 헤드폰 권장 · 2000년대 휴대폰 / VHS 바디캠 · 괴물 3마리 순찰 중', ja: '🎧 ヘッドホン推奨 · 2000年代の携帯 / VHS ボディカム · 怪物3体が巡回中', en: '🎧 Headphones recommended · 2000s phone / VHS bodycam · 3 monsters patrolling' },
   'settings.uiLang': { ko: 'UI 언어', ja: 'UI言語', en: 'UI language' },
   'settings.voiceLang': { ko: '괴물 목소리', ja: '怪物の声', en: 'Monster voice' },
 

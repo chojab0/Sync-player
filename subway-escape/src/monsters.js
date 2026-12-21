@@ -28,8 +28,8 @@ let _glowRed = null, _glowWhite = null;
 
 /**
  * Clown monster rig.
- *  - guardian (exit blocker): 2.52m tall, darkened crimson-stained suit, burning red eye glow
- *  - roamer: 2.12m tall, pale ghostly clown, cold pale-green eye glow
+ *  - guardian (exit blocker): 2.95m tall, darkened crimson-stained suit, burning red eye glow
+ *  - roamer: 2.65m tall, pale ghostly clown, cold pale-green eye glow
  * Both share the skinned clown GLB (19k tris, 512px textures) — bones are driven procedurally here.
  */
 function buildMonsterRig(kind) {
@@ -38,7 +38,7 @@ function buildMonsterRig(kind) {
   if (!_glowWhite) _glowWhite = makeGlowTexture('rgba(196,255,224,0.92)');
 
   const g = new THREE.Group(); // root at feet, faces local +Z
-  const scale = guardian ? 1.34 : 1.13; // model is 1.88m tall → guardian 2.52m / roamer 2.12m
+  const scale = guardian ? 1.57 : 1.41; // model is 1.88m tall → guardian 2.95m / roamer 2.65m
   g.scale.setScalar(scale);
 
   let body = null, skinned = null, bones = {}, headBone = null, glowMat = null, glowL = null, glowR = null;
@@ -90,7 +90,7 @@ function buildMonsterRig(kind) {
   const mkGlow = (pos) => {
     const s = new THREE.Sprite(glowMat);
     s.position.set(pos[0], pos[1], pos[2]);
-    s.scale.set(guardian ? 0.24 : 0.19, guardian ? 0.13 : 0.11, 1);
+    s.scale.set(guardian ? 0.28 : 0.22, guardian ? 0.15 : 0.125, 1);
     s.renderOrder = 4;
     holder.add(s);
     return s;
@@ -102,7 +102,7 @@ function buildMonsterRig(kind) {
     map: guardian ? _glowRed : _glowWhite, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.0,
   });
   const halo = new THREE.Sprite(haloMat);
-  halo.position.set(0, 0.145, 0.16); halo.scale.set(0.55, 0.4, 1); halo.renderOrder = 3;
+  halo.position.set(0, 0.145, 0.16); halo.scale.set(0.64, 0.46, 1); halo.renderOrder = 3;
   holder.add(halo);
 
   const hipsRestY = bones.Hips ? bones.Hips.position.y : -0.30;
@@ -142,7 +142,7 @@ export class Monster {
       this.yaw = this.homeYaw;
       this.state = 'guard'; this.alerted = false; this.lungeCd = 0; this.lungeT = 0;
       this.attackCd = 0; this.exhausted = false;
-      this.radius = 0.45;
+      this.radius = 0.55;
       this.speed = 0;
       this.aggro = 0;
     } else {
@@ -154,7 +154,7 @@ export class Monster {
       this.targetNode = world.graph[this.node][Math.floor(Math.random() * world.graph[this.node].length)] || this.node;
       this.prevNode = this.node;
       this.state = 'wander';
-      this.radius = 0.4;
+      this.radius = 0.5;
       this.speed = 0;
       this.growlT = 2 + Math.random() * 6;
       this.footT = 0; this.detectT = 0; this.lostT = 0; this.stuckT = 0; this.lastX = this.x; this.lastZ = this.z;
@@ -175,7 +175,7 @@ export class Monster {
       r.headBone.localToWorld(v);
       return v;
     }
-    v.set(this.x, this.y + 2.2, this.z);
+    v.set(this.x, this.y + 2.7, this.z);
     return v;
   }
 
@@ -195,7 +195,7 @@ export class Monster {
     const nx = dx / d, nz = dz / d;
     const step = Math.min(d, speed * dt);
     const pos = { x: this.x, z: this.z };
-    collideMove(this.world, pos, nx * step, nz * step, this.radius, 1.8, this.y);
+    collideMove(this.world, pos, nx * step, nz * step, this.radius, 2.5, this.y);
     // monsters NEVER step onto the train / the safe zone in front of the train doors
     if (pos.z < MONSTER_TRAIN_KEEP_OUT_Z) {
       if (this.y < 0.35 && this.z >= MONSTER_TRAIN_KEEP_OUT_Z) pos.z = MONSTER_TRAIN_KEEP_OUT_Z;
@@ -220,7 +220,7 @@ export class Monster {
   beginSearch(spot) {
     this.search = { booth: spot, phase: 'approach', t: 0, soundT: 0.6 };
     this.state = 'search';
-    this.speed = 2.4;
+    this.speed = 2.9;
     this.attackCd = 0;
     this.lostT = 0;
   }
@@ -241,8 +241,8 @@ export class Monster {
     const s = this.search; if (!s) return;
     const b = s.booth; s.t += dt; s.soundT -= dt;
     if (s.phase === 'approach') {
-      const d = this._moveToward(b.standX, b.standZ, 2.6, dt);
-      if (d < 0.24) {
+      const d = this._moveToward(b.standX, b.standZ, 3.0, dt);
+      if (d < 0.32) {
         s.phase = 'inspect'; s.t = 0; this.speed = 0;
         this._face(b.x - this.x, b.z - this.z, dt, 14);
         if (ctx.cb && ctx.cb.onGrowl) ctx.cb.onGrowl(this, false);
@@ -397,12 +397,12 @@ export class Monster {
     if (this.glowMat) {
       this.glowMat.opacity = Math.min(1, baseOp + excited * 0.30 + darkK * 0.30 + Math.sin(t * 5) * 0.05);
       const gs = 1 + darkK * 0.6 + excited * 0.35 + (scared ? 0.4 : 0);
-      if (r.glowL) r.glowL.scale.set((guardian ? 0.24 : 0.19) * gs, (guardian ? 0.13 : 0.11) * gs, 1);
+      if (r.glowL) r.glowL.scale.set((guardian ? 0.28 : 0.22) * gs, (guardian ? 0.15 : 0.125) * gs, 1);
       if (r.glowR) r.glowR.scale.copy(r.glowL.scale);
     }
     if (r.haloMat) {
       r.haloMat.opacity = Math.min(0.75, (chase ? 0.28 : 0) + (scared ? 0.5 : 0) + (inspecting ? 0.16 : 0) + darkK * 0.12 + Math.sin(t * 7) * 0.04);
-      const hs = (guardian ? 0.62 : 0.52) * (1 + (scared ? 0.35 : 0) + Math.sin(t * 9) * 0.04);
+      const hs = (guardian ? 0.72 : 0.60) * (1 + (scared ? 0.35 : 0) + Math.sin(t * 9) * 0.04);
       if (r.halo) r.halo.scale.set(hs, hs * 0.72, 1);
     }
   }
@@ -410,13 +410,14 @@ export class Monster {
   _animate(dt) {
     const moving = this.speed > 0.15;
     const chase = this.state === 'chase' || this.state === 'lunge';
-    this.phase += dt * (moving ? (chase ? 10.2 : 6.4) * Math.min(1.4, 0.55 + this.speed * 0.24) : 1.35);
+    this.phase += dt * (moving ? (chase ? 11.6 : 6.4) * Math.min(1.4, 0.55 + this.speed * 0.24) : 1.35);
     this._applyPose(dt);
   }
 
   update(dt, ctx) {
     const p = ctx.player;
     const cb = ctx.cb;
+    const hidden = !!p.hidden; // player is hidden inside a booth / stall / locker
     const px = p.x, py = p.y, pz = p.z;
     const playerInTrainSafe = pz < MONSTER_TRAIN_SAFE_PLAYER_Z && py < 1.0;
     this.dark = ctx.dark || 0;
@@ -445,11 +446,11 @@ export class Monster {
 
     if (this.guardian) {
       /* ---------------- EXIT GUARDIAN ---------------- */
-      const eyeY = 7.1;
+      const eyeY = 7.55;
       const los = distP < 25 && hasLineOfSight(this.world, this.x, eyeY, this.z, px, py + 1.5, pz);
       if (this.lungeCd > 0) this.lungeCd -= dt;
       if (this.state === 'guard') {
-        if (distP < 9.6 && los) {
+        if (!hidden && distP < 9.6 && los) {
           if (!this.alerted) {
             this.alerted = true;
             this.eyeTarget = 3;
@@ -466,25 +467,26 @@ export class Monster {
           this.speed = 0;
         } else {
           const dx = this.homeX - this.x, dz = this.homeZ - this.z;
-          if (Math.hypot(dx, dz) > 0.15) this._moveToward(this.homeX, this.homeZ, 2.6, dt);
+          if (Math.hypot(dx, dz) > 0.15) this._moveToward(this.homeX, this.homeZ, 2.9, dt);
           else { this.speed = 0; this._face(Math.sin(this.homeYaw), Math.cos(this.homeYaw), dt, 3); }
           if (this.alerted && distP > 14) { this.alerted = false; }
         }
       } else if (this.state === 'lunge') {
+        if (hidden) this.state = 'retreat';
         this.lungeT -= dt;
         const ddx = px - this.x, ddz = pz - this.z, dl = Math.hypot(ddx, ddz) || 1;
-        const keep = 1.35; // long arm reach — stops short of the lens
+        const keep = 1.6; // long arm reach — stops short of the lens (bigger 2.95m body)
         let d;
-        if (dl > keep + 0.04) d = this._moveToward(this.x + ddx / dl * (dl - keep), this.z + ddz / dl * (dl - keep), 5.4, dt);
+        if (dl > keep + 0.04) d = this._moveToward(this.x + ddx / dl * (dl - keep), this.z + ddz / dl * (dl - keep), 6.15, dt);
         else { this.speed = 0; this._face(ddx, ddz, dt, 10); d = dl; }
-        if (d < 1.75 && this.attackCd <= 0 && !playerInTrainSafe) {
+        if (d < 2.02 && this.attackCd <= 0 && !playerInTrainSafe && !hidden) {
           const dirx = (px - this.x) / (d || 1), dirz = (pz - this.z) / (d || 1);
           cb.onAttack(38, dirx, dirz, 'guardian', this);
           this.attackCd = 1.5; this.lungeT = 0.2;
         }
-        if (this.lungeT <= 0 || d < 1.0) { this.state = 'retreat'; }
+        if (this.lungeT <= 0 || d < 1.25) { this.state = 'retreat'; }
       } else if (this.state === 'retreat') {
-        const d = this._moveToward(this.homeX, this.homeZ, 3.4, dt);
+        const d = this._moveToward(this.homeX, this.homeZ, 3.9, dt);
         if (d < 0.4) { this.state = 'guard'; this.eyeTarget = this.alerted ? 3 : 1; }
       }
       this._animate(dt);
@@ -494,7 +496,7 @@ export class Monster {
     }
 
     /* ---------------- ROAMER ---------------- */
-    const eyeY = this.y + 1.65;
+    const eyeY = this.y + 2.05;
     this.detectT -= dt; this.growlT -= dt; this.footT -= dt;
     if (this.voiceCd > 0) this.voiceCd -= dt;
     // the player inside the train (or the safe strip right in front of its doors) cannot be sensed — the monster lingers at the door line and gives up
@@ -505,16 +507,18 @@ export class Monster {
     }
     const dNow = this._distP !== undefined ? this._distP : distP;
     const range = 10.5 + (p.sprinting ? 3.2 : 0) + (p.exhausted ? 1.5 : 0);
-    const seen = !playerInTrainSafe && dNow < range && this._los;
+    const seen = !playerInTrainSafe && !hidden && dNow < range && this._los;
     if (this.state === 'wander' || this.state === 'return') {
-      if (seen || (!playerInTrainSafe && dNow < 2.4)) {
+      if (seen || (!playerInTrainSafe && !hidden && dNow < 2.4)) {
         this.state = 'chase'; this.lostT = 0;
         if (cb.onChaseStart) cb.onChaseStart(this);
         cb.onGrowl(this, false);
       }
     } else if (this.state === 'chase') {
-      if (seen) this.lostT = 0; else this.lostT += dt;
-      if (dNow > 24 || this.lostT > 4.5) { this.state = 'return'; this.returnNode = null; this.lostT = 0; }
+      // hidden player: this clown can neither sense nor hit them — it gives up right away
+      if (hidden) { this.state = 'return'; this.returnNode = null; this.lostT = 0; }
+      else if (seen) this.lostT = 0; else this.lostT += dt;
+      if (!hidden && (dNow > 24 || this.lostT > 4.5)) { this.state = 'return'; this.returnNode = null; this.lostT = 0; }
     }
 
     if (this.state === 'wander' || this.state === 'return') {
@@ -545,26 +549,26 @@ export class Monster {
           this.targetNode = pickWanderNode(this.node);
         }
         target = this.world.waypoints[this.targetNode];
-        const d = this._moveToward(target.x, target.z, 1.55, dt);
+        const d = this._moveToward(target.x, target.z, 1.7, dt);
         if (d < 0.65) {
           this.prevNode = this.node; this.node = this.targetNode;
           this.targetNode = pickWanderNode(this.node);
         }
       } else {
         target = this.world.waypoints[this.returnNode];
-        const d = this._moveToward(target.x, target.z, 2.4, dt);
+        const d = this._moveToward(target.x, target.z, 2.8, dt);
         if (d < 0.8) { this.node = this.returnNode; this.targetNode = pickWanderNode(this.node); this.returnNode = null; this.state = 'wander'; }
       }
     } else if (this.state === 'chase') {
       // stop at arm's length (the clown's leaned-in head & arms reach ~0.6m) so the camera never ends up inside the body
-      const keep = 1.28;
+      const keep = 1.52; // bigger 2.65m body + leaned-in head/arms reach
       const tx = px, tz = pz < MONSTER_TRAIN_KEEP_OUT_Z ? MONSTER_TRAIN_KEEP_OUT_Z : pz;
       const ddx = tx - this.x, ddz = tz - this.z, dl = Math.hypot(ddx, ddz);
       if (dl > keep + 0.04) {
         const k = (dl - keep) / dl;
-        this._moveToward(this.x + ddx * k, this.z + ddz * k, 3.85, dt);
+        this._moveToward(this.x + ddx * k, this.z + ddz * k, 4.95, dt);
       } else { this.speed = 0; this._face(ddx, ddz, dt, 10); }
-      if (distP < 1.72 && this.attackCd <= 0 && !playerInTrainSafe && pz >= MONSTER_TRAIN_SAFE_PLAYER_Z) {
+      if (!hidden && distP < 1.98 && this.attackCd <= 0 && !playerInTrainSafe && pz >= MONSTER_TRAIN_SAFE_PLAYER_Z) {
         const dirx = (px - this.x) / (distP || 1), dirz = (pz - this.z) / (distP || 1);
         cb.onAttack(26, dirx, dirz, 'roamer', this);
         this.attackCd = 1.6; this.lungeAnim = 0.6;

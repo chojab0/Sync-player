@@ -98,6 +98,10 @@ export class AudioManager {
     this.clockTick = null;
     this.flickerBed = null;
     this.chaseBed = null;
+    this.endingBed = null;
+    this.duckUntil = 0;         // performance.now() until which the chase bed is ducked under a monster voice line
+    this.lastVoice = null;      // last monster voice line play result { name, played, gain, dist, at }
+    this.lastPlayed = null;     // last one-shot actually pushed to a BufferSource { name, gain, rate, dist, at }
     this.maxVoices = 64;
     this.preloadDone = false;
     this._primed = false;
@@ -245,6 +249,7 @@ export class AudioManager {
     if (this.clockTick && !this.clockTick.src) this._beginClockTick(this.clockTick);
     if (this.flickerBed && !this.flickerBed.src) this._beginFlickerBed(this.flickerBed);
     if (this.chaseBed && !this.chaseBed.src) this._beginChaseBed(this.chaseBed);
+    if (this.endingBed && !this.endingBed.src) this._beginEndingBed(this.endingBed);
     if (this.train && !this.train.src) this._beginTrain(this.train);
     if (this.wind && !this.wind.src) this._beginWind(this.wind);
   }
@@ -318,28 +323,40 @@ export class AudioManager {
     }
   }
 
-  /** Play a one-shot sound. opts: {volume, rate, pos:{x,y,z}, base, range} */
+  /** Play a one-shot sound. opts: {volume, rate, pos:{x,y,z}, base, range, voice}. Returns true when it entered a playback path. */
   play(name, opts = {}) {
-    if (!this.unlocked) return;
+    if (!this.unlocked) return false;
     const volume = opts.volume !== undefined ? opts.volume : 1;
     let rate = opts.rate !== undefined ? opts.rate : 1;
     let vol = volume;
+    let dist = 0;
     if (opts.pos) {
       const dx = opts.pos.x - this.listener.x, dy = opts.pos.y - this.listener.y, dz = opts.pos.z - this.listener.z;
       const d = Math.hypot(dx, dy, dz);
+      dist = d;
       const range = opts.range || 20;
-      if (d > range) return;
+      if (d > range) return false;
       const k = Math.max(0, 1 - d / range);
-      vol *= Math.pow(k, 1.5);
-      if (vol < 0.012) return;
-      rate *= 1 - Math.min(0.08, d * 0.002);
+      // voice lines stay clearly audible across their whole range (soft attenuation with a floor);
+      // other 3D one-shots keep the steep falloff so distance still reads
+      if (opts.voice) vol *= Math.max(0.62, Math.pow(k, 0.55));
+      else vol *= Math.pow(k, 1.5);
+      if (vol < 0.012) return false;
+      rate *= 1 - Math.min(opts.voice ? 0.02 : 0.08, d * 0.002);
     }
     vol = Math.max(0, Math.min(1, vol * this.masterVolume));
     const c = this._getClip(name);
-    if (c.ok && c.buffer && this._playBuffer(c, vol, rate, name)) return;
+    if (c.ok && c.buffer) {
+      const ok = this._playBuffer(c, vol, rate, name);
+      if (ok) {
+        this.lastPlayed = { name, gain: +vol.toFixed(3), rate: +rate.toFixed(3), dist: +dist.toFixed(2), at: this.ctx ? +this.ctx.currentTime.toFixed(2) : 0 };
+        return true;
+      }
+    }
     // last resort only: the recording could not be decoded / context missing
     this.synthFallbackCount++;
     this.synth(name, { volume: vol, rate });
+    return true;
   }
 
   play3d(name, pos, opts = {}) {
@@ -585,11 +602,11 @@ export class AudioManager {
     } catch (e) { /* ignore */ }
   }
 
-  /** Modulate the flicker bed as the lights stutter on/off. */
+  /** Modulate the flicker bed as the lights stutter on/off (kept very low — the strike recordings carry the sound).
+   *  `on` = the tubes are lit at this instant; it only changes the bed's level — the bed stays alive until stopFlickerBed(). */
   setFlickerBed(on, forcedVol) {
     const fb = this.flickerBed; if (!fb) return;
-    fb.on = !!on;
-    fb.targetVol = forcedVol !== undefined ? forcedVol : (on ? 0.78 : 0.14);
+    fb.targetVol = forcedVol !== undefined ? forcedVol : (on ? 0.14 : 0.03);
   }
 
   stopFlickerBed(immediate = false) {
@@ -640,12 +657,56 @@ export class AudioManager {
     cb.stopAt = immediate ? 0 : performance.now() + 2200;
   }
 
-  /** Play a monster voice line in the currently selected voice language (real .mp3 via AudioBuffer). */
+  /* ---------- escape ending bed (real Japanese pedestrian-crossing signal + Tokyo street ambience) ---------- */
+
+  /** Start the looping ending mix once the player escapes to street level. */
+  startEndingBed(opts = {}) {
+    const vol = opts.volume !== undefined ? opts.volume : 0.9;
+    if (this.endingBed) {
+      this.endingBed.on = true; this.endingBed.targetVol = vol; this.endingBed.stopAt = 0;
+      return;
+    }
+    const c = this._getClip('ending_crossing');
+    this.endingBed = { clip: c, src: null, gain: null, targetVol: vol, curVol: 0, on: true, stopAt: 0 };
+    this._beginEndingBed(this.endingBed);
+  }
+
+  _beginEndingBed(eb) {
+    if (!eb || eb.src) return;
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running' || !eb.clip || !eb.clip.ok || !eb.clip.buffer) return;
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = eb.clip.buffer; src.loop = true;
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      src.connect(g); g.connect(ctx.destination);
+      src.start(0);
+      eb.src = src; eb.gain = g;
+    } catch (e) { /* ignore */ }
+  }
+
+  stopEndingBed(immediate = false) {
+    const eb = this.endingBed; if (!eb) return;
+    eb.on = false; eb.targetVol = 0;
+    eb.stopAt = immediate ? 0 : performance.now() + 500;
+  }
+
+  /** Play a monster voice line in the currently selected voice language (real .mp3 via AudioBuffer).
+   *  Voice lines are never buried by distance or the chase loop: soft range falloff with a floor, and
+   *  the chase bed ducks under the line for its duration. */
   playVoice(lang, key, pos, opts = {}) {
     const name = `v_${lang || 'ko'}_${key}`;
-    const o = { volume: opts.volume !== undefined ? opts.volume : 1.0, range: opts.range || 26, rate: opts.rate || 1 };
-    if (pos) this.play3d(name, pos, o);
-    else this.play(name, o);
+    const o = { volume: opts.volume !== undefined ? opts.volume : 1.3, range: opts.range || 26, rate: opts.rate || 1, voice: true };
+    const ok = pos ? this.play(name, { ...o, pos }) : this.play(name, o);
+    const lp = this.lastPlayed && this.lastPlayed.name === name ? this.lastPlayed : null;
+    this.lastVoice = { name, played: !!ok, gain: ok && lp ? lp.gain : 0, dist: lp ? lp.dist : null, at: this.ctx ? +this.ctx.currentTime.toFixed(2) : 0 };
+    if (ok) {
+      const clip = this._getClip(name);
+      const dur = Math.min(8, (clip && clip.duration ? clip.duration : 3.0) + 0.4);
+      this.duckUntil = performance.now() + dur * 1000;
+    }
+    return ok;
   }
 
   /* ---------- WebAudio API fallback synthesizer (last resort only) ---------- */
@@ -816,19 +877,35 @@ export class AudioManager {
         this.clockTick = null;
       }
     }
-    // chase tension bed: fast fade-in, slow fade-out once the chase is lost
+    // chase tension bed: fast fade-in, slow fade-out once the chase is lost; ducks under monster voice lines
     if (this.chaseBed) {
       const cb = this.chaseBed;
       if (!cb.src) this._beginChaseBed(cb);
       if (cb.src && cb.gain) {
-        const rate = cb.targetVol > cb.curVol ? 7 : 0.9;
-        cb.curVol += (cb.targetVol - cb.curVol) * Math.min(1, dt * rate);
+        const ducked = performance.now() < (this.duckUntil || 0);
+        const target = cb.targetVol * (ducked ? 0.3 : 1);
+        const rate = target > cb.curVol ? 7 : (ducked ? 5 : 0.9);
+        cb.curVol += (target - cb.curVol) * Math.min(1, dt * rate);
         try { cb.gain.gain.value = Math.max(0, Math.min(1, cb.curVol * this.masterVolume)); } catch (e) { /* ignore */ }
       }
       if (!cb.on && performance.now() >= (cb.stopAt || 0) && cb.curVol < 0.004) {
         if (cb.src) { cb.src.onended = null; try { cb.src.stop(); } catch (e) { /* ignore */ } }
         if (cb.gain) { try { cb.gain.disconnect(); } catch (e) { /* ignore */ } }
         this.chaseBed = null;
+      }
+    }
+    // escape ending bed: crossing signal + street ambience fades in over the stairs, runs through the ending screen
+    if (this.endingBed) {
+      const eb = this.endingBed;
+      if (!eb.src) this._beginEndingBed(eb);
+      if (eb.src && eb.gain) {
+        eb.curVol += (eb.targetVol - eb.curVol) * Math.min(1, dt * 1.6);
+        try { eb.gain.gain.value = Math.max(0, Math.min(1, eb.curVol * this.masterVolume)); } catch (e) { /* ignore */ }
+      }
+      if (!eb.on && performance.now() >= (eb.stopAt || 0)) {
+        if (eb.src) { eb.src.onended = null; try { eb.src.stop(); } catch (e) { /* ignore */ } }
+        if (eb.gain) { try { eb.gain.disconnect(); } catch (e) { /* ignore */ } }
+        this.endingBed = null;
       }
     }
     // wind loop fade (in and out)

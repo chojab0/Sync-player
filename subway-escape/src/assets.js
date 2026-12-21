@@ -28,6 +28,8 @@ export const SOUND_KEYS = [
   'train_ride', 'rail_clack', 'wind_night', 'ui_beep', 'ui_click', 'booth_door', 'heart_thump', 'breath_gasp',
   // real analog wall-clock tick-tock (intro text ticking, "띡띡띡띡..")
   'clock_tick',
+  // escape ending: real Japanese pedestrian-crossing signal (piyo-piyo) + Tokyo street ambience mix
+  'ending_crossing',
   // 3D clown monster: real recorded laughs (Freesound CC0), chase tension loop (music + heartbeat), low sting
   'laugh1', 'laugh2', 'laugh3', 'chase_loop', 'chase_sting',
 ];

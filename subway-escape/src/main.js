@@ -47,7 +47,8 @@ function monsterSpeak(monster, key, opts = {}) {
   if (monster) {
     const d = Math.hypot(monster.x - player.x, monster.z - player.z);
     if (d > range) return;
-    audio.playVoice(lang, key, { x: monster.x, y: monster.y + (monster.guardian ? 2.0 : 1.7), z: monster.z }, { volume: opts.volume !== undefined ? opts.volume : 1.15, range });
+    // voice: soft falloff + gain floor inside audio.play(), and the chase bed ducks under the line
+    audio.playVoice(lang, key, { x: monster.x, y: monster.y + (monster.guardian ? 2.4 : 2.1), z: monster.z }, { volume: opts.volume !== undefined ? opts.volume : 1.3, range });
   } else {
     audio.playVoice(lang, key, null, { volume: opts.volume !== undefined ? opts.volume : 1.0 });
   }
@@ -56,7 +57,7 @@ function monsterSpeak(monster, key, opts = {}) {
 function monsterLaugh(monster, range = 26) {
   if (state !== 'playing') return;
   const n = rndPick(['laugh1', 'laugh2', 'laugh3']);
-  audio.play3d(n, { x: monster.x, y: monster.y + 1.8, z: monster.z }, { volume: 1.1, range, rate: rand(0.92, 1.04) });
+  audio.play3d(n, { x: monster.x, y: monster.y + 2.2, z: monster.z }, { volume: 1.1, range, rate: rand(0.92, 1.04) });
 }
 function nearestRoamerTo(x, z, maxD = 30) {
   let best = null, bd = maxD;
@@ -76,9 +77,9 @@ const JUMP_V = 6.3;
 const EYE_HEIGHT = 1.65;
 const P_RADIUS = 0.36;
 const P_HEIGHT = 1.8;
-const STAMINA_MAX = 100;
-const STAMINA_DRAIN = 19;
-const STAMINA_REGEN = 27;
+const STAMINA_MAX = 150;
+const STAMINA_DRAIN = 9;
+const STAMINA_REGEN = 34;
 const HP_MAX = 100;
 const VEND_COOLDOWN = 60;
 const VEND_BUFF_TIME = 10;
@@ -272,8 +273,14 @@ window.addEventListener('keydown', (e) => {
   keys[e.code] = true;
   if (e.code === 'KeyE') tryInteract();
 });
-// tap / click anywhere while the rhythm minigame is running
+// tap / click anywhere while the rhythm minigame is running (mouse, touch, pen — capture phase so overlays can't swallow it)
 window.addEventListener('pointerdown', (e) => {
+  if (hide.mini && hide.mini.active) { if (e.cancelable) e.preventDefault(); rhythmTap(); }
+}, true);
+window.addEventListener('touchstart', (e) => {
+  if (hide.mini && hide.mini.active) { if (e.cancelable) e.preventDefault(); rhythmTap(); }
+}, { capture: true, passive: false });
+window.addEventListener('click', (e) => {
   if (hide.mini && hide.mini.active) { e.preventDefault(); rhythmTap(); }
 }, true);
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
@@ -388,7 +395,8 @@ function spawnMonsters() {
     monsters.push(g);
   }
   // roamers start in the concourse and at the platform ENDS — never right in front of the train doors
-  const spawnNodes = [46, 47, 20, 25, 29];
+  // 3 roamers (was 5): fewer but bigger, faster clowns — one at each platform end and one mid-concourse
+  const spawnNodes = [46, 20, 47];
   for (const node of spawnNodes) {
     const m = new Monster(scene, world, { kind: 'roamer', startNode: node });
     monsters.push(m);
@@ -413,6 +421,7 @@ function resetHUD() {
 function resetRunState(keepPosition) {
   audio.stopTrainRumble();
   audio.stopWind();
+  audio.stopEndingBed(true);
   audio.stopClockTick(true);
   audio.stopFlickerBed(true);
   audio.stopVoices(null, 0.08);
@@ -472,7 +481,8 @@ function resetRunState(keepPosition) {
 function endHideInstant() {
   hide.active = false; hide.booth = null; hide.mini = null; hide.search = null;
   document.body.classList.remove('hiding');
-  const hui = $('hide-ui'); if (hui) { hui.classList.remove('on'); hui.classList.remove('rhythm-on'); }
+  const hui = $('hide-ui'); if (hui) { hui.classList.remove('on'); hui.classList.remove('rhythm-on'); hui.classList.remove('safe'); }
+  const rh = $('rhythm'); if (rh) rh.classList.remove('hitflash');
   const ub = $('btn-use'); if (ub) { ub.textContent = t('btn.use'); ub.classList.remove('ready'); }
 }
 
@@ -597,6 +607,8 @@ function setPaused(p) {
 /* ---------------- death (with jumpscare cut) ---------------- */
 function die(cause, monster) {
   if (state !== 'playing' && state !== 'intro') return;
+  // never leave the rhythm ring / hiding UI behind the death screen
+  if (hide.active || hide.mini || hide.search) endHideInstant();
   state = 'dead';
   player.deadT = 0;
   $('hud').classList.remove('on');
@@ -625,8 +637,8 @@ function die(cause, monster) {
     const hp = monster.headWorld();
     const ex = hp.x - player.x, ez = hp.z - player.z;
     let distH = Math.hypot(ex, ez);
-    // place the face ~0.78m from the lens (guardian slightly further because its head is bigger)
-    const want = monster.guardian ? 0.86 : 0.76;
+    // place the face ~0.95m from the lens (scaled for the bigger 2.65m/2.95m bodies)
+    const want = monster.guardian ? 1.02 : 0.92;
     const pull = distH - want;
     if (Math.abs(pull) > 0.01) { monster.x += nx * pull; monster.z += nz * pull; monster.mesh.position.set(monster.x, monster.y, monster.z); monster.mesh.updateMatrixWorld(true); }
     // level the face with the lens (the guardian is 2.5m tall; without this the camera stares up at the ceiling)
@@ -658,7 +670,7 @@ function updateDead(dt) {
     const d = Math.hypot(dx, dz) || 1;
     const nx = dx / d, nz = dz / d;
     if (jc.t < 1.05) {
-      m.x += nx * dt * 0.28; m.z += nz * dt * 0.28;
+      m.x += nx * dt * 0.34; m.z += nz * dt * 0.34;
       m.mesh.position.set(m.x, m.y, m.z);
       m.mesh.rotation.y = Math.atan2(nx, nz);
       m.update(dt, { player: { x: player.x, y: player.y, z: player.z }, cb: {} });
@@ -698,6 +710,7 @@ function updateDead(dt) {
 /* ---------------- win (escape cinematic) ---------------- */
 function win(exitId) {
   if (state !== 'playing') return;
+  if (hide.active || hide.mini || hide.search) endHideInstant();
   state = 'win';
   player.winT = 0;
   $('hud').classList.remove('on');
@@ -711,9 +724,8 @@ function win(exitId) {
   const sx = ex.cx + (ex.axis === 'x' ? ex.dir * 1.0 : 0);
   const sz = ex.cz + (ex.axis === 'z' ? ex.dir * 1.0 : 0);
   winSeq = { active: true, exit: ex, fromX: sx, fromY: 5, fromZ: sz, yaw: player.yaw, dirX: ex.axis === 'x' ? ex.dir : 0, dirZ: ex.axis === 'z' ? ex.dir : 0 };
-  audio.play('chime', { volume: 0.85 });
-  audio.play('metal_creak', { volume: 0.22, rate: 1.45 });
-  audio.startWind();
+  // escape: the street of the real night city — real Japanese pedestrian-crossing signal (piyo-piyo) + Tokyo street ambience
+  audio.startEndingBed();
   // face down the stairs: camera forward = (-sin yaw, -cos yaw) should equal (dirX, dirZ)
   player.yaw = Math.atan2(-winSeq.dirX, -winSeq.dirZ);
   winSeq.yaw = player.yaw;
@@ -746,9 +758,8 @@ function updateWin(dt) {
     camera.fov = baseFov + 9 * k;
     camera.updateProjectionMatrix();
     if (t < 2.1 && Math.floor((t - dt) / 0.3) !== Math.floor(t / 0.3)) {
-      audio.play('footsteps', { volume: 0.42, rate: rand(0.88, 1.04) });
+      audio.play('footsteps', { volume: 0.34, rate: rand(0.88, 1.04) });
     }
-    if (t > 1.3 && Math.floor((t - dt) * 3.5) !== Math.floor(t * 3.5)) audio.play('chime', { volume: 0.14, rate: 1.5 });
   }
   if (t > 2.35 && !$('win').classList.contains('on')) $('win').classList.add('on');
 }
@@ -767,9 +778,9 @@ function triggerOutage() {
     seq.push({ on: true, d: on }, { on: false, d: off });
     total += on + off;
   }
-  power.flickerSeq = seq; power.flickerIdx = 0; power.flickerTimer = seq[0].d; power.flickerOn = true;
-  audio.play('flicker_on', { volume: 0.6 }); // real faulty fluorescent strike + electrical crackle (DOORS-like)
-  audio.startFlickerBed({ volume: 0.78 });   // real looping tube hum/flicker bed during the stutter
+  power.flickerSeq = seq; power.flickerIdx = 0; power.flickerTimer = seq[0].d; power.flickerOn = true; power.sparkCd = 0;
+  audio.play('flicker_on', { volume: 0.42 }); // real faulty fluorescent strike + crackle: carries the flicker
+  audio.startFlickerBed({ volume: 0.12 });    // only a faint tube hum underneath (was 0.78 — the loop buzzed over the strike)
   // no text — the stuttering lights, sound and the blackout itself carry the moment
 }
 
@@ -795,8 +806,12 @@ function updatePower(dt) {
           const st = power.flickerSeq[power.flickerIdx];
           power.flickerOn = st.on;
           power.flickerTimer = st.d;
-          // real fluorescent buzz/crackle bed only — no electronic switch-click ticks
-          audio.setFlickerBed(st.on, st.on ? rand(0.66, 0.84) : rand(0.08, 0.2));
+          // faint tube hum follows the light; each snap back on gets a short contact tick instead of a loud buzz
+          audio.setFlickerBed(st.on, st.on ? rand(0.1, 0.16) : rand(0.02, 0.04));
+          if (st.on && time > (power.sparkCd || 0)) {
+            power.sparkCd = time + rand(0.07, 0.17);
+            audio.play('switch_click', { volume: rand(0.09, 0.18), rate: rand(1.15, 1.55) });
+          }
           glitchFx = Math.max(glitchFx, 0.08);
         }
       }
@@ -809,8 +824,8 @@ function updatePower(dt) {
         power.restoreTick = 0;
         power.lampRestoreDelay = new Map();
         for (const lamp of world.lamps) power.lampRestoreDelay.set(lamp, rand(0, 1.9));
-        audio.play('flicker_on', { volume: 0.7 });
-        audio.startFlickerBed({ volume: 0.36 });
+        audio.play('flicker_on', { volume: 0.55 });
+        audio.startFlickerBed({ volume: 0.1 });
       }
     } else if (power.mode === 'restore') {
       power.restoreT += dt;
@@ -871,7 +886,10 @@ function updatePower(dt) {
       if (Math.random() > 0.55) f *= 0.15;
     } else if (state === 'playing' && power.mode === 'on' && lamp.flickerProne && Math.random() < dt * 0.32) {
       lamp.localFlicker = rand(0.15, 0.5);
-      audio.play3d('switch_click', { x: 0, y: 0, z: 0 }, { volume: 0.16, range: 18 });
+      // a lamp-local contact tick at the fixture itself (was played at the world origin)
+      const lm = /@(-?[\d.]+),(-?[\d.]+)/.exec(lamp.name || '');
+      const lp = lamp.light ? lamp.light.position : (lm ? { x: +lm[1], y: 4, z: +lm[2] } : null);
+      if (lp) audio.play3d('switch_click', lp, { volume: rand(0.08, 0.16), range: 8, rate: rand(1.1, 1.5) });
     }
     if (lamp.light) lamp.light.intensity = lamp.baseIntensity * f;
     lamp.mat.emissiveIntensity = Math.max(0.03, lamp.baseEmissive * f);
@@ -1177,8 +1195,13 @@ function updateRhythmUi() {
   const rh = $('rhythm'); if (rh) rh.classList.toggle('hitflash', mg.resultT > 0.02 && mg.result === 'hit');
 }
 
+let lastRhythmTapMs = 0;
 function rhythmTap() {
   const mg = hide.mini; if (!mg || !mg.active) return;
+  // one physical tap can reach us as pointerdown + touchstart + click: count it once
+  const nowMs = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  if (nowMs - lastRhythmTapMs < 45) return;
+  lastRhythmTapMs = nowMs;
   if (mg.phase >= RHYTHM.winStart && mg.phase < RHYTHM.winEnd) {
     mg.hits++; mg.phase = 0; mg.resultT = 0.22; mg.result = 'hit';
     audio.play('heart_thump', { volume: 0.95, rate: 1.08 });
@@ -1302,6 +1325,9 @@ function tryInteract() {
 /* ------------------------------------------------------------------ */
 function applyDamage(dmg, dirx, dirz, kind, monster) {
   if (state !== 'playing' || invincible) return;
+  // while hidden in a booth / stall / locker NOTHING can hurt the player: the only hit allowed is miniFail(),
+  // which leaves the hiding spot (hide.active = false) before calling applyDamage.
+  if (hide.active) return;
   player.hp -= dmg;
   player.lastDamageT = time;
   player.dmgFlash = 1;
@@ -1319,6 +1345,7 @@ function applyDamage(dmg, dirx, dirz, kind, monster) {
 }
 
 function monsterAttack(dmg, dirx, dirz, kind, monster) {
+  if (hide.active) return; // hidden → no monster (including the exit guardian) can land a hit
   applyDamage(dmg, dirx, dirz, kind, monster);
   // no text warning — the hit flash, camera shake and glitch carry the attack
 }
@@ -1334,7 +1361,7 @@ function monsterBlocked(exit) {
   glitchFx = Math.max(glitchFx, 0.3);
   // "꺼져...!" from the exit guardian
   const gm = exit.guardian;
-  if (gm) { monsterSpeak(gm, 'blocked', { range: 22 }); audio.play3d('laugh3', { x: gm.x, y: gm.y + 2, z: gm.z }, { volume: 0.9, range: 20, rate: 0.9 }); }
+  if (gm) { monsterSpeak(gm, 'blocked', { range: 22 }); audio.play3d('laugh3', { x: gm.x, y: gm.y + 2.3, z: gm.z }, { volume: 0.9, range: 20, rate: 0.9 }); }
   // the red sign/lamp and the blocked exit chip show it — no text toast
 }
 
@@ -1356,10 +1383,10 @@ function monsterGrowl(monster, isLong) {
     if (dist < 9) glitchFx = Math.max(glitchFx, 0.22);
     return;
   }
-  if (isLong) audio.play3d('monster_growl_long', { x: monster.x, y: monster.y + 1.6, z: monster.z }, { volume: 1.0, range: 26 });
+  if (isLong) audio.play3d('monster_growl_long', { x: monster.x, y: monster.y + 2.0, z: monster.z }, { volume: 1.0, range: 26 });
   else {
     const name = ['monster_growl', 'monster_growl2', 'monster_growl3'][Math.floor(Math.random() * 3)];
-    audio.play3d(name, { x: monster.x, y: monster.y + 1.6, z: monster.z }, { volume: 0.85, range: 22, rate: rand(0.85, 1.1) });
+    audio.play3d(name, { x: monster.x, y: monster.y + 2.0, z: monster.z }, { volume: 0.85, range: 22, rate: rand(0.85, 1.1) });
   }
   if (dist < 9) glitchFx = Math.max(glitchFx, isLong ? 0.3 : 0.14);
 }
@@ -1377,7 +1404,7 @@ function monsterFootstep(monster) {
 }
 
 function monsterBang(monster) {
-  audio.play3d('door_bang', { x: monster.x, y: monster.y + 1, z: monster.z }, { volume: 0.8, range: 18, rate: rand(0.8, 1.1) });
+  audio.play3d('door_bang', { x: monster.x, y: monster.y + 1.2, z: monster.z }, { volume: 0.8, range: 18, rate: rand(0.8, 1.1) });
   player.shake = Math.max(player.shake, 0.25);
 }
 
@@ -1408,8 +1435,8 @@ function updateAmbientEvents(dt) {
       for (let i = 0; i < 2; i++) after(i * 0.34, () => audio.play3d(n, pos, { volume: 1.0, range: 30, rate: rand(0.8, 1.05) }));
     } else {
       const n = ['flicker', 'flicker_on'][Math.floor(Math.random() * 2)];
-      audio.play3d(n, pos, { volume: 0.9, range: 24, rate: rand(0.9, 1.3) });
-      after(0.3, () => audio.play3d('fluorescent_hum', pos, { volume: 0.4, range: 20 }));
+      audio.play3d(n, pos, { volume: 0.5, range: 20, rate: rand(0.9, 1.3) });
+      after(0.3, () => audio.play3d('fluorescent_hum', pos, { volume: 0.25, range: 16 }));
       for (const lamp of world.lamps) {
         if (lamp.group === 'train' || lamp.group === 'emergency') continue;
         if (Math.hypot(lamp.light ? lamp.light.position.x - player.x : 999, lamp.light ? lamp.light.position.z - player.z : 999) < 12 && Math.random() < 0.6) {
@@ -1426,7 +1453,7 @@ function updateAmbientEvents(dt) {
       const d = Math.hypot(m.x - player.x, m.z - player.z);
       if (d < nd) { nd = d; nearest = m; }
     }
-    if (nearest) audio.play3d('monster_breath', { x: nearest.x, y: nearest.y + 1.5, z: nearest.z }, { volume: 0.8, range: 13 });
+    if (nearest) audio.play3d('monster_breath', { x: nearest.x, y: nearest.y + 1.9, z: nearest.z }, { volume: 0.8, range: 13 });
   }
 }
 
@@ -1752,7 +1779,7 @@ function updateMonsters(dt) {
   if (state !== 'playing' && !(state === 'intro' && player.introT > INTRO.UNLOCK)) return;
   if (paused) return;
   const ctx = {
-    player: { x: player.x, y: player.y, z: player.z, sprinting: player.sprinting, exhausted: player.exhausted },
+    player: { x: player.x, y: player.y, z: player.z, sprinting: player.sprinting, exhausted: player.exhausted, hidden: hide.active },
     dark: power.blackoutSmoothed,
     cb: {
       onAttack: monsterAttack, onBlocked: monsterBlocked, onGrowl: monsterGrowl,
@@ -1803,9 +1830,9 @@ function updateBeds(dt) {
   const brVol = state === 'playing' ? (player.exhausted ? 1.0 : (player.stamina < player.maxStamina * 0.4 ? 0.42 : (dangerSmoothed > 0.6 ? 0.35 : 0))) : 0;
   loBreath.setVolume(brVol);
   loBreath.setRate(0.95 + (player.exhausted ? 0.2 : 0));
-  // station ambience
+  // station ambience (silent during the escape ending — the street-level crossing mix takes over)
   if (loAmb) {
-    loAmb.setVolume(power.mode === 'off' ? 0.5 : 0.3);
+    loAmb.setVolume(state === 'win' ? 0 : (power.mode === 'off' ? 0.5 : 0.3));
     loAmb.setRate(power.mode === 'off' ? 0.86 : 1);
   }
   // chase tension loop (heartbeat + horror chase music): swells while hunted, fades out slowly once the chase is lost
@@ -2026,6 +2053,14 @@ function setupTouch() {
   bindBtn('btn-jump', () => { keys.Space = true; }, null);
   bindBtn('btn-sprint', () => { touchSprint = true; }, () => { touchSprint = false; });
   bindBtn('btn-use', () => { tryInteract(); }, null);
+
+  // direct taps on the rhythm ring and the canvas also count (window capture listeners above handle the rest; rhythmTap dedupes)
+  const rhythmEl = $('rhythm'), glEl = $('gl');
+  [rhythmEl, glEl].forEach((el) => {
+    if (!el) return;
+    el.addEventListener('pointerdown', (e) => { if (hide.mini && hide.mini.active) { if (e.cancelable) e.preventDefault(); rhythmTap(); } });
+    el.addEventListener('touchstart', (e) => { if (hide.mini && hide.mini.active) { if (e.cancelable) e.preventDefault(); rhythmTap(); } }, { passive: false });
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -2071,6 +2106,7 @@ d = d * ts;
         }
       }
       updateBeds(dt);
+      audio.setListener(player.x, player.y + EYE_HEIGHT, player.z); // 3D audio is heard from the player's camera, not the world origin
       audio.update(dt);
       updateFX(dt);
       updateHUD(dt);
