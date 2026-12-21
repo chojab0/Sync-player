@@ -97,6 +97,7 @@ export class AudioManager {
     this.pendingLoops = new Set();
     this.clockTick = null;
     this.flickerBed = null;
+    this.chaseBed = null;
     this.maxVoices = 64;
     this.preloadDone = false;
     this._primed = false;
@@ -242,6 +243,8 @@ export class AudioManager {
       if (h._pendingStart && !h.src && !h.stopped) { h._begin(h.clip); }
     }
     if (this.clockTick && !this.clockTick.src) this._beginClockTick(this.clockTick);
+    if (this.flickerBed && !this.flickerBed.src) this._beginFlickerBed(this.flickerBed);
+    if (this.chaseBed && !this.chaseBed.src) this._beginChaseBed(this.chaseBed);
     if (this.train && !this.train.src) this._beginTrain(this.train);
     if (this.wind && !this.wind.src) this._beginWind(this.wind);
   }
@@ -594,6 +597,57 @@ export class AudioManager {
     fb.on = false; fb.targetVol = 0; fb.stopAt = immediate ? 0 : performance.now() + 500;
   }
 
+  /* ---------- chase tension loop (horror chase music + heartbeat, real recording mix) ---------- */
+
+  /** Start the chase tension bed (loops while hunted; fades out slowly once the chase is lost). */
+  startChaseBed(opts = {}) {
+    const vol = opts.volume !== undefined ? opts.volume : 0.0;
+    if (this.chaseBed) {
+      this.chaseBed.on = true; this.chaseBed.stopAt = 0;
+      return;
+    }
+    const c = this._getClip('chase_loop');
+    this.chaseBed = { clip: c, src: null, gain: null, targetVol: vol, curVol: 0, on: true, stopAt: 0 };
+    this._beginChaseBed(this.chaseBed);
+  }
+
+  _beginChaseBed(cb) {
+    if (!cb || cb.src) return;
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running' || !cb.clip || !cb.clip.ok || !cb.clip.buffer) return;
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = cb.clip.buffer; src.loop = true;
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      src.connect(g); g.connect(ctx.destination);
+      src.start(0);
+      cb.src = src; cb.gain = g;
+    } catch (e) { /* ignore */ }
+  }
+
+  /** level 0..1 — how intense the chase is (volume + slight pitch rise as it closes in). */
+  setChaseBed(level) {
+    const cb = this.chaseBed; if (!cb) return;
+    level = Math.max(0, Math.min(1, level));
+    cb.targetVol = 0.72 * level;
+    if (cb.src) { try { cb.src.playbackRate.value = 0.94 + 0.14 * level; } catch (e) { /* ignore */ } }
+  }
+
+  stopChaseBed(immediate = false) {
+    const cb = this.chaseBed; if (!cb) return;
+    cb.on = false; cb.targetVol = 0;
+    cb.stopAt = immediate ? 0 : performance.now() + 2200;
+  }
+
+  /** Play a monster voice line in the currently selected voice language (real .mp3 via AudioBuffer). */
+  playVoice(lang, key, pos, opts = {}) {
+    const name = `v_${lang || 'ko'}_${key}`;
+    const o = { volume: opts.volume !== undefined ? opts.volume : 1.0, range: opts.range || 26, rate: opts.rate || 1 };
+    if (pos) this.play3d(name, pos, o);
+    else this.play(name, o);
+  }
+
   /* ---------- WebAudio API fallback synthesizer (last resort only) ---------- */
 
   synth(name, opts = {}) {
@@ -760,6 +814,21 @@ export class AudioManager {
         if (tk.src) { tk.src.onended = null; try { tk.src.stop(); } catch (e) { /* ignore */ } }
         if (tk.gain) { try { tk.gain.disconnect(); } catch (e) { /* ignore */ } }
         this.clockTick = null;
+      }
+    }
+    // chase tension bed: fast fade-in, slow fade-out once the chase is lost
+    if (this.chaseBed) {
+      const cb = this.chaseBed;
+      if (!cb.src) this._beginChaseBed(cb);
+      if (cb.src && cb.gain) {
+        const rate = cb.targetVol > cb.curVol ? 7 : 0.9;
+        cb.curVol += (cb.targetVol - cb.curVol) * Math.min(1, dt * rate);
+        try { cb.gain.gain.value = Math.max(0, Math.min(1, cb.curVol * this.masterVolume)); } catch (e) { /* ignore */ }
+      }
+      if (!cb.on && performance.now() >= (cb.stopAt || 0) && cb.curVol < 0.004) {
+        if (cb.src) { cb.src.onended = null; try { cb.src.stop(); } catch (e) { /* ignore */ } }
+        if (cb.gain) { try { cb.gain.disconnect(); } catch (e) { /* ignore */ } }
+        this.chaseBed = null;
       }
     }
     // wind loop fade (in and out)

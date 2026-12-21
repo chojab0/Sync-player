@@ -537,7 +537,7 @@ const MIRROR_SHADER = {
 /* ------------------------------------------------------------------ */
 /* main world builder                                                  */
 /* ------------------------------------------------------------------ */
-export function buildWorld(scene, bank, trainGltf) {
+export function buildWorld(scene, bank, trainGltf, envTex) {
   const world = {
     colliders: [],
     lamps: [],
@@ -546,6 +546,7 @@ export function buildWorld(scene, bank, trainGltf) {
     waypoints: [],
     graph: [],
     phoneBooths: [],
+    hideSpots: [],
     gatedLights: [],
     restroom: { minX: -29.9, maxX: -21.2, minZ: 30.2, maxZ: 43.0 },
     mirror: null,
@@ -566,14 +567,18 @@ export function buildWorld(scene, bank, trainGltf) {
   };
 
   /* ---------------- materials ---------------- */
-  const pbr = (name, o = {}) => new THREE.MeshStandardMaterial({
-    map: bank.tex[name].diff, normalMap: bank.tex[name].nor, roughnessMap: bank.tex[name].rough,
-    color: o.color !== undefined ? o.color : 0xffffff,
-    roughness: o.roughness !== undefined ? o.roughness : 1.0,
-    metalness: o.metalness !== undefined ? o.metalness : 0.04,
-    normalScale: new THREE.Vector2(o.normalScale || 1, o.normalScale || 1),
-    side: o.side !== undefined ? o.side : THREE.FrontSide,
-  });
+  const pbr = (name, o = {}) => {
+    const mat = new THREE.MeshStandardMaterial({
+      map: bank.tex[name].diff, normalMap: bank.tex[name].nor, roughnessMap: bank.tex[name].rough,
+      color: o.color !== undefined ? o.color : 0xffffff,
+      roughness: o.roughness !== undefined ? o.roughness : 1.0,
+      metalness: o.metalness !== undefined ? o.metalness : 0.04,
+      normalScale: new THREE.Vector2(o.normalScale || 1, o.normalScale || 1),
+      side: o.side !== undefined ? o.side : THREE.FrontSide,
+    });
+    if (o.env && envTex) { mat.envMap = envTex; mat.envMapIntensity = o.env; }
+    return mat;
+  };
   const M = {
     floorConcourse: pbr('concourse_floor', { color: 0xb9b8b2, roughness: 0.9 }),
     floorPlatform: pbr('platform_wall', { color: 0x9c9b96, roughness: 0.62, metalness: 0.18, normalScale: 1.2 }),
@@ -585,16 +590,20 @@ export function buildWorld(scene, bank, trainGltf) {
     ceilingDark: pbr('ceiling', { color: 0x4a4c4e, roughness: 1.0 }),
     concrete: pbr('concrete_wall', { color: 0x8a8984, roughness: 1.0 }),
     concreteDark: pbr('concrete_wall', { color: 0x3f4040, roughness: 1.0 }),
-    metal: pbr('metal_plate', { color: 0xa2a8ad, roughness: 0.5, metalness: 0.78 }),
-    metalDark: pbr('metal_plate', { color: 0x33383d, roughness: 0.5, metalness: 0.72 }),
-    metalGreen: pbr('metal_plate', { color: 0x2c8460, roughness: 0.5, metalness: 0.55 }),
+    metal: pbr('metal_plate', { color: 0xa2a8ad, roughness: 0.42, metalness: 0.86, env: 0.9 }),
+    metalDark: pbr('metal_plate', { color: 0x33383d, roughness: 0.46, metalness: 0.78, env: 0.7 }),
+    metalGreen: pbr('metal_plate', { color: 0x2c8460, roughness: 0.45, metalness: 0.6, env: 0.7 }),
     rust: pbr('rust_metal', { color: 0x8e7a66, roughness: 0.95, metalness: 0.3 }),
     rustDark: pbr('rust_metal', { color: 0x54463a, roughness: 0.95, metalness: 0.3 }),
-    shutter: pbr('shutter', { color: 0x8c9296, roughness: 0.55, metalness: 0.55 }),
+    shutter: pbr('shutter', { color: 0x8c9296, roughness: 0.5, metalness: 0.6, env: 0.6 }),
     shutterRust: pbr('shutter', { color: 0x7a5c48, roughness: 0.8, metalness: 0.35 }),
-    seat: pbr('seat_fabric', { color: 0x2f8a62, roughness: 0.92, metalness: 0.0 }),
-    seatRed: pbr('seat_fabric', { color: 0x8a3a3a, roughness: 0.92, metalness: 0.0 }),
-    trainBody: pbr('metal_plate', { color: 0xc7cdd2, roughness: 0.36, metalness: 0.68 }),
+    seat: pbr('moquette', { color: 0x2b7a5c, roughness: 0.96, metalness: 0.0, normalScale: 1.7 }),
+    seatRed: pbr('moquette', { color: 0x9a3a3c, roughness: 0.96, metalness: 0.0, normalScale: 1.7 }),
+    moquette: pbr('moquette', { color: 0x2a6e58, roughness: 0.96, metalness: 0.0, normalScale: 1.8 }),
+    moquetteRed: pbr('moquette', { color: 0x8f3438, roughness: 0.96, metalness: 0.0, normalScale: 1.8 }),
+    tunnelWet: pbr('tunnel_wet', { color: 0x9aa69e, roughness: 0.62, metalness: 0.14, normalScale: 1.35 }),
+    pillarMetal: pbr('metal_plate', { color: 0x9aa2a8, roughness: 0.30, metalness: 0.90, env: 0.95, normalScale: 0.7 }),
+    trainBody: pbr('metal_plate', { color: 0xc7cdd2, roughness: 0.30, metalness: 0.88, env: 0.95 }),
     trainFloor: new THREE.MeshStandardMaterial({ color: 0x23272b, roughness: 0.45, metalness: 0.25 }),
     trainCeil: new THREE.MeshStandardMaterial({ color: 0xcbcdd0, roughness: 0.7, metalness: 0.05 }),
     trainPanel: new THREE.MeshStandardMaterial({ color: 0x9a9ea3, roughness: 0.55, metalness: 0.15 }),
@@ -621,24 +630,24 @@ export function buildWorld(scene, bank, trainGltf) {
   /* ================================================================ */
   /* PLATFORM (Y = 0)                                                 */
   /* ================================================================ */
-  addMesh(quad(64, 8, 2.0, 2.0), M.floorPlatform, 0, 0, 4, -Math.PI / 2);
-  addMesh(quad(64, 0.7, 0.7, 0.7), M.tactile, 0, 0.013, 0.85, -Math.PI / 2);
-  addMesh(quad(64, 0.14, 0.14, 0.14), M.yellowLine, 0, 0.016, 0.3, -Math.PI / 2);
+  addMesh(quad(88, 8, 2.0, 2.0), M.floorPlatform, 0, 0, 4, -Math.PI / 2);
+  addMesh(quad(88, 0.7, 0.7, 0.7), M.tactile, 0, 0.013, 0.85, -Math.PI / 2);
+  addMesh(quad(88, 0.14, 0.14, 0.14), M.yellowLine, 0, 0.016, 0.3, -Math.PI / 2);
   // wet puddles along platform
-  for (const [px, pz, pw, pd, rot] of [[-12.5, 3.3, 2.6, 1.4, 0.3], [6.5, 5.2, 3.2, 1.6, -0.2], [18.5, 2.9, 2.2, 1.2, 0.1], [-24, 5.4, 2.0, 1.1, -0.4]]) {
+  for (const [px, pz, pw, pd, rot] of [[-12.5, 3.3, 2.6, 1.4, 0.3], [6.5, 5.2, 3.2, 1.6, -0.2], [18.5, 2.9, 2.2, 1.2, 0.1], [-24, 5.4, 2.0, 1.1, -0.4], [-37.5, 4.8, 2.8, 1.5, -0.3], [36.2, 3.4, 2.4, 1.3, 0.2], [41.0, 5.6, 1.8, 1.0, 0.1]]) {
     addMesh(new THREE.CircleGeometry(1, 20), M.puddle, px, 0.018, pz, -Math.PI / 2, 0, rot).scale.set(pw / 2, pd / 2, 1);
   }
   // platform ceiling
-  addMesh(quad(64, 8, 2.4, 2.4), M.ceiling, 0, 5.0, 4, Math.PI / 2);
+  addMesh(quad(88, 8, 2.4, 2.4), M.ceiling, 0, 5.0, 4, Math.PI / 2);
   // ceiling beams (merged: 11 meshes → 1)
-  mergedMesh(scene, (() => { const a = []; for (let bx = -30; bx <= 30; bx += 6) a.push({ geo: new THREE.BoxGeometry(0.28, 0.34, 8), x: bx, y: 4.8, z: 4 }); return a; })(), M.concreteDark);
+  mergedMesh(scene, (() => { const a = []; for (let bx = -42; bx <= 42; bx += 6) a.push({ geo: new THREE.BoxGeometry(0.28, 0.34, 8), x: bx, y: 4.8, z: 4 }); return a; })(), M.concreteDark);
   // ceiling pipes (platform)
   for (const [pz, py, pr, pm] of [[7.25, 4.84, 0.075, M.rust], [6.85, 4.86, 0.05, M.metalDark], [6.5, 4.84, 0.11, M.rustDark], [2.2, 4.86, 0.05, M.metalDark]]) {
-    addMesh(new THREE.CylinderGeometry(pr, pr, 63, 10), pm, 0, py, pz, 0, 0, Math.PI / 2);
+    addMesh(new THREE.CylinderGeometry(pr, pr, 87, 10), pm, 0, py, pz, 0, 0, Math.PI / 2);
   }
-  mergedMesh(scene, (() => { const a = []; for (let px = -28; px <= 28; px += 4) { a.push({ geo: new THREE.BoxGeometry(0.06, 0.24, 0.24), x: px, y: 4.9, z: 7.25 }); a.push({ geo: new THREE.BoxGeometry(0.06, 0.3, 0.3), x: px, y: 4.9, z: 6.5 }); } return a; })(), M.metalDark);
+  mergedMesh(scene, (() => { const a = []; for (let px = -40; px <= 40; px += 4) { a.push({ geo: new THREE.BoxGeometry(0.06, 0.24, 0.24), x: px, y: 4.9, z: 7.25 }); a.push({ geo: new THREE.BoxGeometry(0.06, 0.3, 0.3), x: px, y: 4.9, z: 6.5 }); } return a; })(), M.metalDark);
   // south wall at Z=8 facing -Z, with stair openings
-  const wallSegsZ = [[-32, -27.5], [-20, 20], [27.5, 32]];
+  const wallSegsZ = [[-44, -27.5], [-20, 20], [27.5, 44]];
   for (const [x0, x1] of wallSegsZ) {
     const w = x1 - x0, cx = (x0 + x1) / 2;
     addMesh(quad(w, 5, 2.2, 2.2), M.wallWhite, cx, 2.5, 7.94, 0, Math.PI);
@@ -647,19 +656,21 @@ export function buildWorld(scene, bank, trainGltf) {
     addCollider(x0, x1, 0, 5, 7.76, 8.2);
   }
   // platform end walls
-  addMesh(quad(8, 5, 2.4, 2.4), M.concrete, -31.94, 2.5, 4, 0, Math.PI / 2);
-  addMesh(quad(8, 5, 2.4, 2.4), M.concrete, 31.94, 2.5, 4, 0, -Math.PI / 2);
-  addCollider(-32.4, -31.9, 0, 5, 0, 8);
-  addCollider(31.9, 32.4, 0, 5, 0, 8);
-  addCollider(-32, -14.5, 0, 5, -0.6, -0.05, 'edge');
-  addCollider(14.5, 32, 0, 5, -0.6, -0.05, 'edge');
+  addMesh(quad(8, 5, 2.4, 2.4), M.tunnelWet, -43.94, 2.5, 4, 0, Math.PI / 2);
+  addMesh(quad(8, 5, 2.4, 2.4), M.tunnelWet, 43.94, 2.5, 4, 0, -Math.PI / 2);
+  addCollider(-44.4, -43.9, 0, 5, 0, 8);
+  addCollider(43.9, 44.4, 0, 5, 0, 8);
+  addCollider(-44, -14.5, 0, 5, -0.6, -0.05, 'edge');
+  addCollider(14.5, 44, 0, 5, -0.6, -0.05, 'edge');
 
   // track pit
-  addMesh(quad(64, 4.6, 2.4, 2.4), M.concreteDark, 0, -1.15, -2.25, -Math.PI / 2);
-  addMesh(quad(64, 4.6, 2.4, 2.4), M.dark, 0, 5.0, -2.25, Math.PI / 2);
-  addMesh(quad(64, 6.2, 2.8, 2.8), M.concreteDark, 0, 1.9, -4.5, 0, 0);
-  for (const rz of [-1.05, -2.35]) addMesh(new THREE.BoxGeometry(64, 0.14, 0.1), M.metalDark, 0, -0.86, rz);
-  for (let i = 0; i < 32; i++) addMesh(new THREE.BoxGeometry(3.2, 0.1, 0.24), M.concreteDark, -31 + i * 2.0, -1.06, -1.7);
+  addMesh(quad(88, 4.6, 2.4, 2.4), M.concreteDark, 0, -1.15, -2.25, -Math.PI / 2);
+  addMesh(quad(88, 4.6, 2.4, 2.4), M.dark, 0, 5.0, -2.25, Math.PI / 2);
+  addMesh(quad(88, 6.4, 3.2, 3.2), M.tunnelWet, 0, 1.9, -4.5, 0, 0);
+  for (const rz of [-1.05, -2.35]) addMesh(new THREE.BoxGeometry(87, 0.14, 0.1), M.metalDark, 0, -0.86, rz);
+  for (let i = 0; i < 44; i++) addMesh(new THREE.BoxGeometry(3.2, 0.1, 0.24), M.concreteDark, -43 + i * 2.0, -1.06, -1.7);
+  // wet concrete bands + sodium wall lamps + cable runs (horror tunnel mood, ref photo)
+  buildTunnelScenery(scene, M, world, addMesh, addCollider);
 
   /* ---------------- TRAIN ---------------- */
   // Real CC0 metro-car GLB (tevy.dev "Metro Train Car" LOD1) when it loaded; procedural car as fallback.
@@ -715,8 +726,8 @@ export function buildWorld(scene, bank, trainGltf) {
     addMesh(new THREE.BoxGeometry(0.06, 0.07, w), M.metalDark, -29.90, 6.26, cz);
     addCollider(-30.2, -29.75, 5, 10.2, z0, z1);
   }
-  // east wall X=30 facing -X (exit5 opening Z 32..36)
-  for (const [z0, z1] of [[16, 32], [36, 44]]) {
+  // east wall X=30 facing -X (exit5 opening Z 32..36; Z 16..30 opens into the ticket-gate east wing)
+  for (const [z0, z1] of [[30, 32], [36, 44]]) {
     const w = z1 - z0, cz = (z0 + z1) / 2;
     addMesh(quad(w, 5.2, 2.2, 2.2), M.wallWhite, 29.94, 7.6, cz, 0, -Math.PI / 2);
     addMesh(quad(w, 1.25, 1.6, 1.25), M.wallWainscot, 29.92, 5.62, cz, 0, -Math.PI / 2);
@@ -748,9 +759,9 @@ export function buildWorld(scene, bank, trainGltf) {
   const hazMat = new THREE.MeshStandardMaterial({ map: hazardTex(), roughness: 0.7, metalness: 0.15 });
   for (const px of [-18, -11.5, 11.5, 18]) {
     for (const pz of [24, 35]) {
-      addMesh(boxGeo(0.9, 5.2, 0.9, 1.7), M.wallWhite, px, 7.6, pz);
+      addMesh(boxGeo(0.9, 4.1, 0.9, 1.4), M.pillarMetal, px, 8.15, pz);
       addMesh(new THREE.BoxGeometry(0.94, 0.72, 0.94), hazMat, px, 5.52, pz);
-      addMesh(boxGeo(1.04, 1.0, 1.04, 1.6), M.wallWainscot, px, 6.38, pz);
+      addMesh(boxGeo(1.0, 0.95, 1.0, 1.4), M.metalDark, px, 6.38, pz);
       addMesh(boxGeo(1.08, 0.26, 1.08, 1.0), M.metalDark, px, 5.13, pz);
       addMesh(boxGeo(1.08, 0.24, 1.08, 1.0), M.metalDark, px, 10.02, pz);
       addMesh(boxGeo(0.94, 0.22, 0.94, 1.0), M.metalDark, px, 8.2, pz);
@@ -760,6 +771,9 @@ export function buildWorld(scene, bank, trainGltf) {
 
   /* ---------------- RESTROOM + MIRROR ---------------- */
   buildRestroom(scene, M, bank, world, addMesh, addCollider, quad, boxGeo, tex, graffitiTex);
+
+  /* ---------------- EAST WING: ticket gates + coin locker corridor ---------------- */
+  buildEastWing(scene, M, bank, world, addMesh, addCollider, quad, boxGeo, tex);
 
   /* ---------------- EXITS 1~5 ---------------- */
   const exitDefs = [
@@ -777,7 +791,7 @@ export function buildWorld(scene, bank, trainGltf) {
     { x: 9.6, y: 0, z: 7.58, ry: Math.PI, variant: 'blue' },
     { x: -15, y: 5, z: 16.4, ry: 0, variant: 'blue' },
     { x: 14, y: 5, z: 16.4, ry: 0, variant: 'red' },
-    { x: 29.58, y: 5, z: 24, ry: -Math.PI / 2, variant: 'red' },
+    { x: 45.5, y: 5, z: 25.4, ry: -Math.PI / 2, variant: 'red' },
   ];
   for (const v of vendDefs) world.vending.push(buildVending(scene, M, bank, v, addMesh, addCollider, boxGeo, glowTex, canLabelTex));
 
@@ -835,6 +849,7 @@ function buildTrainGLB(scene, M, bank, world, gltf, addMesh, addCollider, quad, 
   root.updateMatrixWorld(true);
   const glassMat = new THREE.MeshStandardMaterial({ color: 0x9fb4bd, transparent: true, opacity: 0.22, roughness: 0.08, metalness: 0.4, side: THREE.DoubleSide, depthWrite: false });
   let lampMat = null, ceilMat = null, screenMat = null;
+  const trainEnv = M.trainBody.envMap || null;
   root.traverse((o) => {
     if (!o.isMesh) return;
     const mat = o.material; if (!mat) return;
@@ -847,10 +862,27 @@ function buildTrainGLB(scene, M, bank, world, gltf, addMesh, addCollider, quad, 
     else if (n === 'ceiling') { mat.emissiveIntensity = 0.95; ceilMat = mat; }
     else if (n === 'screen') { mat.emissiveIntensity = 1.5; screenMat = mat; }
     else if (n === 'beacon' || n === 'red') { mat.emissiveIntensity = 1.3; mat.emissive.setHex(0xff5a20); }
-    else if (n === 'body') { mat.color.setHex(0xb4bcc4); mat.metalness = 0.85; mat.roughness = 0.9; }
+    else if (n === 'body') {
+      // real brushed-steel shell: metallic PBR + PMREM environment reflections
+      mat.color.setHex(0xaeb7c0);
+      mat.metalness = 0.92;
+      mat.roughness = 0.40;
+      if (trainEnv) { mat.envMap = trainEnv; mat.envMapIntensity = 0.9; }
+      mat.needsUpdate = true;
+    }
   });
   scene.add(root);
   root.updateMatrixWorld(true);
+
+  // ---- moquette / velvet seat cushions laid over the model's benches (soft fabric PBR + normal map) ----
+  {
+    addMesh(boxGeo(17.7, 0.06, 0.42, 0.42), M.moquette, -1.35, 0.515, -2.605);
+    addMesh(boxGeo(17.7, 0.44, 0.06, 0.42), M.moquette, -1.35, 0.77, -2.775, -0.14, 0, 0);
+    addMesh(boxGeo(8.95, 0.06, 0.42, 0.42), M.moquetteRed, -5.65, 0.515, -0.345);
+    addMesh(boxGeo(8.95, 0.44, 0.06, 0.42), M.moquetteRed, -5.65, 0.77, -0.175, 0.14, 0, 0);
+    addMesh(boxGeo(6.3, 0.06, 0.42, 0.42), M.moquetteRed, 4.3, 0.515, -0.345);
+    addMesh(boxGeo(6.3, 0.44, 0.06, 0.42), M.moquetteRed, 4.3, 0.77, -0.175, 0.14, 0, 0);
+  }
 
   // ---- sliding platform-side door pair (door_R2a / door_R2b) → wrapper groups driven by main.js ----
   const leafL = root.getObjectByName('door_R2b'); // closed at world x ≈ -0.34
@@ -978,7 +1010,7 @@ function buildTrain(scene, M, bank, world, addMesh, addCollider, quad, boxGeo, t
   world.tunnel = { mat: tunnelMat, speed: 0, tex: tTex, baseColor: new THREE.Color(0x20242a) };
 
   // ---- door panels ----
-  const doorMat = new THREE.MeshStandardMaterial({ color: 0xc9ced2, roughness: 0.36, metalness: 0.55 });
+  const doorMat = new THREE.MeshStandardMaterial({ color: 0xc9ced2, roughness: 0.3, metalness: 0.85, envMap: M.trainBody.envMap || null, envMapIntensity: 0.9 });
   const makeDoorPanel = (sign) => {
     const g = new THREE.Group();
     const panel = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.05, 0.07), doorMat);
@@ -1233,16 +1265,51 @@ function buildRestroom(scene, M, bank, world, addMesh, addCollider, quad, boxGeo
   // graffiti scrawl on north wall
   addMesh(new THREE.PlaneGeometry(2.4, 1.2), new THREE.MeshBasicMaterial({ map: graffitiTex(), transparent: true, depthWrite: false, toneMapped: false }), -25.2, fy + 1.75, 30.26);
 
-  // toilet stalls along south side
+  // toilet stalls along south side — the MIDDLE stall (x -26.6..-24.6) is enterable and doubles as a hiding spot
   for (const sx of [-28.6, -26.6, -24.6, -22.6]) {
-    addMesh(boxGeo(0.08, 2.0, 1.5, 1.2), M.shutter, sx, fy + 1.0, 42.2);
+    addMesh(boxGeo(0.08, 2.0, 1.55, 1.2), M.shutter, sx, fy + 1.0, 42.28);
   }
-  addMesh(boxGeo(6.4, 2.0, 0.08, 1.2), M.shutter, -25.6, fy + 1.0, 41.45);
-  // stall doors (ajar)
-  for (const dx of [-27.6, -25.6, -23.6]) {
-    addMesh(boxGeo(1.0, 1.9, 0.05, 1.0), M.shutterRust, dx, fy + 0.98, 41.4, 0, dx === -25.6 ? 0.45 : 0.04, 0);
+  addCollider(-26.68, -26.52, fy, fy + 2.0, 41.45, 43.0, 'stallWall');
+  addCollider(-24.68, -24.52, fy, fy + 2.0, 41.45, 43.0, 'stallWall');
+  addCollider(-28.9, -26.68, fy, fy + 2.0, 41.42, 41.58, 'stallFront');
+  addCollider(-24.52, -22.3, fy, fy + 2.0, 41.42, 41.58, 'stallFront');
+  addCollider(-30.0, -21.0, fy, top, 42.72, 43.0, 'restroom');
+  // closed stall doors on the two neighbouring stalls
+  for (const dx of [-27.6, -23.6]) {
+    addMesh(boxGeo(1.0, 1.9, 0.05, 1.0), M.shutterRust, dx, fy + 0.98, 41.44, 0, 0.04, 0);
   }
-  addCollider(-28.9, -22.3, fy, fy + 2.0, 41.4, 43.0, 'stall');
+  // header rail above the stall doors
+  addMesh(boxGeo(6.4, 0.36, 0.09, 1.2), M.shutter, -25.6, fy + 2.12, 41.45);
+  // middle stall: hinged door (animated: closes when hiding) + toilet
+  const stallDoorPivot = new THREE.Group();
+  stallDoorPivot.position.set(-26.05, fy, 41.45);
+  scene.add(stallDoorPivot);
+  {
+    const panel = new THREE.Mesh(boxGeo(0.88, 1.86, 0.05, 1.0), M.shutterRust);
+    panel.position.set(0.44, 0.98, 0); stallDoorPivot.add(panel);
+    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.16, 0.04), M.metal);
+    handle.position.set(0.78, 1.02, 0.045); stallDoorPivot.add(handle);
+    // small "WC" / vacancy latch plate
+    const latch = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.05), M.metalDark);
+    latch.position.set(0.78, 1.02, -0.04); stallDoorPivot.add(latch);
+  }
+  // toilet bowl + cistern inside the middle stall (west half) so it reads as a real stall
+  {
+    const tx = -25.25, tz = 42.55;
+    addMesh(new THREE.CylinderGeometry(0.19, 0.14, 0.38, 12), M.ceramic, tx, fy + 0.19, tz);
+    addMesh(new THREE.CylinderGeometry(0.21, 0.2, 0.06, 12), M.ceramic, tx, fy + 0.41, tz);
+    addMesh(new THREE.CylinderGeometry(0.15, 0.15, 0.03, 12), M.dark, tx, fy + 0.445, tz);
+    addMesh(new THREE.BoxGeometry(0.42, 0.42, 0.18), M.ceramic, tx, fy + 0.72, 42.78);
+    addMesh(new THREE.CylinderGeometry(0.025, 0.025, 0.04, 8), M.metal, tx + 0.17, fy + 0.8, 42.68);
+    addCollider(tx - 0.22, tx + 0.22, fy, fy + 0.45, tz - 0.22, tz + 0.22, 'toilet');
+  }
+  world.hideSpots.push({
+    id: 3, type: 'stall', x: -25.85, z: 42.3, yaw: Math.PI,
+    frontX: -25.85, frontZ: 41.3, standX: -25.85, standZ: 41.0,
+    insideX: -25.85, insideZ: 42.35, insideYaw: 0,
+    collider: null,
+    door: { pivot: stallDoorPivot, open: -1.18, closed: 0.0, cur: -1.18 },
+  });
   // mop & bucket near entrance corner
   addMesh(new THREE.CylinderGeometry(0.16, 0.13, 0.34, 12), M.yellowLine, -22.2, fy + 0.17, 30.8);
   addMesh(new THREE.CylinderGeometry(0.02, 0.02, 1.3, 6), M.rust, -22.1, fy + 1.0, 30.85, 0, 0, 0.14);
@@ -1256,25 +1323,25 @@ function buildExit(scene, M, world, d, addMesh, addCollider, quad, boxGeo, tex) 
   const cx = d.axis === 'z' ? d.c : (d.dir < 0 ? -30 : 30);
   const cz = d.axis === 'z' ? 44 : d.c;
   const out = d.dir;
-  const len = 8;
+  const len = 10.5;
   const P = (u, w, y) => {
     if (d.axis === 'z') return [d.c + u, y, 44 + out * w];
     return [(d.dir < 0 ? -30 : 30) + out * w, y, d.c + u];
   };
   if (d.axis === 'z') {
-    addMesh(quad(4.4, len, 1.6, 1.6), M.concrete, d.c, fy + 0.01, 44 + out * len / 2, -Math.PI / 2);
+    addMesh(quad(4.4, len, 1.6, 1.6), M.tunnelWet, d.c, fy + 0.01, 44 + out * len / 2, -Math.PI / 2);
     addMesh(quad(4.4, len, 1.6, 1.6), M.concreteDark, d.c, CH, 44 + out * len / 2, Math.PI / 2);
     for (const s of [-2.2, 2.2]) {
-      addMesh(quad(len, H, 1.8, 1.8), M.concrete, d.c + s, fy + H / 2, 44 + out * len / 2, 0, s < 0 ? Math.PI / 2 : -Math.PI / 2);
+      addMesh(quad(len, H, 1.8, 1.8), M.tunnelWet, d.c + s, fy + H / 2, 44 + out * len / 2, 0, s < 0 ? Math.PI / 2 : -Math.PI / 2);
       addMesh(quad(len, 1.0, 1.4, 1.0), M.wallWainscot, d.c + s * 0.985, fy + 0.5, 44 + out * len / 2, 0, s < 0 ? Math.PI / 2 : -Math.PI / 2);
       addCollider(d.c + s - 0.25, d.c + s + 0.25, fy, CH + 2, Math.min(44, 44 + out * len), Math.max(44, 44 + out * len), 'exitWall');
     }
   } else {
-    addMesh(quad(len, 4.4, 1.6, 1.6), M.concrete, (d.dir < 0 ? -30 : 30) + out * len / 2, fy + 0.01, d.c, -Math.PI / 2);
+    addMesh(quad(len, 4.4, 1.6, 1.6), M.tunnelWet, (d.dir < 0 ? -30 : 30) + out * len / 2, fy + 0.01, d.c, -Math.PI / 2);
     addMesh(quad(len, 4.4, 1.6, 1.6), M.concreteDark, (d.dir < 0 ? -30 : 30) + out * len / 2, CH, d.c, Math.PI / 2);
     const xBase = d.dir < 0 ? -30 : 30;
     for (const s of [-2.2, 2.2]) {
-      addMesh(quad(len, H, 1.8, 1.8), M.concrete, xBase + out * len / 2, fy + H / 2, d.c + s, 0, s < 0 ? 0 : Math.PI);
+      addMesh(quad(len, H, 1.8, 1.8), M.tunnelWet, xBase + out * len / 2, fy + H / 2, d.c + s, 0, s < 0 ? 0 : Math.PI);
       addMesh(quad(len, 1.0, 1.4, 1.0), M.wallWainscot, xBase + out * len / 2, fy + 0.5, d.c + s * 0.985, 0, s < 0 ? 0 : Math.PI);
       addCollider(Math.min(xBase, xBase + out * len), Math.max(xBase, xBase + out * len), fy, CH + 2, d.c + s - 0.25, d.c + s + 0.25, 'exitWall');
     }
@@ -1287,7 +1354,7 @@ function buildExit(scene, M, world, d, addMesh, addCollider, quad, boxGeo, tex) 
     addMesh(quad(4.0, 10.2 - CH, 2, 2), M.concrete, wx, (CH + 10.2) / 2, d.c, 0, d.dir < 0 ? Math.PI / 2 : -Math.PI / 2);
   }
   // stairs rising away from concourse
-  const steps = 22, rise = 5.0 / steps, run = 7.0 / steps;
+  const steps = 28, rise = 5.0 / steps, run = 9.0 / steps;
   for (let i = 0; i < steps; i++) {
     const w = 1.0 + (i + 0.5) * run;
     const h = fy + (i + 1) * rise;
@@ -1300,11 +1367,13 @@ function buildExit(scene, M, world, d, addMesh, addCollider, quad, boxGeo, tex) 
   // handrails along corridor walls
   for (const s of [-2.0, 2.0]) {
     if (d.axis === 'z') {
-      const rail = addMesh(new THREE.CylinderGeometry(0.03, 0.03, 8.6, 8), M.metal, P(s, 4.0, fy + 2.85)[0], fy + 2.85, P(s, 4.0, 0)[2]);
-      rail.rotation.x = Math.PI / 2 - Math.atan2(5.0, 7.0) * out;
+      const rail = addMesh(new THREE.CylinderGeometry(0.03, 0.03, 10.4, 8), M.metal, P(s, 5.5, fy + 2.85)[0], fy + 2.85, P(s, 5.5, 0)[2]);
+      rail.rotation.x = Math.PI / 2 - Math.atan2(5.0, 9.0) * out;
+      addMesh(new THREE.CylinderGeometry(0.02, 0.02, 10.4, 6), M.rustDark, P(-s, 5.5, fy + 3.15)[0], fy + 3.15, P(-s, 5.5, 0)[2]).rotation.x = Math.PI / 2 - Math.atan2(5.0, 9.0) * out;
     } else {
-      const rail = addMesh(new THREE.CylinderGeometry(0.03, 0.03, 8.6, 8), M.metal, P(s, 4.0, fy + 2.85)[0], fy + 2.85, P(s, 4.0, 0)[2]);
-      rail.rotation.z = Math.PI / 2 + Math.atan2(5.0, 7.0) * out;
+      const rail = addMesh(new THREE.CylinderGeometry(0.03, 0.03, 10.4, 8), M.metal, P(s, 5.5, fy + 2.85)[0], fy + 2.85, P(s, 5.5, 0)[2]);
+      rail.rotation.z = Math.PI / 2 + Math.atan2(5.0, 9.0) * out;
+      addMesh(new THREE.CylinderGeometry(0.02, 0.02, 10.4, 6), M.rustDark, P(-s, 5.5, fy + 3.15)[0], fy + 3.15, P(-s, 5.5, 0)[2]).rotation.z = Math.PI / 2 + Math.atan2(5.0, 9.0) * out;
     }
   }
   // (corridor ceiling is kept clear of pipes so the stair view stays readable)
@@ -1312,12 +1381,12 @@ function buildExit(scene, M, world, d, addMesh, addCollider, quad, boxGeo, tex) 
   const portalMat = new THREE.MeshBasicMaterial({ color: 0xcfe0f2, toneMapped: false, side: THREE.DoubleSide });
   world.exitPortalMats.push(portalMat);
   {
-    const [px, , pz] = P(0, 4.35, 0);
+    const [px, , pz] = P(0, 5.4, 0);
     addMesh(new THREE.PlaneGeometry(3.95, 1.78), portalMat, px, fy + 2.54, pz, 0, d.axis === 'z' ? Math.PI : (d.dir < 0 ? Math.PI / 2 : -Math.PI / 2));
   }
   // stopper collider near stairs base
-  if (d.axis === 'z') addCollider(d.c - 2.2, d.c + 2.2, fy, CH + 2, 44 + out * 5.2, 44 + out * 5.6, 'exitStop');
-  else addCollider((d.dir < 0 ? -30 : 30) + out * 5.2, (d.dir < 0 ? -30 : 30) + out * 5.6, fy, CH + 2, d.c - 2.2, d.c + 2.2, 'exitStop');
+  if (d.axis === 'z') addCollider(d.c - 2.2, d.c + 2.2, fy, CH + 2, 44 + out * 7.2, 44 + out * 7.6, 'exitStop');
+  else addCollider((d.dir < 0 ? -30 : 30) + out * 7.2, (d.dir < 0 ? -30 : 30) + out * 7.6, fy, CH + 2, d.c - 2.2, d.c + 2.2, 'exitStop');
   // gate portal frame
   const frameMat = M.metalDark;
   if (d.axis === 'z') {
@@ -1352,9 +1421,9 @@ function buildExit(scene, M, world, d, addMesh, addCollider, quad, boxGeo, tex) 
   // corridor lamps (turn red when blocked)
   const lampMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xc8ffd8, emissiveIntensity: 1.7, roughness: 0.5 });
   {
-    const [px, , pz] = P(0, 1.7, 0);
+    const [px, , pz] = P(0, 2.2, 0);
     addMesh(new THREE.BoxGeometry(d.axis === 'z' ? 1.6 : 0.22, 0.08, d.axis === 'z' ? 0.22 : 1.6), lampMat, px, CH - 0.06, pz);
-    const [px2, , pz2] = P(0, 3.1, 0);
+    const [px2, , pz2] = P(0, 4.6, 0);
     addMesh(new THREE.BoxGeometry(d.axis === 'z' ? 1.6 : 0.22, 0.08, d.axis === 'z' ? 0.22 : 1.6), lampMat, px2, CH - 0.06, pz2);
   }
   let trigger;
@@ -1593,12 +1662,15 @@ function buildLights(scene, M, world, addMesh) {
     return { mat, light };
   };
 
-  // Platform: 6 fixtures, 2 live lights (the rest glow emissively only — mobile-friendly)
-  for (const lx of [-26, -15.5, -5.2, 5.2, 15.5, 26]) {
+  // Platform: 9 fixtures across the lengthened platform, 2 live lights (the rest glow emissively only — mobile-friendly)
+  for (const lx of [-39, -28, -15.5, -5.2, 5.2, 15.5, 28, 39]) {
     const cfg = lx === -15.5 ? { intensity: 17, distance: 18, color: 0xffe9c8, prone: true }
       : lx === 5.2 ? { intensity: 19, distance: 19, color: 0xffe6c2 } : null;
     addFixture(lx, 4.82, 4, 2.2, 'platform', cfg);
   }
+  // East wing (ticket gates + coin lockers): 2 fixtures, 1 live light
+  addFixture(34.2, 10.02, 23, 2.2, 'wing', { intensity: 26, distance: 24, color: 0xffe8c6, prone: true });
+  addFixture(42.6, 10.02, 23, 2.2, 'wing', { intensity: 24, distance: 24, color: 0xffe8c6 }, 0, 0xfff1d6, false);
   // Concourse: 15 fixtures, only 5 live point lights now (was 9)
   const liveSet = new Set(['-24,21', '24,21', '0,21', '-12,39', '12,39']);
   const proneSet = new Set(['-24,21', '0,21', '12,30', '24,39']);
@@ -1719,7 +1791,7 @@ function buildProps(scene, M, bank, world, addMesh, addCollider, quad, boxGeo, t
   poster('poster_train', 1.6, 1.15, 3.0, 1.8, 7.90, Math.PI, 0.24);
   poster('poster_platform', 1.5, 0.95, -12.6, 1.7, 7.90, Math.PI, 0.3);
   poster('poster_train', 1.6, 1.15, 12.6, 1.75, 7.90, Math.PI, 0.3);
-  poster('poster_train', 1.9, 1.4, 29.9, 7.35, 19.1, -Math.PI / 2, 0.28);
+  poster('poster_train', 1.9, 1.4, 45.86, 7.35, 20.4, -Math.PI / 2, 0.28);
   poster('poster_platform', 1.9, 1.1, 29.9, 7.3, 40.8, -Math.PI / 2, 0.28);
 
   /* ---- concourse wall kiosks / shutters with signs ---- */
@@ -1835,13 +1907,15 @@ function buildProps(scene, M, bank, world, addMesh, addCollider, quad, boxGeo, t
     // solid collider (also blocks monster line of sight → you are invisible while hidden inside)
     const collider = addCollider(bx - 0.52, bx + 0.52, 5, 7.5, bz - 0.52, bz + 0.52, 'payphone');
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
-    world.phoneBooths.push({
-      id: bi, x: bx, z: bz, yaw,
+    const spot = {
+      id: bi, type: 'phone', x: bx, z: bz, yaw,
       frontX: bx + fx * 0.95, frontZ: bz + fz * 0.95,   // interaction spot
       standX: bx + fx * 0.86, standZ: bz + fz * 0.86,   // where a searching monster stops (nose to the glass)
       insideX: bx - fx * 0.1, insideZ: bz - fz * 0.1, insideYaw: yaw + Math.PI,  // player looks out through the door
       collider,
-    });
+    };
+    world.phoneBooths.push(spot);
+    world.hideSpots.push(spot);
   });
 
   /* ---- benches ---- */
@@ -1930,7 +2004,7 @@ function buildProps(scene, M, bank, world, addMesh, addCollider, quad, boxGeo, t
   }
 
   /* ---- fire extinguisher boxes (floor-standing, flush on real walls) ---- */
-  for (const [fx, fy, fz, ry] of [[-19.4, 0.45, 7.83, Math.PI], [19.3, 5.45, 16.17, 0], [-20.92, 5.45, 40.5, Math.PI / 2], [29.82, 5.45, 21.2, -Math.PI / 2]]) {
+  for (const [fx, fy, fz, ry] of [[-19.4, 0.45, 7.83, Math.PI], [19.3, 5.45, 16.17, 0], [-20.92, 5.45, 40.5, Math.PI / 2], [45.72, 5.45, 27.6, -Math.PI / 2]]) {
     addMesh(new THREE.BoxGeometry(0.7, 0.9, 0.22), M.redPaint, fx, fy, fz, 0, ry);
     addMesh(new THREE.PlaneGeometry(0.5, 0.66), tex(makeCanvasTexture(128, 160, (ctx, w, h) => {
       ctx.fillStyle = '#b32420'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#f2f2ec'; ctx.lineWidth = 4; ctx.strokeRect(6, 6, w - 12, h - 12);
@@ -1948,6 +2022,252 @@ function buildProps(scene, M, bank, world, addMesh, addCollider, quad, boxGeo, t
   /* ---- umbrella stand & vending recycling bins ---- */
   addMesh(new THREE.CylinderGeometry(0.2, 0.18, 0.55, 12), M.metal, -9.9, 0.3, 7.55);
   addCollider(-10.15, -9.65, 0, 0.9, 7.3, 7.8, 'bin');
+}
+
+/* ================================================================== */
+/* TUNNEL SCENERY — wet concrete, sodium lamps, cables (ref photo mood) */
+/* ================================================================== */
+function buildTunnelScenery(scene, M, world, addMesh) {
+  const amberMat = new THREE.MeshStandardMaterial({ color: 0xfff0c8, emissive: 0xff9a1e, emissiveIntensity: 2.3, roughness: 0.42 });
+  const amberDim = new THREE.MeshStandardMaterial({ color: 0xffe8b0, emissive: 0xff8a14, emissiveIntensity: 1.5, roughness: 0.5 });
+  const gTex = glowTex('rgba(255,170,60,0.9)');
+  const mkGlow = (x, y, z, sx, sy, op) => {
+    const m = new THREE.SpriteMaterial({ map: gTex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: op });
+    const sp = new THREE.Sprite(m); sp.position.set(x, y, z); sp.scale.set(sx, sy, 1); sp.renderOrder = 2; scene.add(sp);
+    return sp;
+  };
+  const housings = [], lamps = [], ribs = [], jboxes = [], leds = [], wallHousing = [], wallLamps = [], wallBoxes = [];
+  // sodium wall lamps along the far track tunnel wall (z = -4.42)
+  for (let lx = -40; lx <= 40; lx += 10) {
+    housings.push({ geo: new THREE.BoxGeometry(0.55, 0.24, 0.14), x: lx, y: 2.85, z: -4.4 });
+    lamps.push({ geo: new THREE.BoxGeometry(0.42, 0.14, 0.06), x: lx, y: 2.85, z: -4.31 });
+    mkGlow(lx, 2.85, -4.18, 3.4, 3.4, 0.5);
+  }
+  for (let rx = -42; rx <= 42; rx += 11.5) ribs.push({ geo: new THREE.BoxGeometry(0.42, 6.2, 0.34), x: rx, y: 1.9, z: -4.32 });
+  // damp streak band right above the pit floor (wet concrete PBR)
+  addMesh(quad(88, 1.1, 3.2, 1.1), M.tunnelWet, 0, -0.55, -4.46, 0, 0);
+  mergedMesh(scene, ribs, M.concreteDark);
+  mergedMesh(scene, housings, M.metalDark);
+  mergedMesh(scene, lamps, amberMat);
+  // cable bundles running the length of the tunnel wall
+  for (const [cy, cr, cm] of [[3.55, 0.045, M.dark], [3.72, 0.03, M.rustDark], [3.42, 0.025, M.metalDark], [4.05, 0.05, M.dark]]) {
+    addMesh(new THREE.CylinderGeometry(cr, cr, 87, 6), cm, 0, cy, -4.4, 0, 0, Math.PI / 2);
+  }
+  for (const bx of [-33, -11, 11, 33]) {
+    jboxes.push({ geo: new THREE.BoxGeometry(0.36, 0.5, 0.16), x: bx, y: 3.85, z: -4.34 });
+    leds.push({ geo: new THREE.BoxGeometry(0.05, 0.05, 0.03), x: bx + 0.1, y: 4.0, z: -4.25 });
+  }
+  mergedMesh(scene, jboxes, M.metalDark);
+  mergedMesh(scene, leds, new THREE.MeshBasicMaterial({ color: 0xff3020, toneMapped: false }));
+  // amber wall lamps + cable runs along the platform south wall (outside stair openings)
+  const segs = [[-42.5, -28.2], [-19.2, 19.2], [28.2, 42.5]];
+  for (const [x0, x1] of segs) {
+    const cx = (x0 + x1) / 2, len = x1 - x0;
+    addMesh(new THREE.CylinderGeometry(0.035, 0.035, len, 6), M.dark, cx, 3.55, 7.87, 0, 0, Math.PI / 2);
+    addMesh(new THREE.CylinderGeometry(0.022, 0.022, len, 6), M.rustDark, cx, 3.45, 7.87, 0, 0, Math.PI / 2);
+    addMesh(new THREE.CylinderGeometry(0.04, 0.04, len, 6), M.metalDark, cx, 3.85, 7.9, 0, 0, Math.PI / 2);
+  }
+  for (const lx of [-40, -31, 31, 40]) {
+    wallHousing.push({ geo: new THREE.BoxGeometry(0.46, 0.2, 0.12), x: lx, y: 4.05, z: 7.9 });
+    wallLamps.push({ geo: new THREE.BoxGeometry(0.36, 0.11, 0.05), x: lx, y: 4.05, z: 7.84 });
+    mkGlow(lx, 4.05, 7.72, 1.9, 1.9, 0.4);
+  }
+  for (const bx of [-38, -30, 30, 38]) wallBoxes.push({ geo: new THREE.BoxGeometry(0.3, 0.42, 0.14), x: bx, y: 3.1, z: 7.88 });
+  mergedMesh(scene, wallHousing, M.metalDark);
+  mergedMesh(scene, wallLamps, amberDim);
+  mergedMesh(scene, wallBoxes, M.metalDark);
+  world.lamps.push({ mat: amberMat, light: null, baseIntensity: 0, baseEmissive: 2.3, group: 'platform', name: 'tunnelLamps', flickerProne: true });
+  world.lamps.push({ mat: amberDim, light: null, baseIntensity: 0, baseEmissive: 1.5, group: 'platform', name: 'tunnelWallLamps', flickerProne: true });
+}
+
+/* ================================================================== */
+/* EAST WING — ticket gates & coin-locker corridor beyond the gates    */
+/* ================================================================== */
+function buildCoinLockers(scene, M, world, addMesh, addCollider, boxGeo, spec) {
+  const g = new THREE.Group(); g.position.set(spec.x, 5, spec.z); g.rotation.y = spec.yaw; scene.add(g);
+  const cols = 3, rows = 4, cw = 0.92, ch = 0.44, depth = 0.56;
+  const W = cols * cw + 0.12, H = rows * ch + 0.14;
+  const frameMat = M.metalDark;
+  const body = new THREE.Mesh(boxGeo(W, H, depth, 1.1), frameMat); body.position.set(0, H / 2 + 0.04, 0); g.add(body);
+  // warm light bar over the locker bank so the hiding spot reads in the dark
+  const lampBar = new THREE.Mesh(new THREE.BoxGeometry(W * 0.86, 0.05, 0.08), new THREE.MeshBasicMaterial({ color: 0xfff2d8, toneMapped: false }));
+  lampBar.position.set(0, H + 1.02, depth / 2 + 0.12); g.add(lampBar);
+  const lampBarB = new THREE.Mesh(new THREE.BoxGeometry(W * 0.9, 0.09, 0.14), M.metalDark);
+  lampBarB.position.set(0, H + 1.06, depth / 2 + 0.07); g.add(lampBarB);
+  const doorMat = M.metal.clone(); doorMat.color.setHex(0xb8c0c6); doorMat.roughness = 0.34; doorMat.metalness = 0.85;
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x050607, roughness: 1 });
+  const numberTex = makeCanvasTexture(256, 64, (ctx, w, h) => {
+    ctx.fillStyle = '#20262c'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#e8e4d2'; ctx.font = `900 34px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('コインロッカー', w / 2, 22);
+    ctx.fillStyle = '#9fc4e0'; ctx.font = '700 17px monospace'; ctx.fillText('COIN LOCKERS  ·  ¥300', w / 2, 50);
+  });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.62), new THREE.MeshBasicMaterial({ map: numberTex, toneMapped: false }));
+  sign.position.set(0, H + 0.52, depth / 2 + 0.03); g.add(sign);
+  const signBack = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.72, 0.05), M.frame); signBack.position.set(0, H + 0.52, depth / 2); g.add(signBack);
+
+  let hidePivot = null;
+  for (let r = 0; r < rows; r++) for (let c2 = 0; c2 < cols; c2++) {
+    const dx = (c2 - (cols - 1) / 2) * cw, dy = 0.08 + r * ch + ch / 2;
+    const isHide = (c2 === spec.hideCol && r === spec.hideRow);
+    if (isHide) {
+      // dark hollow recess + hinged steel door (closes when someone hides inside)
+      const hollow = new THREE.Mesh(new THREE.BoxGeometry(cw - 0.06, ch - 0.06, 0.5), darkMat);
+      hollow.position.set(dx, dy, -0.02); g.add(hollow);
+      hidePivot = new THREE.Group();
+      hidePivot.position.set(dx - (cw - 0.08) / 2, dy, depth / 2 + 0.02);
+      g.add(hidePivot);
+      const door = new THREE.Mesh(boxGeo(cw - 0.08, ch - 0.07, 0.035, 0.6), doorMat);
+      door.position.set((cw - 0.08) / 2, 0, 0); hidePivot.add(door);
+      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.05, 8), M.dark);
+      knob.rotation.x = Math.PI / 2; knob.position.set(cw - 0.2, 0, 0.04); hidePivot.add(knob);
+      // louver slits
+      for (let k = -1; k <= 1; k++) {
+        const slit = new THREE.Mesh(new THREE.BoxGeometry(cw - 0.32, 0.016, 0.012), M.dark);
+        slit.position.set((cw - 0.08) / 2, 0.06 + k * 0.05, 0.024); hidePivot.add(slit);
+      }
+      hidePivot.rotation.y = spec.doorOpen !== undefined ? spec.doorOpen : -1.35;
+    } else {
+      const door = new THREE.Mesh(boxGeo(cw - 0.08, ch - 0.07, 0.03, 0.6), doorMat);
+      door.position.set(dx, dy, depth / 2 + 0.01); g.add(door);
+      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.04, 6), M.dark);
+      knob.rotation.x = Math.PI / 2; knob.position.set(dx + cw * 0.32, dy, depth / 2 + 0.04); g.add(knob);
+      const label = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.01), new THREE.MeshStandardMaterial({ color: 0xc8c0a0, roughness: 0.6 }));
+      label.position.set(dx, dy + 0.1, depth / 2 + 0.03); g.add(label);
+    }
+  }
+  // world-space collider for the locker bank
+  const rot = Math.abs(Math.sin(spec.yaw)) > 0.5;
+  const hw = rot ? depth / 2 + 0.02 : W / 2;
+  const hd = rot ? W / 2 : depth / 2 + 0.02;
+  const collider = addCollider(spec.x - hw, spec.x + hw, 5, 5 + H + 0.1, spec.z - hd, spec.z + hd, 'locker');
+  const fx = Math.sin(spec.yaw), fz = Math.cos(spec.yaw);
+  const spot = {
+    id: spec.id, type: 'locker', x: spec.x, z: spec.z, yaw: spec.yaw,
+    frontX: spec.x + fx * 0.95, frontZ: spec.z + fz * 0.95,
+    standX: spec.x + fx * 0.86, standZ: spec.z + fz * 0.86,
+    insideX: spec.x - fx * 0.2, insideZ: spec.z - fz * 0.2, insideYaw: spec.yaw + Math.PI,
+    collider,
+    door: hidePivot ? { pivot: hidePivot, open: spec.doorOpen !== undefined ? spec.doorOpen : -1.35, closed: 0.0, cur: spec.doorOpen !== undefined ? spec.doorOpen : -1.35 } : null,
+  };
+  world.hideSpots.push(spot);
+  return spot;
+}
+
+function buildEastWing(scene, M, bank, world, addMesh, addCollider, quad, boxGeo, tex) {
+  const X0 = 30, X1 = 46, Z0 = 16, Z1 = 30, fy = 5, H = 5.2, top = fy + H;
+  const cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2, W = X1 - X0, D = Z1 - Z0;
+  // floor (dark wet tile) + a few puddles
+  const wingFloor = new THREE.MeshStandardMaterial({
+    map: bank.tex.concourse_floor.diff, normalMap: bank.tex.concourse_floor.nor, roughnessMap: bank.tex.concourse_floor.rough,
+    color: 0x969ca4, roughness: 0.30, metalness: 0.42, envMap: M.metal.envMap || null, envMapIntensity: 0.4,
+  });
+  addMesh(quad(W, D, 2.4, 2.4), wingFloor, cx, 5.0, cz, -Math.PI / 2);
+  for (const [px, pz, pw, pd, rot] of [[36.5, 21.5, 3.4, 1.8, 0.2], [41.5, 26.2, 2.6, 1.4, -0.3], [44.2, 19.5, 1.9, 1.1, 0.1]]) {
+    addMesh(new THREE.CircleGeometry(1, 20), M.puddle, px, 5.018, pz, -Math.PI / 2, 0, rot).scale.set(pw / 2, pd / 2, 1);
+  }
+  // ceiling + ribs + pipes
+  addMesh(quad(W, D, 2.4, 2.4), M.ceilingDark, cx, top, cz, Math.PI / 2);
+  mergedMesh(scene, [
+    ...[34, 38, 42, 45].map((x) => ({ geo: new THREE.BoxGeometry(0.32, 0.36, D), x, y: 10.02, z: cz })),
+    { geo: new THREE.BoxGeometry(W, 0.3, 0.32), x: cx, y: 10.04, z: 23 },
+  ], M.concreteDark);
+  addMesh(new THREE.CylinderGeometry(0.075, 0.075, W - 0.4, 8), M.rust, cx, 9.82, 16.6, 0, 0, Math.PI / 2);
+  addMesh(new THREE.CylinderGeometry(0.055, 0.055, W - 0.4, 8), M.metalDark, cx, 9.86, 17.0, 0, 0, Math.PI / 2);
+  addMesh(new THREE.CylinderGeometry(0.05, 0.05, W - 0.4, 8), M.metalDark, cx, 9.84, 29.2, 0, 0, Math.PI / 2);
+  addMesh(new THREE.BoxGeometry(W - 0.4, 0.06, 0.34), M.metalDark, cx, 9.72, 23.2);
+
+  // walls: north (Z0), east (X1), south (Z1) — white tile + dark wainscot, consistent with the concourse
+  addMesh(quad(W, H, 2.2, 2.2), M.wallWhite, cx, fy + H / 2, Z0 + 0.06);
+  addMesh(quad(W, 1.25, 1.6, 1.25), M.wallWainscot, cx, fy + 0.62, Z0 + 0.04);
+  addMesh(new THREE.BoxGeometry(W, 0.07, 0.06), M.metalDark, cx, fy + 1.26, Z0 + 0.02);
+  addCollider(X0, X1, fy, top, Z0 - 0.2, Z0 + 0.25);
+  addMesh(quad(D, H, 2.2, 2.2), M.wallWhite, X1 - 0.06, fy + H / 2, cz, 0, -Math.PI / 2);
+  addMesh(quad(D, 1.25, 1.6, 1.25), M.wallWainscot, X1 - 0.04, fy + 0.62, cz, 0, -Math.PI / 2);
+  addMesh(new THREE.BoxGeometry(0.06, 0.07, D), M.metalDark, X1 - 0.02, fy + 1.26, cz);
+  addCollider(X1 - 0.25, X1 + 0.2, fy, top, Z0, Z1);
+  addMesh(quad(W, H, 2.2, 2.2), M.wallWhite, cx, fy + H / 2, Z1 - 0.06, 0, Math.PI);
+  addMesh(quad(W, 1.25, 1.6, 1.25), M.wallWainscot, cx, fy + 0.62, Z1 - 0.04, 0, Math.PI);
+  addMesh(new THREE.BoxGeometry(W, 0.07, 0.06), M.metalDark, cx, fy + 1.26, Z1 - 0.02);
+  addCollider(X0, X1, fy, top, Z1 - 0.25, Z1 + 0.2);
+  // concrete door header where the wing meets the main concourse (x = 30, z 16..30)
+  addMesh(new THREE.BoxGeometry(0.5, 0.5, D), M.concreteDark, 30.0, top - 0.25, 23);
+
+  // yellow tactile guidance strip from the concourse into the ticket gates
+  addMesh(quad(6.2, 0.55, 0.55, 0.55), M.tactile, 29.2, 5.013, 23.1, -Math.PI / 2);
+
+  // ---- TICKET GATES (改札口) at x = 32.45 ----
+  const GX = 32.45;
+  const gateBody = M.metal;
+  const gateTop = M.frame;
+  const greenLamp = new THREE.MeshBasicMaterial({ color: 0x4dff9c, toneMapped: false });
+  const redLamp = new THREE.MeshBasicMaterial({ color: 0xff4030, toneMapped: false });
+  const flapMat = new THREE.MeshStandardMaterial({ color: 0x86d8ff, transparent: true, opacity: 0.34, roughness: 0.1, metalness: 0.2, side: THREE.DoubleSide, depthWrite: false });
+  const icMat = new THREE.MeshBasicMaterial({ color: 0x3f8cff, toneMapped: false });
+  const gateZ = [17.35, 20.2, 23.25, 26.2, 28.65];
+  const gateBodyParts = [], gateCapParts = [], greenParts = [], redParts = [], flapParts = [], darkParts = [], yelParts = [], icParts = [];
+  gateZ.forEach((gz, gi) => {
+    gateBodyParts.push({ geo: new THREE.BoxGeometry(0.82, 1.02, 0.52), x: GX, y: fy + 0.51, z: gz });
+    gateCapParts.push({ geo: new THREE.BoxGeometry(0.86, 0.07, 0.56), x: GX, y: fy + 1.055, z: gz });
+    const lp = gi % 2 === 0 ? redParts : greenParts;
+    lp.push({ geo: new THREE.BoxGeometry(0.54, 0.045, 0.11), x: GX, y: fy + 1.1, z: gz + 0.17 });
+    lp.push({ geo: new THREE.BoxGeometry(0.54, 0.045, 0.11), x: GX, y: fy + 1.1, z: gz - 0.17 });
+    icParts.push({ geo: new THREE.BoxGeometry(0.2, 0.025, 0.24), x: GX + 0.12, y: fy + 1.1, z: gz });
+    for (const sx of [-0.44, 0.44]) flapParts.push({ geo: new THREE.BoxGeometry(0.03, 0.42, 0.42), x: GX + sx, y: fy + 0.78, z: gz + 0.04, ry: sx < 0 ? 0.35 : -0.35 });
+    darkParts.push({ geo: new THREE.BoxGeometry(0.02, 0.72, 0.36), x: GX - 0.42, y: fy + 0.5, z: gz });
+    darkParts.push({ geo: new THREE.BoxGeometry(0.02, 0.72, 0.36), x: GX + 0.42, y: fy + 0.5, z: gz });
+    yelParts.push({ geo: new THREE.BoxGeometry(0.84, 0.06, 0.05), x: GX, y: fy + 1.01, z: gz + 0.27 });
+    addCollider(GX - 0.47, GX + 0.47, fy, fy + 1.16, gz - 0.4, gz + 0.4, 'gate');
+  });
+  mergedMesh(scene, gateBodyParts, gateBody);
+  mergedMesh(scene, gateCapParts, gateTop);
+  if (greenParts.length) mergedMesh(scene, greenParts, greenLamp);
+  if (redParts.length) mergedMesh(scene, redParts, redLamp);
+  mergedMesh(scene, flapParts, flapMat);
+  mergedMesh(scene, darkParts, M.dark);
+  mergedMesh(scene, yelParts, M.yellowLine);
+  mergedMesh(scene, icParts, icMat);
+  // hanging "改札口 TICKET GATES" sign over the gates
+  const gateSignTex = makeCanvasTexture(768, 160, (ctx, w, h) => {
+    ctx.fillStyle = '#0d1b2e'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#2f9cff'; ctx.fillRect(0, h - 16, w, 8);
+    ctx.fillStyle = '#ffffff'; ctx.font = `900 62px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('改札口  北口', w / 2, 60);
+    ctx.fillStyle = '#9fc4e8'; ctx.font = '700 30px monospace'; ctx.fillText('TICKET GATES  ·  NORTH EXIT', w / 2, 116);
+  });
+  addMesh(new THREE.BoxGeometry(3.6, 0.86, 0.07), M.frame, GX, 8.35, 23.1);
+  addMesh(new THREE.PlaneGeometry(3.48, 0.76), new THREE.MeshBasicMaterial({ map: gateSignTex, toneMapped: false }), GX, 8.35, 23.14);
+  addMesh(new THREE.PlaneGeometry(3.48, 0.76), new THREE.MeshBasicMaterial({ map: gateSignTex, toneMapped: false }), GX, 8.35, 23.06, 0, Math.PI);
+  for (const sz of [21.5, 24.7]) addMesh(new THREE.CylinderGeometry(0.018, 0.018, 1.4, 6), M.metalDark, GX, 9.5, sz);
+
+  // ---- coin locker banks (hiding spots) ----
+  buildCoinLockers(scene, M, world, addMesh, addCollider, boxGeo, { id: 4, x: 39.6, z: 16.42, yaw: 0, hideCol: 1, hideRow: 1 });
+  buildCoinLockers(scene, M, world, addMesh, addCollider, boxGeo, { id: 5, x: -17.8, z: 43.56, yaw: Math.PI, hideCol: 1, hideRow: 1 });
+
+  // bench + poster inside the wing
+  {
+    const g = new THREE.Group(); g.position.set(43.2, 5, 28.4); g.rotation.y = Math.PI; scene.add(g);
+    const seat = new THREE.Mesh(boxGeo(2.6, 0.1, 0.46, 0.45), M.moquette); seat.position.y = 0.46; g.add(seat);
+    const back = new THREE.Mesh(boxGeo(2.6, 0.5, 0.08, 0.45), M.moquette); back.position.set(0, 0.8, 0.22); g.add(back);
+    for (const lx of [-1.05, 1.05]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.44, 0.4), M.metalDark); leg.position.set(lx, 0.22, 0); g.add(leg); }
+    addCollider(41.85, 44.55, 5, 5.9, 28.05, 28.72, 'bench');
+  }
+  const posterMat = new THREE.MeshStandardMaterial({ map: bank.single.poster_lasttrain, emissiveMap: bank.single.poster_lasttrain, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.45 });
+  addMesh(new THREE.BoxGeometry(1.9, 1.34, 0.07), M.frame, 38.6, 7.35, 29.9, 0, Math.PI);
+  addMesh(new THREE.PlaneGeometry(1.76, 1.2), posterMat, 38.6, 7.35, 29.85, 0, Math.PI);
+
+  // props in the wing: ticket-purchase corner (vending-like fare machine) + trash bin
+  {
+    const bx = 36.6, bz = 29.35;
+    addMesh(new THREE.BoxGeometry(0.95, 1.7, 0.55), new THREE.MeshStandardMaterial({ color: 0x3c4349, roughness: 0.42, metalness: 0.55, envMap: M.metal.envMap || null, envMapIntensity: 0.5 }), bx, 5.85, bz);
+    addMesh(new THREE.PlaneGeometry(0.8, 0.5), new THREE.MeshBasicMaterial({ color: 0x9fd4ff, toneMapped: false }), bx, 6.35, bz - 0.285, 0, Math.PI);
+    addMesh(new THREE.PlaneGeometry(0.8, 0.5), new THREE.MeshStandardMaterial({ color: 0x0c1a2a, roughness: 0.3 }), bx, 6.35, bz - 0.29, 0, Math.PI);
+    addMesh(new THREE.BoxGeometry(0.8, 0.05, 0.06), new THREE.MeshBasicMaterial({ color: 0xffe0a0, toneMapped: false }), bx, 6.83, bz - 0.28);
+    addCollider(bx - 0.5, bx + 0.5, 5, 6.75, bz - 0.3, bz + 0.32, 'ticket');
+  }
+  addMesh(new THREE.CylinderGeometry(0.24, 0.2, 0.78, 12), M.metal, 31.1, 5.39, 29.1);
+  addMesh(new THREE.CylinderGeometry(0.26, 0.26, 0.06, 12), M.metalDark, 31.1, 5.8, 29.1);
+  addCollider(30.8, 31.4, 5, 5.85, 28.8, 29.4, 'bin');
 }
 
 /* ================================================================== */
@@ -2017,6 +2337,8 @@ function buildWaypoints(world) {
     [-17, 37], [-8, 37], [0, 37.5], [8, 37], [15, 37], [25, 37],
     [-15, 41.3], [-8, 41.3], [0, 42.2], [8, 41.3], [15, 41.3],
     [-23, 24.5], [27.2, 34], [-13, 41.9], [0, 43.0], [13, 41.9],
+    // 46..52: platform extensions (west/east ends) + east wing beyond the ticket gates
+    [-37, 4], [37, 4], [33.0, 22.5], [38.5, 18.9], [43.2, 22.5], [38.5, 27.2], [33.0, 27.2],
   ];
   const E = [
     [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [0, 6], [6, 7], [7, 8], [8, 9], [5, 10], [10, 11], [11, 12], [12, 13],
@@ -2031,6 +2353,7 @@ function buildWaypoints(world) {
     [24, 30], [25, 31], [26, 32], [27, 33], [28, 34], [29, 35],
     [30, 36], [31, 37], [32, 38], [33, 39], [34, 40],
     [41, 18], [42, 29], [42, 35], [43, 36], [43, 37], [44, 38], [45, 40], [45, 39],
+    [46, 0], [47, 5], [48, 23], [48, 49], [49, 50], [50, 51], [51, 52], [52, 48], [52, 23],
   ];
   world.waypoints = N.map(([x, z]) => ({ x, z }));
   world.graph = N.map(() => []);

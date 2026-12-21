@@ -12,6 +12,7 @@ export function assetUrl(rel) {
 export const PBR_KEYS = [
   'concourse_floor', 'platform_wall', 'wall_white_tiles', 'restroom_tiles', 'tactile_tiles',
   'ceiling', 'concrete_wall', 'metal_plate', 'rust_metal', 'shutter', 'seat_fabric',
+  'moquette', 'tunnel_wet',
 ];
 
 export const IMG_KEYS = ['vending_red', 'vending_blue', 'poster_platform', 'poster_train', 'poster_lasttrain'];
@@ -27,7 +28,17 @@ export const SOUND_KEYS = [
   'train_ride', 'rail_clack', 'wind_night', 'ui_beep', 'ui_click', 'booth_door', 'heart_thump', 'breath_gasp',
   // real analog wall-clock tick-tock (intro text ticking, "띡띡띡띡..")
   'clock_tick',
+  // 3D clown monster: real recorded laughs (Freesound CC0), chase tension loop (music + heartbeat), low sting
+  'laugh1', 'laugh2', 'laugh3', 'chase_loop', 'chase_sting',
 ];
+
+/* Monster voice lines — real neural-TTS recordings in 3 languages (v_{lang}_{key}.mp3) */
+export const VOICE_LANGS = ['ko', 'ja', 'en'];
+export const VOICE_LINE_KEYS = [
+  'chase1', 'chase2', 'chase3', 'chase4', 'chase5', 'chase6',
+  'hide', 'vend', 'flash', 'train', 'search', 'blocked',
+];
+for (const _l of VOICE_LANGS) for (const _k of VOICE_LINE_KEYS) SOUND_KEYS.push(`v_${_l}_${_k}`);
 
 /* ------------------------------------------------------------------ */
 /* Procedural fallback texture generators (guarantee: never pink/black) */
@@ -53,6 +64,8 @@ const FALLBACK_STYLES = {
   rust_metal: { base: [132, 92, 62], style: 'concrete', grout: [70, 48, 32], tile: 2, rough: 0.8 },
   shutter: { base: [150, 154, 156], style: 'metal', grout: [100, 104, 106], tile: 2, rough: 0.55 },
   seat_fabric: { base: [48, 122, 82], style: 'fabric', grout: [30, 80, 54], tile: 4, rough: 0.92 },
+  moquette: { base: [128, 128, 130], style: 'fabric', grout: [80, 80, 84], tile: 4, rough: 0.93 },
+  tunnel_wet: { base: [70, 76, 72], style: 'concrete', grout: [40, 46, 42], tile: 2, rough: 0.55 },
 };
 
 function makeFallbackMaps(key) {

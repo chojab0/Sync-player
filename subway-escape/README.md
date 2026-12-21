@@ -6,6 +6,27 @@ Three.js 기반 1인칭 3D 공포 탈출 웹게임. **2000년대 휴대폰 / VHS
 - **단일 HTML 파일**: `downloads/subway-escape.html` (오프라인 실행 가능)
 - **ZIP 패키지**: `downloads/subway-escape.zip`
 
+
+## 🤡 2026-12-21 대형 업데이트 — 3D 광대 괴물 · 다국어 · 맵 확장 · 리얼 재질
+- **진짜 3D 광대 괴물 (CC0 GLB)**: 도형 조립 괴물을 폐기하고 **Scary Clown Character**(mint.gg CC0, 19,392 tris, 512px JPEG 텍스처 3장, 2.1MB→**0.96MB GLB**)로 교체. 오프라인에서 휴머노이드 18본 스켈레톤(골반·척추·흉곽·목·머리·양팔 3관절·양다리 3관절)을 리깅·스키닝해 `assets/models/clown_monster.glb`로 저장하고, 게임 안에서 본을 절차 애니메이션으로 직접 움직입니다 — 절뚝이는 걸음·걸음 흔들림·고개 갸웃/경련·**추격 시 몸을 숙이고 팔을 뻗는 자세**·은신처 유리/문을 더듬는 손·**점프스케어 시 얼굴 클로즈업 줌**(FOV −26°, 얼굴을 렌즈 높이에 맞춤). 로머(2.12m, 창백한 광대·청록 눈빛)와 가디언(2.52m, 핏빛 광대·붉은 눈빛) 2종. 열차 진입 차단(`MONSTER_TRAIN_KEEP_OUT_Z = 2.25`) 유지 + 플레이어에게 바짝 붙지 않도록 최소 거리(1.28m/1.35m) 확보로 카메라가 몸속에 들어가지 않음.
+- **실제 사람 목소리 괴물 대사 3개 언어 (한국어·日本語·English)**: 신경망 TTS(edge-tts: InJoon / Keita / Christopher)로 만든 **실제 음성 .mp3 36종**을 호러 피치 다운·리버브(EQ/에코/컴프레서)로 가공해 내장하고 `AudioBuffer`로 재생. 기존 그라울·신스 소리는 추격/수색 중엔 나오지 않습니다.
+  - **실제 웃음 녹음 3종**(Freesound CC0: Evil Laugh MUAHAHA·Clown Laugh 01·Clown Cackle) — 추격 시작·추격 중 랜덤.
+  - **추격 대사 6종 랜덤**("어디 숨었니…?" "잡았다…!" "도망쳐 봤자 소용없어…" 등), **상황별 반응**: 은신처 숨을 때 "어디 숨었나~ 숨소리 다 들리는데~" · 수색 중 "나와… 나와!" · 자판기 "목마른가 보네~ 천천히 마셔~" · 손전등 비출 때 "눈부시네~" · 스프린트 도주 "봐야 내 손바닥 안이야!" · 열차 안전구역 피신 "거기 숨으면 못 찾을 줄 알았지?" · 가디언 봉쇄 "꺼져…!" · 피격 "잡았다…!"
+  - **하단 자막**: 괴물이 말하면 선택한 목소리 언어로 자막이 뜨고, UI 언어와 다르면 번역 자막이 함께 표시.
+- **UI 다국어 (한국어 / 日本語 / English) + 괴물 목소리 언어 설정**: 타이틀과 일시정지 화면에 `UI 언어` / `괴물 목소리` 셀렉트 2개. 실시간 전환(타이틀·HUD·프롬프트·토스트·인트로·사망/탈출 통계·버튼·리듬게임 힌트·자막까지 전부) 및 localStorage 저장.
+- **추격전 사운드 + FOV 넓어짐(광각 연출)**: 추격 중 **긴장감 루프**(Horror Chase Music loop + 심박 펄스 Real recording 믹스, `chase_loop.mp3` 14.5s)가 깔리고 따돌리면 서서히(약 2초) 꺼짐. 추격 시 카메라 **FOV가 +14° 넓어지고**(스프린트 +3.5° 추가), 커지면 원래대로 부드럽게 복귀. (기존의 좁아지는 연출 제거)
+- **맵 확장**: 승강장 좌우 ±32→**±44m**(트랙·천장·조명·웨이포인트 확장), 대합실 동쪽에 **개찰구 너머 연결 복도(16×14m)** 신설 — 티켓 게이트 5대(적/녹 램프·유리 플랩·IC 패드), `改札口 北口` 간판, 코인 락커, 자판기·벤치·발매기. 출구 통로 5곳의 계단·복도를 8m→10.5m로 길게. 미니맵은 없고 출구 트래커/웨이포인트 그래프(7노드 추가)·콜라이더·구역 조명 게이팅(`wing` 구역 추가) 모두 갱신.
+- **추가 은신처 (동일한 심박·숨 참기 리듬 미니게임)**:
+  - **화장실 칸**(남자/공용 화장실 안쪽 가운데 칸): 문이 열려 있고 들어가면 **문이 스르륵 닫힘**, 변기까지 모델링. 프롬프트 `E 화장실 칸에 숨기`.
+  - **코인 락커 2곳**: 동쪽 개찰구 복도 북벽(3×4 락커 뱅크)과 대합실 남벽. 락커 문이 닫히고 안에서 밖을 봄.
+  - 기존 공중전화 부스 3곳 포함 총 **6곳** (`world.hideSpots`로 통합, 문 닫힘 애니메이션 지원).
+- **재질 업그레이드 (모바일 유지)**: PMREM 저해상도 환경맵(따뜻한 역 조명)을 생성해 금속 PBR에 반사 연결.
+  - 열차 좌석: 새 절차 생성 **모켓/벨벳 텍스처**(diff/nor/rough, 512px)로 꾸민 쿠션·등받이(초록=롱시트, 빨강=사이드 시트) + 좌석 `roughness 0.96`.
+  - 열차 차체·문: `metalness 0.92`, `roughness 0.40`, envMap 강한 스테인리스 반사. 대합실 기둥: 타일→브러시드 스틸 클래딩. 금속 배관·셔터·자판기에도 envMap 반사.
+  - 바닥: 기존 젖은 대합실 Reflector(저해상도 256×144, 대합실 구역에서만 렌더) 유지, 새 개찰구 복도는 저비용 습식 광택 바닥+물웅덩이.
+  - 터널·역 벽면: 새 **tunnel_wet**(젖은 콘크리트·물자국·균열 PBR) 텍스처로 트랙 벽·출구 통로·플랫폼 끝벽 교체, 트랙 벽의 **호박색 나트륨 벽등 + 케이블 번들 + 정션박스 + 붉은 LED + 콘크리트 리브**, 플랫폼 벽 램프·배선 추가.
+- **용량**: embedded 자산 134개 / 단일 HTML 36.2MB, ZIP 51MB. 모바일 프리셋 실측(900×506·터치)에서 콘솔 에러 0, 오프라인 파일에서도 음원 88/88 디코딩·스킨 괴물 8/8 로드 확인.
+
 ## 조작법
 - `W A S D` 이동 / `Shift` 스프린트(스태미나 소진 시 탈진 — 완전 회복 전까지 달리기 불가) / `Space` 점프 / 마우스(포인터 락) 시선 / `E` 자판기 사용 / `Esc` 일시정지
 - 모바일(iPhone Safari): 터치 조이스틱 + 드래그 시선 + 점프/달리기/사용 버튼 자동 표시
@@ -133,3 +154,24 @@ https://freesound.org/
 | clock_tick.mp3 | Clock Tick 10sec (Precise Loop, CC0) by modusmogulus | https://freesound.org/people/modusmogulus/sounds/790486/ |
 
 모든 사운드·텍스처·모델은 실제 파일로 로컬에 포함되어 있으며 출처는 위와 같습니다.
+
+### 3D 모델 — CC0 (2026-12-21 추가)
+| 파일 | 원본 | 라이선스 |
+|---|---|---|
+| assets/models/clown_monster.glb | [Scary Clown Character — Mint Free 3D Models](https://mint.gg/free-3d-models/scary-clown-character) — 19,392 tris, 512px JPEG 텍스처(원본 2048→축소), 정적 메시에 휴머노이드 18본 스켈레톤·스킨 웨이트를 계산해 재포장(0.96MB) | CC0 1.0 |
+
+### 사운드 추가 — Freesound CC0 / 신경망 TTS (2026-12-21)
+| 게임 파일 | 원본 | 출처 |
+|---|---|---|
+| laugh1.mp3 | Evil Laugh MUAHAHA.wav by WannyManny | https://freesound.org/people/WannyManny/sounds/626796/ |
+| laugh2.mp3 | Clown Laugh 01 by alexisrivera3d | https://freesound.org/people/alexisrivera3d/sounds/808417/ |
+| laugh3.mp3 | Clown Cackle by magnuswaker | https://freesound.org/people/magnuswaker/sounds/581095/ |
+| chase_loop.mp3 | Horror Chase Music loop by PearceWilsonKing (14.55s) + heart_thump(펄스 레이어) 믹스 | https://freesound.org/people/PearceWilsonKing/sounds/422274/ |
+| chase_sting.mp3 | Horror Loop by caboose3146 (앞 3.2s 가공) | https://freesound.org/people/caboose3146/sounds/365646/ |
+| v_{ko,ja,en}_{chase1..6,hide,vend,flash,train,search,blocked}.mp3 (36종) | edge-tts 신경망 음성합성(ko-KR-InJoonNeural / ja-JP-KeitaNeural / en-US-ChristopherNeural) → ffmpeg로 피치 다운·EQ·리버브·컴프레서 가공, 모노 24kHz 48kbps | 이 프로젝트용으로 생성 |
+
+### 텍스처 추가 — 이 프로젝트용 절차 생성 (2026-12-21)
+| 키 | 내용 |
+|---|---|
+| moquette_diff/nor/rough | 모켓(벨벳) 좌석 천 — 직조 다이아 패턴 + 파일 섬유 노이즈 |
+| tunnel_wet_diff/nor/rough | 젖은 콘크리트 터널 벽 — 얼룩·물 흘림 자국·균열 |
