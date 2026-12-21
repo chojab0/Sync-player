@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { TextureBank } from './assets.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { TextureBank, assetUrl, SOUND_KEYS } from './assets.js';
 import { AudioManager } from './audio.js';
 import { PostFX } from './postfx.js';
-import { buildWorld, floorY, collideMove, insideSafeZone } from './world.js';
+import { buildWorld, floorY, collideMove, IS_MOBILE_GPU } from './world.js';
 import { Monster } from './monsters.js';
 
 /* ------------------------------------------------------------------ */
@@ -36,6 +37,22 @@ const HP_MAX = 100;
 const VEND_COOLDOWN = 60;
 const VEND_BUFF_TIME = 10;
 const BASE_FOV = 74;
+// Portrait phones get a wider vertical FOV so the narrow screen does not feel cramped
+// (a 390x844 viewport at 74° sees only ~38° horizontally; 84° brings that to ~45°).
+const PORTRAIT_FOV = 84;
+const PORTRAIT_ASPECT = 0.46;
+// Mobile / touch GPU budget: lower DPR cap, smaller internal PostFX buffer and fewer blur taps.
+// (Fixes frame drops in iOS Safari standalone AND the Pickle WKWebView app.)
+const MAX_PIXEL_RATIO = IS_MOBILE_GPU ? 1.5 : 2;
+const POSTFX_PRESET = IS_MOBILE_GPU
+  ? { minShort: 540, maxLong: 1080, taps: 3 }
+  : { minShort: 720, maxLong: 1560, taps: 6 }; // 390x844 -> 500x1080 on mobile, 720x1558 on desktop
+let baseFov = BASE_FOV;
+function computeBaseFov(aspect) {
+  if (aspect >= 1) return BASE_FOV;
+  const t = clamp((1 - aspect) / (1 - PORTRAIT_ASPECT), 0, 1);
+  return BASE_FOV + (PORTRAIT_FOV - BASE_FOV) * t;
+}
 
 /* intro timeline (seconds of introT) */
 const INTRO = { BRAKE: 5.25, STOP: 6.45, CHIME: 6.75, DOOR: 7.65, UNLOCK: 8.15, TIMEOUT: 26 };
@@ -57,7 +74,8 @@ canvas.addEventListener('webglcontextrestored', () => {
   } catch (e) { /* ignore */ }
 });
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
-renderer.setPixelRatio(1);
+// Retina sharpness capped at 2x (crisp on iPhone/Android while keeping fill rate sane).
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NoToneMapping;
 renderer.autoClear = true;
@@ -66,7 +84,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x020304);
 scene.fog = new THREE.FogExp2(0x04060a, 0.017);
 
-const camera = new THREE.PerspectiveCamera(BASE_FOV, window.innerWidth / window.innerHeight, 0.05, 110);
+const camera = new THREE.PerspectiveCamera(computeBaseFov(window.innerWidth / Math.max(1, window.innerHeight)), window.innerWidth / Math.max(1, window.innerHeight), 0.05, 110);
 camera.rotation.order = 'YXZ';
 scene.add(camera);
 
@@ -80,16 +98,26 @@ const fillLight = new THREE.PointLight(0xffe6cc, 0.55, 4.5, 2);
 fillLight.position.set(0, 0, 0.1);
 camera.add(fillLight);
 
-const postfx = new PostFX(renderer);
+const postfx = new PostFX(renderer, POSTFX_PRESET);
 const bank = new TextureBank(renderer);
 const audio = new AudioManager();
 
 function resize() {
-  const w = window.innerWidth, h = window.innerHeight;
-  camera.aspect = w / h; camera.updateProjectionMatrix();
+  const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
+  const aspect = w / h;
+  camera.aspect = aspect;
+  baseFov = computeBaseFov(aspect);
+  camera.fov = baseFov;
+  camera.updateProjectionMatrix();
+  const dpr = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+  if (renderer.getPixelRatio() !== dpr) renderer.setPixelRatio(dpr);
   postfx.setSize(w, h);
+  postfx.resetHistory();
 }
 window.addEventListener('resize', resize);
+// iOS fires orientationchange before the new innerWidth/innerHeight settle — recalc both then and shortly after.
+window.addEventListener('orientationchange', () => { resize(); setTimeout(resize, 180); });
+window.addEventListener('pageshow', () => resize());
 resize();
 
 /* ------------------------------------------------------------------ */
@@ -113,9 +141,9 @@ const player = {
   x: 0, y: 0, z: -1.5, vx: 0, vz: 0, vy: 0, yaw: Math.PI, pitch: 0,
   onGround: true, hp: HP_MAX, maxHp: HP_MAX, stamina: STAMINA_MAX, maxStamina: STAMINA_MAX,
   exhausted: false, buffUntil: 0, sprinting: false, bob: 0, bobAmt: 0,
-  inSafe: false, dmgFlash: 0, shake: 0, lastDamageT: -100, footT: 0,
+  dmgFlash: 0, shake: 0, lastDamageT: -100, footT: 0,
   yawVel: 0, pitchVel: 0, prevYaw: Math.PI, prevPitch: 0,
-  exhaustFx: 0, speedCur: 0, wasInSafe: false,
+  exhaustFx: 0, speedCur: 0,
   rollZ: 0, fallV: 0, deadT: 0, winT: 0, introT: 0, introSway: 1,
   deadYaw: 0, deadPitch: 0,
 };
@@ -133,9 +161,18 @@ const power = {
 
 const fx = {
   time: 0, chroma: 0, blurX: 0, blurY: 0, radial: 0, trail: 0,
-  danger: 0, exhaust: 0, flash: 0, buff: 0, glitch: 0, white: 0, black: 0, power: 0, exposure: 1.0,
+  danger: 0, chase: 0, heart: 0, exhaust: 0, flash: 0, buff: 0, glitch: 0, white: 0, black: 0, power: 0, exposure: 1.0,
 };
 let dangerSmoothed = 0, glitchFx = 0, whiteFade = 0, blackFade = 0;
+let chaseSmoothed = 0, heartPhase = 0; // first-person "being hunted" state + heartbeat phase
+
+/* phone-booth hiding + heartbeat/breath-hold rhythm minigame */
+const RHYTHM = { need: 4, period: 0.82, winStart: 0.84 };
+const hide = {
+  active: false, booth: null, baseYaw: 0, search: null, mini: null,
+  safeUntil: 0, cooldownUntil: 0, uiMode: 'idle',
+};
+let nearbyBooth = null;
 
 /* ---------------- input ---------------- */
 const keys = {};
@@ -146,9 +183,14 @@ const MOUSE_SENS = 0.0022;
 
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Space') e.preventDefault();
+  if (e.code === 'Space' && hide.mini && hide.mini.active) { rhythmTap(); return; }
   keys[e.code] = true;
   if (e.code === 'KeyE') tryInteract();
 });
+// tap / click anywhere while the rhythm minigame is running
+window.addEventListener('pointerdown', (e) => {
+  if (hide.mini && hide.mini.active) { e.preventDefault(); rhythmTap(); }
+}, true);
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
@@ -259,7 +301,7 @@ function resetRunState(keepPosition) {
   if (!keepPosition) {
     player.x = 0; player.y = 0; player.z = -1.5; player.yaw = Math.PI;
   }
-  camera.fov = BASE_FOV; camera.updateProjectionMatrix();
+  camera.fov = baseFov; camera.updateProjectionMatrix();
   gameTimers = [];
   power.mode = 'on'; power.nextOutage = time + 24;
   power.flickerSeq = []; power.flickerIdx = 0; power.flickerTimer = 0; power.flickerOn = true;
@@ -267,6 +309,7 @@ function resetRunState(keepPosition) {
   power.factor = { platform: 1, concourse: 1, restroom: 1, stair: 1, booth: 1, train: 1, emergency: 1 };
   power.blackoutSmoothed = 0;
   dangerSmoothed = 0; glitchFx = 0; whiteFade = 0; blackFade = 0;
+  chaseSmoothed = 0; heartPhase = 0; fx.chase = 0; fx.heart = 0;
   jumpscare = { active: false, monster: null, t: 0 };
   winSeq.active = false;
   stats.startTime = 0; stats.blockedFound = 0; stats.vendUses = 0;
@@ -289,9 +332,20 @@ function resetRunState(keepPosition) {
   const lb = $('letterbox'); if (lb) lb.classList.remove('on');
   $('buff-bar').classList.remove('on');
   $('vend-bar').classList.remove('on');
-  $('safe-badge').classList.remove('on');
-  $('danger-indicator').classList.remove('on');
   $('prompt').classList.remove('on');
+  // reset booth-hiding state
+  if (hide.active) endHideInstant();
+  hide.search = null; hide.mini = null; hide.safeUntil = 0; hide.cooldownUntil = 0; hide.uiMode = 'idle';
+  const hui0 = $('hide-ui'); if (hui0) { hui0.classList.remove('on'); hui0.classList.remove('rhythm-on'); }
+  document.body.classList.remove('hiding');
+  const stBox = $('stamina-box'); if (stBox) { stBox.classList.add('is-full'); stBox.classList.remove('exhausted'); }
+}
+
+function endHideInstant() {
+  hide.active = false; hide.booth = null; hide.mini = null; hide.search = null;
+  document.body.classList.remove('hiding');
+  const hui = $('hide-ui'); if (hui) { hui.classList.remove('on'); hui.classList.remove('rhythm-on'); }
+  const ub = $('btn-use'); if (ub) { ub.textContent = '사용'; ub.classList.remove('ready'); }
 }
 
 function enterTitle() {
@@ -323,7 +377,7 @@ function startFromTitle() {
   const lb = $('letterbox'); if (lb) lb.classList.add('on');
   audio.play('train_arrive', { volume: 0.55 });
   if (!(window.__SE_DBG__ || {}).noAudio) audio.startTrainRumble();
-  if (world.trainLight) world.trainLight.intensity = 5.2;
+  if (world.trainLight) world.trainLight.intensity = 3.4;
   showIntroText('2004.08.17  00:17 — 아오바행 막차', '어두운 터널을 달리고 있다. 객차가 덜컹거린다...', 2.7);
   after(2.9, () => showIntroText('«다음 역은 아오바역. 아오바역 종착역입니다.»', '속도가 줄어들며 바깥 불빛이 느려진다...', 2.4));
   after(INTRO.BRAKE, () => audio.play('brake', { volume: 0.6 }));
@@ -427,9 +481,10 @@ function die(cause, monster) {
     monster.mesh.position.set(monster.x, monster.y, monster.z);
     monster.mesh.rotation.y = monster.yaw;
     // look straight at the creature's face (camera forward = (-sin yaw, -cos yaw))
-    const headFwd = monster.guardian ? 0.56 : 0.42;
-    const headY = monster.y + (monster.guardian ? 2.2 : 1.86);
-    const hx = monster.x - nx * headFwd, hz = monster.z - nz * headFwd;
+    const aim = (monster.rig && monster.rig.headAim) || { fwd: monster.guardian ? 0.56 : 0.42, y: monster.guardian ? 2.2 : 1.86 };
+    const headFwd = aim.fwd;
+    const headY = monster.y + aim.y;
+    const hx = monster.x + nx * headFwd, hz = monster.z + nz * headFwd;
     const ex = hx - player.x, ez = hz - player.z;
     const distH = Math.hypot(ex, ez) || 0.3;
     player.deadYaw = Math.atan2(-ex, -ez);
@@ -458,8 +513,9 @@ function updateDead(dt) {
       m.mesh.position.set(m.x, m.y, m.z);
       m.mesh.rotation.y = Math.atan2(nx, nz);
       // make sure it stays on the player's eye line (guardian is taller & hunched forward)
-      const headFwd = m.guardian ? 0.56 : 0.42;
-      const headY = m.y + (m.guardian ? 2.2 : 1.86);
+      const aim = (m.rig && m.rig.headAim) || { fwd: m.guardian ? 0.56 : 0.42, y: m.guardian ? 2.2 : 1.86 };
+      const headFwd = aim.fwd;
+      const headY = m.y + aim.y;
       const hx = m.x + nx * headFwd, hz = m.z + nz * headFwd;
       const ex = hx - player.x, ez = hz - player.z;
       const distH = Math.hypot(ex, ez) || 0.3;
@@ -484,9 +540,9 @@ function updateDead(dt) {
     shakeY = (Math.random() - 0.5) * 0.14 * s;
     roll = (Math.random() - 0.5) * 0.12 * s;
     const zoom = clamp(jumpscare.t * 7, 0, 1);
-    camera.fov = BASE_FOV - 16 * zoom;
+    camera.fov = baseFov - 16 * zoom;
   } else {
-    camera.fov = BASE_FOV;
+    camera.fov = baseFov;
   }
   camera.updateProjectionMatrix();
   camera.position.set(player.x + shakeX, camY + shakeY, player.z);
@@ -541,7 +597,7 @@ function updateWin(dt) {
     const bob = Math.sin(t * 13.5) * 0.035 * (1 - 0.5 * k);
     camera.position.set(camX, 5 + EYE_HEIGHT + rise + bob, camZ);
     camera.rotation.set(0.06 + 0.30 * k + Math.sin(t * 2.2) * 0.025, winSeq.yaw, Math.sin(t * 7.5) * 0.018 * (1 - k));
-    camera.fov = BASE_FOV + 9 * k;
+    camera.fov = baseFov + 9 * k;
     camera.updateProjectionMatrix();
     if (t < 2.1 && Math.floor((t - dt) / 0.3) !== Math.floor(t / 0.3)) {
       audio.play('footsteps', { volume: 0.42, rate: rand(0.88, 1.04) });
@@ -568,7 +624,7 @@ function triggerOutage() {
   power.flickerSeq = seq; power.flickerIdx = 0; power.flickerTimer = seq[0].d; power.flickerOn = true;
   audio.play('flicker_on', { volume: 0.55 });
   audio.play('flicker', { volume: 0.8 });
-  toast('형광등이 깜빡인다...', 1.6, 'warn');
+  // no text — the stuttering lights, sound and the blackout itself carry the moment
 }
 
 function updatePower(dt) {
@@ -587,7 +643,7 @@ function updatePower(dt) {
           audio.play('power_cut', { volume: 1.0 });
           audio.play('power_down', { volume: 0.65 });
           glitchFx = 0.4;
-          toast('정전 — 손전등으로 버텨라!', 3.2, 'danger');
+          chaseSmoothed = Math.max(chaseSmoothed, 0.35); // tension spike, purely visual/sound
         } else {
           const st = power.flickerSeq[power.flickerIdx];
           power.flickerOn = st.on;
@@ -624,7 +680,6 @@ function updatePower(dt) {
       if (power.restoreT > power.restoreDur) {
         power.mode = 'on';
         power.nextOutage = time + rand(20, 36);
-        toast('전력 복구', 1.8);
       }
     }
   }
@@ -692,10 +747,35 @@ function updatePower(dt) {
     if (power.mode === 'flicker') f *= (power.flickerOn ? 1 : 0.45);
     el.light.intensity = el.base * f;
   }
-  // flashlight gets stronger in blackout
-  flashlight.intensity = 30 + blackout * 20;
+  // flashlight gets stronger in blackout — dimmed in the death close-up, off while hiding in a booth
+  flashlight.intensity = (30 + blackout * 20) * (state === 'dead' ? 0.45 : (state === 'intro' || state === 'title') ? 0.55 : 1);
   fillLight.intensity = 0.6 + blackout * 0.3;
+  flashlight.visible = !hide.active;
+  fillLight.visible = true;
 }
+
+/* ------------------------------------------------------------------ */
+/* zone-gated real-time lights (only the player's current area stays lit) */
+/* ------------------------------------------------------------------ */
+function applyLightGating(x, y, z, st) {
+  if (!world || !world.gatedLights) return;
+  const playing = st === 'playing' || st === 'dead';
+  const inTrain = st === 'title' || st === 'intro';
+  for (const gl of world.gatedLights) {
+    let on = true;
+    switch (gl.zone) {
+      case 'platform': on = inTrain || (playing && z < 14); break;
+      case 'concourse': on = playing && z > 11; break;
+      case 'restroom': on = playing && x < -18 && z > 27; break;
+      case 'stair': on = inTrain || (playing && z < 17); break;
+      case 'emergency': on = power.blackoutSmoothed > 0.15 && playing; break;
+      case 'train': on = inTrain; break;
+      default: on = true;
+    }
+    gl.light.visible = on;
+  }
+}
+function updateLightGating() { applyLightGating(player.x, player.y, player.z, state); }
 
 /* ------------------------------------------------------------------ */
 /* intro ride update                                                   */
@@ -732,7 +812,7 @@ function updateIntro(dt) {
       f = 0.9 + 0.1 * Math.sin(time * 9);
     }
     l.mat.emissiveIntensity = l.baseEmissive * Math.max(0.1, f);
-    if (world.trainLight) world.trainLight.intensity = (state === 'intro' ? 5.0 : 4.2) * (0.6 + 0.4 * f);
+    if (world.trainLight) world.trainLight.intensity = (state === 'intro' ? 3.3 : 2.8) * (0.6 + 0.4 * f);
   }
 }
 
@@ -784,11 +864,18 @@ function updateMachines(dt) {
       v.flap.rotation.x = 0;
     }
   }
-  // find nearby interactable machine (playing only)
-  nearbyMachine = null;
+  // find nearby interactable machine / phone booth (playing only)
+  nearbyMachine = null; nearbyBooth = null;
+  const prompt = $('prompt');
+  const useBtn = $('btn-use');
   if (state !== 'playing' || !player.onGround) {
-    $('prompt').classList.remove('on');
-    const useBtn0 = $('btn-use'); if (useBtn0) useBtn0.classList.remove('ready');
+    prompt.classList.remove('on'); if (useBtn) useBtn.classList.remove('ready');
+    updateVendBar();
+    return;
+  }
+  if (hide.active) {
+    // hidden in a booth — nearbyMachine stays null; prompt becomes the exit / hold-breath hint
+    updateHidePrompt();
     updateVendBar();
     return;
   }
@@ -804,7 +891,22 @@ function updateMachines(dt) {
     }
   }
   nearbyMachine = best;
-  const prompt = $('prompt');
+  if (!best) {
+    // phone booth hiding spot?
+    let bBest = null, bD = 1.7;
+    if (time >= hide.cooldownUntil) {
+      for (const b of world.phoneBooths) {
+        if (Math.abs(player.y - 5) > 1.2) continue;
+        const dx = b.frontX - player.x, dz = b.frontZ - player.z;
+        const d = Math.hypot(dx, dz);
+        if (d < bD) {
+          const dot = (dx / (d || 1)) * fwdX + (dz / (d || 1)) * fwdZ;
+          if (dot > -0.1 || d < 1.0) { bBest = b; bD = d; }
+        }
+      }
+    }
+    nearbyBooth = bBest;
+  }
   if (best) {
     const cd = best.cooldownUntil - time;
     prompt.classList.add('on');
@@ -815,13 +917,170 @@ function updateMachines(dt) {
       prompt.innerHTML = `<kbd>E</kbd> 자판기에서 음료 뽑기 <span class="hint">${best.variant === 'red' ? 'つめた〜い' : 'DRINK'} · ¥130</span>`;
       prompt.classList.add('ready');
     }
-    const useBtn = $('btn-use');
-    if (useBtn) { useBtn.classList.toggle('ready', cd <= 0); }
+    if (useBtn) useBtn.classList.toggle('ready', cd <= 0);
+  } else if (nearbyBooth) {
+    prompt.innerHTML = `<kbd>E</kbd> 공중전화 부스에 숨기 <span class="hint">HIDE · 公衆電話</span>`;
+    prompt.classList.add('on', 'ready');
+    if (useBtn) useBtn.classList.add('ready');
   } else {
     prompt.classList.remove('on');
-    const useBtn = $('btn-use'); if (useBtn) useBtn.classList.remove('ready');
+    if (useBtn) useBtn.classList.remove('ready');
   }
   updateVendBar();
+}
+
+/* ------------------------------------------------------------------ */
+/* phone-booth hiding + heartbeat / breath-hold rhythm minigame        */
+/* ------------------------------------------------------------------ */
+function updateHidePrompt() {
+  const prompt = $('prompt'); const useBtn = $('btn-use');
+  if (!prompt) return;
+  if (hide.mini && hide.mini.active) {
+    prompt.classList.remove('on');
+    if (useBtn) { useBtn.textContent = '숨 참기'; useBtn.classList.add('ready'); }
+  } else if (hide.search) {
+    prompt.innerHTML = '숨을 죽여라… <span class="hint">그가 가까이 온다</span>';
+    prompt.classList.add('on'); prompt.classList.remove('ready');
+    if (useBtn) { useBtn.textContent = '사용'; useBtn.classList.remove('ready'); }
+  } else {
+    prompt.innerHTML = `<kbd>E</kbd> 부스에서 나오기 <span class="hint">LEAVE</span>`;
+    prompt.classList.add('on', 'ready');
+    if (useBtn) { useBtn.textContent = '나오기'; useBtn.classList.add('ready'); }
+  }
+}
+
+function enterBooth(b) {
+  hide.active = true; hide.booth = b; hide.baseYaw = b.insideYaw; hide.search = null; hide.mini = null; hide.uiMode = 'hidden';
+  player.x = b.insideX; player.z = b.insideZ; player.y = 5;
+  player.yaw = hide.baseYaw; player.pitch = 0; player.vx = player.vz = player.vy = 0; player.onGround = true; player.sprinting = false;
+  // hunted, or a roamer close by on the concourse → it comes over to search the booth
+  let best = null, bestD = 99;
+  for (const m of monsters) {
+    if (m.guardian) continue;
+    const d = Math.hypot(m.x - b.x, m.z - b.z);
+    const hunting = (m.state === 'chase' || m.state === 'search') && d < 22;
+    const near = d < 8.5 && Math.abs((m.y || 5) - 5) < 2.5;
+    if ((hunting || near) && d < bestD) { bestD = d; best = m; }
+  }
+  if (best) {
+    hide.search = { monster: best, started: false };
+    best.beginSearch(b);
+    audio.play('monster_growl', { volume: 0.9, rate: 0.82 });
+  } else {
+    hide.safeUntil = time + 5;
+  }
+  audio.play('booth_door', { volume: 0.85, rate: 1.0 });
+  glitchFx = Math.max(glitchFx, 0.16);
+  document.body.classList.add('hiding');
+  const hui = $('hide-ui'); if (hui) { hui.classList.add('on'); hui.classList.remove('rhythm-on'); }
+  const ub = $('btn-use'); if (ub) ub.textContent = '나오기';
+  updateHidePrompt();
+}
+
+function exitBooth() {
+  if (!hide.active) return;
+  const b = hide.booth;
+  hide.active = false; hide.booth = null; hide.mini = null; hide.search = null;
+  hide.cooldownUntil = time + 1.2;
+  const fx2 = Math.sin(b.yaw), fz2 = Math.cos(b.yaw);
+  player.x = b.frontX + fx2 * 0.28; player.z = b.frontZ + fz2 * 0.28; player.y = 5;
+  player.yaw = b.yaw + Math.PI; player.pitch = 0;
+  document.body.classList.remove('hiding');
+  const hui = $('hide-ui'); if (hui) { hui.classList.remove('on'); hui.classList.remove('rhythm-on'); }
+  const ub = $('btn-use'); if (ub) { ub.textContent = '사용'; }
+  audio.play('booth_door', { volume: 0.75, rate: 0.92 });
+  glitchFx = Math.max(glitchFx, 0.1);
+}
+
+function startMini() {
+  hide.mini = { hits: 0, phase: 0, active: true, resultT: 0, result: '' };
+  hide.search.started = true;
+  audio.play('heart_thump', { volume: 1.0, rate: 0.92 });
+  const hui = $('hide-ui'); if (hui) { hui.classList.add('rhythm-on'); hui.classList.remove('fail'); }
+  const ub = $('btn-use'); if (ub) { ub.textContent = '숨 참기'; ub.classList.add('ready'); }
+  updateHidePrompt();
+  updateRhythmUi();
+}
+
+function updateRhythmUi() {
+  const mg = hide.mini; if (!mg) return;
+  const ring = $('rhythm-ring');
+  if (ring) {
+    // ring shrinks from outer (1.78x) to the target circle (1.0x) over one beat
+    const ph = Math.min(1, mg.phase);
+    const sc = 1.78 - 0.78 * ph;
+    ring.style.transform = `translate(-50%,-50%) scale(${sc.toFixed(3)})`;
+    ring.classList.toggle('hot', mg.phase >= RHYTHM.winStart);
+  }
+  const dots = document.querySelectorAll('#rhythm-dots i');
+  for (let i = 0; i < dots.length; i++) dots[i].classList.toggle('on', i < mg.hits);
+  const bar = $('rhythm-fill'); if (bar) bar.style.width = (mg.hits / RHYTHM.need * 100) + '%';
+  const core = $('rhythm-core');
+  if (core) core.classList.toggle('beat', mg.phase < 0.16 || mg.resultT > 0);
+}
+
+function rhythmTap() {
+  const mg = hide.mini; if (!mg || !mg.active) return;
+  if (mg.phase >= RHYTHM.winStart) {
+    mg.hits++; mg.phase = 0; mg.resultT = 0.2; mg.result = 'hit';
+    audio.play('heart_thump', { volume: 0.95, rate: 1.08 });
+    if (mg.hits >= RHYTHM.need) { miniSuccess(); return; }
+    updateRhythmUi();
+  } else {
+    miniFail(); // too early — the held breath leaks out
+  }
+}
+
+function miniSuccess() {
+  const mg = hide.mini; if (!mg || !mg.active) return;
+  mg.active = false; hide.mini = null;
+  const s = hide.search; hide.search = null;
+  if (s && s.monster) s.monster.endSearch(true);
+  hide.safeUntil = time + 10; hide.cooldownUntil = time + 7;
+  audio.play('breath_heavy', { volume: 0.55, rate: 0.95 }); // shaky exhale — real recording
+  const hui = $('hide-ui'); if (hui) { hui.classList.remove('rhythm-on'); hui.classList.add('safe'); }
+  const ub = $('btn-use'); if (ub) { ub.textContent = '나오기'; ub.classList.remove('ready'); }
+  updateHidePrompt();
+}
+
+function miniFail() {
+  const mg = hide.mini; if (!mg || !mg.active) return;
+  mg.active = false; hide.mini = null;
+  const s = hide.search; const m = s && s.monster;
+  hide.search = null;
+  const b = hide.booth;
+  audio.play('breath_gasp', { volume: 1.0, rate: 1.05 }); // real gasp — the breath escapes
+  hide.active = false; hide.booth = null;
+  document.body.classList.remove('hiding');
+  const hui = $('hide-ui'); if (hui) { hui.classList.remove('on'); hui.classList.remove('rhythm-on'); hui.classList.add('fail'); setTimeout(() => hui.classList.remove('fail'), 700); }
+  const ub = $('btn-use'); if (ub) { ub.textContent = '사용'; ub.classList.remove('ready'); }
+  if (m) m.endSearch(false);
+  if (b) {
+    const fx2 = Math.sin(b.yaw), fz2 = Math.cos(b.yaw);
+    player.x = b.frontX + fx2 * 0.6; player.z = b.frontZ + fz2 * 0.6; player.y = 5; player.onGround = true;
+    player.yaw = b.yaw; player.vx = -fx2 * 3.5; player.vz = -fz2 * 3.5;
+  }
+  glitchFx = 1.0;
+  const dirx = m ? (player.x - m.x) : 0, dirz = m ? (player.z - m.z) : 1;
+  const dl = Math.hypot(dirx, dirz) || 1;
+  if (m) { m.state = 'lunge'; m.lungeT = 1.3; m.lungeCd = 2.0; m.alerted = true; }
+  hide.cooldownUntil = time + 2.0;
+  applyDamage(60, dirx / dl, dirz / dl, 'roamer', m);
+  if (state === 'playing' && m) { m.state = 'chase'; m.lostT = 0; }
+}
+
+function updateHideSearch(dt) {
+  const s = hide.search; if (!s) return;
+  const m = s.monster;
+  if (!m || !m.search) { hide.search = null; updateHidePrompt(); return; }
+  const ph = m.search.phase;
+  if (ph === 'inspect' && !s.started && !hide.mini) startMini();
+  if (ph === 'leave') {
+    // monster gave up and walks away
+    hide.search = null;
+    hide.safeUntil = time + 10; hide.cooldownUntil = time + 7;
+    updateHidePrompt();
+  }
 }
 
 function updateVendBar() {
@@ -838,6 +1097,12 @@ function updateVendBar() {
 
 function tryInteract() {
   if (state !== 'playing' || paused) return;
+  if (hide.active) {
+    if (hide.mini && hide.mini.active) { rhythmTap(); return; }
+    if (hide.search) return; // can't leave while a monster is searching the booth
+    exitBooth(); return;
+  }
+  if (nearbyBooth && !nearbyMachine) { enterBooth(nearbyBooth); return; }
   if (!nearbyMachine) return;
   const v = nearbyMachine;
   if (time < v.cooldownUntil) {
@@ -892,9 +1157,7 @@ function applyDamage(dmg, dirx, dirz, kind, monster) {
 
 function monsterAttack(dmg, dirx, dirz, kind, monster) {
   applyDamage(dmg, dirx, dirz, kind, monster);
-  if (state !== 'playing') return;
-  if (kind === 'guardian') toast(`${monster.exit.id}번 출구는 괴물이 막고 있다!`, 2.6, 'danger');
-  else toast('괴물의 공격을 받았다!', 2.2, 'danger');
+  // no text warning — the hit flash, camera shake and glitch carry the attack
 }
 
 function monsterBlocked(exit) {
@@ -906,7 +1169,7 @@ function monsterBlocked(exit) {
   if (chip) { chip.classList.add('blocked'); chip.textContent = exit.id + '✕'; }
   stats.blockedFound++;
   glitchFx = Math.max(glitchFx, 0.3);
-  toast(`${exit.id}번 출구 봉쇄 — 괴물이 출구를 막고 있다!`, 3.4, 'danger');
+  // the red sign/lamp and the blocked exit chip show it — no text toast
 }
 
 function monsterGrowl(monster, isLong) {
@@ -987,7 +1250,7 @@ function controlEnabled() {
 }
 
 function updatePlayer(dt) {
-  const ctrl = controlEnabled() && !paused;
+  const ctrl = controlEnabled() && !paused && !hide.active;
   // ---- input axes ----
   let mf = 0, ms = 0;
   if (ctrl) {
@@ -1029,8 +1292,7 @@ function updatePlayer(dt) {
 
   // ---- health regen ----
   if (player.hp < player.maxHp) {
-    if (player.inSafe) player.hp = Math.min(player.maxHp, player.hp + 9 * mult * dt);
-    else if (time - player.lastDamageT > 8 && state === 'playing') player.hp = Math.min(player.maxHp, player.hp + 1.1 * mult * dt);
+    if (time - player.lastDamageT > 8 && state === 'playing') player.hp = Math.min(player.maxHp, player.hp + 1.1 * mult * dt);
   }
 
   // ---- movement ----
@@ -1093,14 +1355,21 @@ function updatePlayer(dt) {
     }
   } else { player.footT = 0; }
 
-  // ---- safe zone ----
-  const wasSafe = player.inSafe;
-  player.inSafe = insideSafeZone(world, player.x, player.z) && player.onGround && player.y > 4.5;
-  if (player.inSafe && !wasSafe) {
-    audio.uiBeep(760, 0.1, 0.12);
-    const badge = $('safe-badge'); if (badge) badge.classList.add('on');
-  } else if (!player.inSafe && wasSafe) {
-    const badge = $('safe-badge'); if (badge) badge.classList.remove('on');
+  // ---- hidden in a phone booth: pin position, limited peek, run rhythm beat clock ----
+  if (hide.active) {
+    const b = hide.booth;
+    player.x = b.insideX; player.z = b.insideZ; player.y = 5;
+    player.vx = 0; player.vz = 0; player.vy = 0; player.onGround = true; player.sprinting = false;
+    let dyaw = wrapAngle(player.yaw - hide.baseYaw);
+    dyaw = clamp(dyaw, -0.56, 0.56);            // peek left / right through the glass
+    player.yaw = hide.baseYaw + dyaw;
+    player.pitch = clamp(player.pitch, -0.32, 0.36);
+    if (hide.mini && hide.mini.active) {
+      hide.mini.phase += dt / RHYTHM.period;
+      hide.mini.resultT = Math.max(0, hide.mini.resultT - dt);
+      if (hide.mini.phase >= 1) { miniFail(); }
+      else updateRhythmUi();
+    }
   }
 
   // ---- intro: ride cinematic lock + end ----
@@ -1121,7 +1390,7 @@ function updatePlayer(dt) {
         player.z = 2.2; player.x = 0; player.y = 0;
       }
       setObjective('출구 1~5 중 괴물이 없는 2곳을 찾아 탈출하라');
-      toast('출구는 1~5번 · 괴물이 있는 출구는 막혀 있다 · 자판기(E)로 능력 강화', 4.6);
+      toast('출구 1~5 · 괴물이 막은 출구는 봉쇄 · 공중전화 부스(E)에 숨기 · 자판기(E) 강화', 4.8);
     }
   }
 
@@ -1147,12 +1416,23 @@ function updatePlayer(dt) {
     camY += Math.sin(time * 33.5) * 0.015 * ride + Math.sin(time * 2.8) * 0.02 * settle;
     roll += Math.sin(time * 19.3) * 0.011 * ride + Math.sin(time * 3.3) * 0.006 * settle;
   }
-  // monster proximity tremble
-  if (state === 'playing' && dangerSmoothed > 0.12) {
-    const dk = dangerSmoothed;
-    camX += Math.sin(time * 23.7) * 0.007 * dk + (Math.random() - 0.5) * 0.004 * dk;
-    camY += Math.sin(time * 19.3) * 0.006 * dk;
-    roll += Math.sin(time * 14.1) * 0.005 * dk;
+  // hunted / chased: heartbeat-locked first-person tremble & jolt (no on-screen text)
+  const chaseK = (state === 'playing') ? (fx.chase || 0) : 0;
+  const heartK = (state === 'playing') ? Math.min(1.25, fx.heart || 0) : 0;
+  if (chaseK > 0.04) {
+    const tremX = Math.sin(time * 37.3) * 0.6 + Math.sin(time * 23.1 + 1.3) * 0.4;
+    camX += tremX * 0.009 * chaseK + (Math.random() - 0.5) * 0.0075 * chaseK;
+    camY += (Math.sin(time * 21.7) * 0.007 + heartK * 0.03) * chaseK;
+    roll += (Math.sin(time * 13.9) * 0.007 + Math.sin(time * 31.1 + 0.6) * 0.004 * heartK) * chaseK;
+  }
+  // breathless heave while sprinting / exhausted
+  const breathAmt = (state === 'playing' || state === 'intro')
+    ? clamp((player.sprinting ? 0.55 : 0) + (player.exhausted ? 1 : Math.max(0, player.exhaustFx || 0) * 0.5), 0, 1) : 0;
+  if (breathAmt > 0.01) {
+    const bt = time * (player.exhausted ? 8.4 : 11.2);
+    camY += Math.sin(bt) * 0.017 * breathAmt;
+    camX += Math.sin(bt * 0.5 + 0.7) * 0.008 * breathAmt;
+    roll += Math.sin(bt * 0.5) * 0.007 * breathAmt;
   }
   // damage shake
   if (player.shake > 0) {
@@ -1165,8 +1445,10 @@ function updatePlayer(dt) {
   camera.position.set(camX, camY, camZ);
   camera.rotation.set(player.pitch, player.yaw, roll);
 
-  // FOV: slight sprint kick
-  const fovTarget = BASE_FOV + (player.sprinting ? 3.5 : 0);
+  // FOV: slight sprint kick + subtle heartbeat squeeze when hunted (−3° tunnel vision while hidden)
+  const fovTarget = baseFov + (player.sprinting ? 3.5 : 0)
+    - (hide.active ? 3.5 : 0)
+    - (state === 'playing' ? (fx.chase || 0) * (0.8 + 1.6 * Math.min(1, fx.heart || 0)) : 0);
   if (Math.abs(camera.fov - fovTarget) > 0.05) { camera.fov = damp(camera.fov, fovTarget, 6, dt); camera.updateProjectionMatrix(); }
 
   // flashlight slight lag/sway
@@ -1181,7 +1463,7 @@ function updatePlayer(dt) {
     pr.armR.rotation.x = -Math.sin(player.bob) * 0.12 * player.bobAmt;
     pr.head.rotation.x = player.pitch * 0.6;
     pr.torso.rotation.x = player.sprinting ? 0.12 : 0.03 + Math.sin(player.bob * 2) * 0.02 * player.bobAmt;
-    pr.group.visible = !player.inSafe;
+    pr.group.visible = !hide.active;
   }
 }
 
@@ -1260,9 +1542,8 @@ function initLoops() {
 function updateBeds(dt) {
   const nd = nearestMonsterDist();
   let danger = clamp(1 - (nd - 1.8) / 11.5, 0, 1);
-  if (player.inSafe) danger *= 0.12;
   if (state === 'title') danger = 0;
-  const chasing = monsters.some((m) => !m.guardian && m.state === 'chase' && !player.inSafe);
+  const chasing = monsters.some((m) => !m.guardian && (m.state === 'chase' || m.state === 'search'));
   if (chasing) danger = Math.max(danger, 0.75);
   dangerSmoothed = damp(dangerSmoothed, danger, 3.5, dt);
 
@@ -1310,7 +1591,12 @@ function updateHUD(dt) {
   const stFill = $('st-fill'); if (stFill) { stFill.style.width = stPct + '%'; stFill.classList.toggle('low', player.exhausted || stPct < 25); stFill.classList.toggle('buff', time < player.buffUntil); }
   const stText = $('st-text');
   if (stText) stText.textContent = player.exhausted ? '탈진 — 회복 중' : (player.sprinting ? '스프린트' : `${Math.round(player.stamina)} / ${Math.round(player.maxStamina)}`);
-  const stBox = $('stamina-box'); if (stBox) stBox.classList.toggle('exhausted', player.exhausted);
+  const stBox = $('stamina-box');
+  if (stBox) {
+    stBox.classList.toggle('exhausted', player.exhausted);
+    // stamina row hides while full (and not exhausted) and fades in as soon as it drains
+    stBox.classList.toggle('is-full', !player.exhausted && player.stamina >= player.maxStamina - 0.01);
+  }
 
   const buffBar = $('buff-bar');
   if (buffBar) {
@@ -1320,13 +1606,6 @@ function updateHUD(dt) {
       $('buff-fill').style.width = clamp(rem / VEND_BUFF_TIME * 100, 0, 100) + '%';
       $('buff-text').textContent = `${rem.toFixed(1)}s`;
     } else buffBar.classList.remove('on');
-  }
-  // danger indicator
-  const di = $('danger-indicator');
-  if (di) {
-    const chasing = monsters.some((m) => !m.guardian && m.state === 'chase' && !player.inSafe);
-    di.classList.toggle('on', (dangerSmoothed > 0.5 || chasing) && state === 'playing');
-    di.textContent = chasing ? '▲ 괴물이 당신을 쫓고 있다!' : '▲ 괴물이 가깝다 — 서둘러라';
   }
   // exit chip nearest highlight
   if (state === 'playing') {
@@ -1349,21 +1628,40 @@ function updateHUD(dt) {
 /* ------------------------------------------------------------------ */
 function updateFX(dt) {
   const buff = time < player.buffUntil;
-  // exhaustion chromatic aberration (controlled but unmistakable)
+  // ---- hunted / chased meter: proximity + active pursuit + blackout tension ----
+  let pursued = false, pursuerDist = 99;
+  if (state === 'playing') {
+    for (const m of monsters) {
+      if (!m.guardian && (m.state === 'chase' || m.state === 'search')) { pursued = true; pursuerDist = Math.min(pursuerDist, Math.hypot(m.x - player.x, m.z - player.z)); }
+      else if (m.guardian && (m.state === 'lunge' || (m.state === 'guard' && m.alerted))) { pursued = true; pursuerDist = Math.min(pursuerDist, Math.hypot(m.x - player.x, m.z - player.z)); }
+    }
+  }
+  const chaseTarget = (state !== 'playing') ? 0
+    : clamp(Math.max(dangerSmoothed * 1.05, pursued ? 0.72 + (1 - clamp(pursuerDist / 12, 0, 1)) * 0.28 : 0, power.blackoutSmoothed * 0.3), 0, 1);
+  chaseSmoothed = damp(chaseSmoothed, chaseTarget, 4.5, dt);
+  const c = chaseSmoothed;
+  // heartbeat: double-thump (lub-dub) that speeds up the more hunted you are
+  if (state === 'playing') heartPhase += dt * (0.95 + c * 0.85 + (player.exhausted ? 0.3 : 0) + (player.sprinting ? 0.22 : 0));
+  const hph = heartPhase - Math.floor(heartPhase);
+  const hb = Math.exp(-(hph * hph) / 0.0026) + 0.55 * Math.exp(-((hph - 0.23) * (hph - 0.23)) / 0.0032);
+  fx.chase = c;
+  fx.heart = clamp(hb * clamp(c * 1.25 + (player.exhausted ? 0.3 : 0) + (player.sprinting ? 0.22 : 0), 0, 1), 0, 1.3);
+
+  // exhaustion chromatic aberration (controlled but unmistakable) + hunted tension flicker
   const exh = fx.exhaust;
   const exhPulse = player.exhausted ? 1 : clamp(player.exhaustFx, 0, 1);
-  const chromaTarget = exhPulse * (0.0062 + 0.0026 * Math.sin(time * 9.5)) + (player.exhaustFx > 0 ? player.exhaustFx * 0.0045 : 0);
+  const chromaTarget = exhPulse * (0.0062 + 0.0026 * Math.sin(time * 9.5)) + (player.exhaustFx > 0 ? player.exhaustFx * 0.0045 : 0) + c * (0.0014 + 0.002 * fx.heart);
   fx.chroma = damp(fx.chroma, Math.max(chromaTarget, 0), 10, dt);
   player.exhaustFx = Math.max(0, player.exhaustFx - dt * 0.9);
 
-  // motion blur from camera rotation + movement
+  // motion blur from camera rotation + movement (+ heartbeat tunnel squeeze when hunted)
   const angSpeed = Math.hypot(player.yawVel, player.pitchVel);
   const blurTX = clamp(-player.yawVel * 0.0075, -0.05, 0.05);
   const blurTY = clamp(player.pitchVel * 0.0075, -0.04, 0.04);
   fx.blurX = damp(fx.blurX, blurTX, 14, dt);
   fx.blurY = damp(fx.blurY, blurTY, 14, dt);
   const sp = player.speedCur || 0;
-  const radialTarget = clamp((player.sprinting ? (sp - 2) * 0.005 : Math.max(0, (sp - 1.5) * 0.003)), 0, 0.032);
+  const radialTarget = clamp((player.sprinting ? (sp - 2) * 0.005 : Math.max(0, (sp - 1.5) * 0.003)), 0, 0.032) + c * fx.heart * 0.011;
   fx.radial = damp(fx.radial, Math.max(0, radialTarget), 10, dt);
   const trailTarget = clamp(angSpeed * 0.05 + (player.sprinting ? 0.12 : Math.max(0, sp - 2) * 0.028), 0, 0.46);
   fx.trail = damp(fx.trail, trailTarget, trailTarget > fx.trail ? 18 : 7, dt);
@@ -1372,12 +1670,12 @@ function updateFX(dt) {
   glitchFx = Math.max(0, glitchFx - dt * 1.8);
   let chaseGlitch = 0;
   for (const m of monsters) {
-    if (!m.guardian && m.state === 'chase' && !player.inSafe) {
+    if (!m.guardian && (m.state === 'chase' || m.state === 'search')) {
       const d = Math.hypot(m.x - player.x, m.z - player.z);
-      if (d < 7) chaseGlitch = Math.max(chaseGlitch, (1 - d / 7) * 0.16);
+      if (d < 7) chaseGlitch = Math.max(chaseGlitch, (1 - d / 7) * 0.22);
     }
   }
-  fx.glitch = clamp(glitchFx + chaseGlitch + (power.mode === 'flicker' ? 0.10 * Math.random() : 0), 0, 1);
+  fx.glitch = clamp(glitchFx + chaseGlitch + c * fx.heart * 0.07 + (power.mode === 'flicker' ? 0.10 * Math.random() : 0), 0, 1);
   player.dmgFlash = Math.max(0, player.dmgFlash - dt * 3.6);
   fx.flash = damp(fx.flash, player.dmgFlash, 20, dt);
   fx.buff = damp(fx.buff, buff ? 0.75 : 0, 6, dt);
@@ -1494,6 +1792,7 @@ function frame() {
           updateIntro(dt);
           updatePlayer(dt);
           updateMonsters(dt);
+          if (hide.active) updateHideSearch(dt);
           updateExits(dt);
           updateMachines(dt);
           updateAmbientEvents(dt);
@@ -1507,13 +1806,41 @@ function frame() {
       audio.update(dt);
       updateFX(dt);
       updateHUD(dt);
-      // region-gated reflectors (keeps frame rate healthy; never nest two Reflector passes)
-      if (world.mirror) world.mirror.visible = (player.x < -17.5 && player.z > 28 && player.z < 45);
+      updateLightGating();
+      // monsters: hidden during title / train intro, distance-culled during play (big draw-call saving)
+      for (const m of monsters) {
+        let vis = false;
+        if (m.scareT > 0) vis = true;
+        else if (state === 'playing') {
+          const md = Math.hypot(m.x - player.x, m.z - player.z);
+          vis = md < 28 && Math.abs((m.y || 0) - player.y) < 12;
+        }
+        m.mesh.visible = vis;
+      }
+      // tunnel scrims only while sitting inside the train before the doors open
+      if (world.trainScrims) {
+        const scrimVis = state === 'title' || (state === 'intro' && player.introT < INTRO.DOOR && !paused);
+        for (const s of world.trainScrims) s.visible = scrimVis;
+      }
+      // hanging straps sway with the ride
+      if (world.trainStraps) {
+        const ride = state === 'intro' ? Math.max(0, 1 - Math.max(0, (player.introT - INTRO.BRAKE) / (INTRO.STOP - INTRO.BRAKE))) : 0;
+        for (const st of world.trainStraps) {
+          st.pivot.rotation.x = Math.sin(time * 2.3 + st.phase) * (0.035 + ride * 0.2) + Math.sin(time * 7.1 + st.phase * 2) * ride * 0.06;
+          st.pivot.rotation.z = Math.sin(time * 1.7 + st.phase * 1.3) * (0.02 + ride * 0.08);
+        }
+      }
+      // strict Reflector gating: only in the owning zone while actually in play (never title / intro / dead / win)
+      const inPlay = state === 'playing';
+      const inRestroom = player.x < -20.5 && player.z > 29;
+      if (world.mirror) {
+        world.mirror.visible = inPlay && player.x < -17.5 && player.z > 28 && player.z < 45;
+        world.mirror.material.uniforms.uTime.value = time;
+      }
       if (world.wetFloor) {
-        world.wetFloor.visible = player.z > 7.0 && !(player.x < -19 && player.z > 28.5);
+        world.wetFloor.visible = inPlay && player.y > 4.5 && player.z > 16.6 && player.z < 43.6 && !inRestroom;
         world.wetFloor.material.uniforms.uTime.value = time;
       }
-      if (world.mirror) world.mirror.material.uniforms.uTime.value = time;
       postfx.render(scene, camera, fx);
     }
   }
@@ -1529,7 +1856,21 @@ window.__SE__ = {
   get world() { return world; },
   get monsters() { return monsters; },
   get exitMonsterIds() { return exitMonsterIds; },
+  get postfx() { return postfx; },
+  get camera() { return camera; },
+  get renderer() { return renderer; },
   get audio() { return audio; },
+  get hide() { return hide; },
+  get nearbyBooth() { return nearbyBooth; },
+  perf: () => {
+    let lights = 0; scene.traverse((o) => { if (o.isLight && o.visible) lights++; });
+    // measure one raw scene pass (postfx resets renderer.info each pass)
+    const prevAuto = renderer.info.autoReset; renderer.info.autoReset = false; renderer.info.reset();
+    renderer.setRenderTarget(null); renderer.render(scene, camera);
+    const calls = renderer.info.render.calls, tris = renderer.info.render.triangles;
+    renderer.info.autoReset = prevAuto;
+    return { calls, tris, lights, programs: renderer.info.programs ? renderer.info.programs.length : 0, ure: [postfx.lowW, postfx.lowH], dpr: renderer.getPixelRatio(), mobile: IS_MOBILE_GPU, taps: postfx.taps };
+  },
   get time() { return time; },
   get jumpscare() { return jumpscare; },
   get winSeq() { return winSeq; },
@@ -1575,27 +1916,30 @@ window.__SE__ = {
 function boot() {
   setupTouch();
   initLoops();
-  const bar = $('loading-bar'), ltext = $('loading-text'), pct = $('loading-pct');
+  const bar = $('loading-bar');
   let texDone = 0, sndDone = 0;
-  const totalEst = 35 + 38;
+  const sndTotal = SOUND_KEYS.length || 46;
+  const totalEst = 35 + sndTotal;
   const prog = () => {
     const p = Math.min(100, Math.round((texDone + sndDone) / totalEst * 100));
     if (bar) bar.style.width = p + '%';
-    if (pct) pct.textContent = p + '%';
-    if (ltext) ltext.textContent = p < 100 ? '아오바역 데이터 불러오는 중...' : '아오바역 진입 준비 완료';
   };
   const texP = bank.init((d, t) => { texDone = t * (d / t); prog(); });
-  const sndP = audio.preload((d) => { sndDone = Math.round(d / 38 * 38); prog(); });
+  const sndP = audio.preload((d) => { sndDone = Math.round(d / sndTotal * sndTotal); prog(); });
   Promise.all([texP, sndP]).then(async () => {
     try {
-      if (ltext) ltext.textContent = '아오바역 구조물 생성 중...';
       await new Promise((r) => setTimeout(r, 30));
-      world = buildWorld(scene, bank);
+      // real CC0 metro-car model (tevy.dev "Metro Train Car" LOD1, converted to plain GLB); procedural fallback if it fails
+      let trainGltf = null;
+      try {
+        const gl = new GLTFLoader();
+        trainGltf = await gl.loadAsync(assetUrl('assets/models/metro_train.glb'));
+      } catch (e) { console.warn('train GLB unavailable, using procedural train', e); }
+      world = buildWorld(scene, bank, trainGltf);
       for (const ex of world.exits) exitMap[ex.id] = ex;
       // the restroom mirror should also see the layer-1 player body proxy
       if (world.mirror && world.mirror.camera) world.mirror.camera.layers.enable(1);
       // Pre-compile every shader program and warm up textures during loading so the intro never hitches.
-      if (ltext) ltext.textContent = '조명 · 셰이더 준비 중...';
       await new Promise((r) => setTimeout(r, 30));
       resize();
       // temporarily spawn the creatures so their materials are compiled during the warm-up as well
@@ -1605,37 +1949,40 @@ function boot() {
         if (monsters[3]) { monsters[3].x = 1.1; monsters[3].z = 30.5; monsters[3].y = 5; monsters[3].mesh.position.set(1.1, 5, 30.5); monsters[3].mesh.rotation.y = 0; }
       } catch (e) { /* ignore */ }
       try {
+        applyLightGating(0, 5, 20, 'playing');
         camera.position.set(0, 5.4, 13.5); camera.lookAt(0, 5.5, 44);
         if (typeof renderer.compileAsync === 'function') await renderer.compileAsync(scene, camera);
         else renderer.compile(scene, camera);
       } catch (e) { /* ignore compile warm-up errors */ }
-      // warm-up renders (hidden under the loading screen) — binds textures & compiles every material in view
+      // warm-up renders (hidden under the loading screen) — binds textures, compiles each light-count variant
       try {
-        const warmFx = { time: 0, chroma: 0, blurX: 0, blurY: 0, radial: 0, trail: 0, danger: 0, exhaust: 0, flash: 0, buff: 0, glitch: 0, white: 0, black: 1, power: 0, exposure: 1.0 };
+        const warmFx = { time: 0, chroma: 0, blurX: 0, blurY: 0, radial: 0, trail: 0, danger: 0, chase: 0, heart: 0, exhaust: 0, flash: 0, buff: 0, glitch: 0, white: 0, black: 1, power: 0, exposure: 1.0 };
         const warmViews = [
-          [[0, 5.4, 13.5], [0, 5.4, 44], true, false],   // concourse looking south (exits)
-          [[0, 5.4, 37], [0, 5.2, 16], true, false],     // concourse looking north (booth, north wall, ticket machines)
-          [[0, 1.65, 2.2], [0, 1.5, 8], false, false],   // platform looking at south wall / stairs / vending
-          [[-8, 1.65, 4], [-28, 1.2, 7], false, false],  // platform looking west
-          [[-24.5, 6.65, 36.5], [-29.8, 6.5, 36.5], false, true], // restroom + mirror
-          [[0, 6.4, 24], [0.5, 6.6, 30.5], true, false],           // monsters (temporary warm-up copies)
+          [[0, 1.65, -1.4], [0, 1.6, 6], false, false, 'title'],     // inside the train (title / intro lighting)
+          [[0, 5.4, 13.5], [0, 5.4, 44], true, false, 'playing'],      // concourse looking south (exits)
+          [[0, 5.4, 37], [0, 5.2, 16], true, false, 'playing'],        // concourse looking north (booths, ticket machines)
+          [[0, 1.65, 2.2], [0, 1.5, 8], false, false, 'playing'],      // platform looking at south wall / stairs / vending
+          [[-8, 1.65, 4], [-28, 1.2, 7], false, false, 'playing'],     // platform looking west
+          [[-24.5, 6.65, 36.5], [-29.8, 6.5, 36.5], false, true, 'playing'], // restroom + mirror
+          [[0, 6.4, 24], [0.5, 6.6, 30.5], true, false, 'playing'],    // monsters (temporary warm-up copies)
         ];
-        for (const [pos, look, floorOn, mirrorOn] of warmViews) {
+        for (const [pos, look, floorOn, mirrorOn, vstate] of warmViews) {
           if (world.wetFloor) world.wetFloor.visible = floorOn;
           if (world.mirror) world.mirror.visible = mirrorOn;
+          applyLightGating(pos[0], pos[1], pos[2], vstate);
           camera.position.set(pos[0], pos[1], pos[2]); camera.lookAt(look[0], look[1], look[2]);
           postfx.render(scene, camera, warmFx);
         }
-        if (world.wetFloor) world.wetFloor.visible = true;
+        if (world.wetFloor) world.wetFloor.visible = false;
         if (world.mirror) world.mirror.visible = false;
         for (const m of monsters) scene.remove(m.mesh);
         monsters = [];
       } catch (e) { /* ignore warm-up errors */ }
       postfx.resetHistory();
+      applyLightGating(0, 0, -1.5, 'title');
       enterTitle();
     } catch (err) {
       console.error('world build failed', err);
-      const l = $('loading-text'); if (l) l.textContent = '빌드 오류: ' + err.message;
       window.__SE_ERROR__ = String(err && err.stack || err);
     }
   });

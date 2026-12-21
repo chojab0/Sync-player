@@ -40,6 +40,15 @@ const SYNTH_CFG = {
   train_arrive: ['rumble', 70, 35, 3.0, 0.5],
   brake: ['creak', 950, 420, 2.0, 0.4],
   jumpscare: ['scream', 520, 1300, 0.9, 0.9],
+  // real recorded clips (synth entries below are last-resort fallbacks only)
+  train_ride: ['rumble', 70, 35, 3.0, 0.5],
+  rail_clack: ['knock', 420, 180, 0.18, 0.55],
+  wind_night: ['hiss', 520, 300, 2.0, 0.35],
+  ui_beep: ['chime', 880, 1320, 0.25, 0.35],
+  ui_click: ['click', 1200, 600, 0.08, 0.45],
+  booth_door: ['creak', 380, 180, 0.9, 0.5],
+  heart_thump: ['heartbeat', 0, 0, 0.65, 0.85],
+  breath_gasp: ['breath', 0.6, 0.0, 1.2, 0.55],
 };
 
 export class AudioManager {
@@ -99,28 +108,7 @@ export class AudioManager {
       }
       c.idx = 0;
     }
-    this._startAmbienceSynth();
-  }
-
-  _startAmbienceSynth() {
-    // Always layer a very subtle WebAudio ventilation hum (also serves as fallback bed).
-    if (!this.ctx) return;
-    try {
-      const ctx = this.ctx;
-      const bufSize = ctx.sampleRate * 2;
-      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
-      const d = buf.getChannelData(0);
-      let last = 0;
-      for (let i = 0; i < bufSize; i++) {
-        const white = Math.random() * 2 - 1;
-        last = (last + 0.02 * white) / 1.02; d[i] = last * 3.2;
-      }
-      const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
-      const filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 240;
-      const g = ctx.createGain(); g.gain.value = 0.10;
-      src.connect(filt); filt.connect(g); g.connect(ctx.destination); src.start();
-      this.humNode = { g };
-    } catch (e) { /* ignore */ }
+    // (the old constant WebAudio ventilation hum was removed — ambience is the real station recording loop)
   }
 
   setListener(x, y, z) { this.listener.x = x; this.listener.y = y; this.listener.z = z; }
@@ -134,95 +122,66 @@ export class AudioManager {
     return this.ctx;
   }
 
-  _noiseBuffer(seconds = 2) {
-    const ctx = this.ctx;
-    const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * seconds), ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    let last = 0;
-    for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 3.2; }
-    return buf;
-  }
+  /* ---------- real recorded continuous layers (HTMLAudio loops of the included mp3s) ---------- */
 
-  /** Low rumbling train ride: brown noise + sub oscillator + scheduled rail clacks. */
+  /** Train ride inside the car: real metro-interior recording with speed-driven volume / pitch + real rail clacks. */
   startTrainRumble() {
-    const ctx = this._ensureCtx(); if (!ctx || this.train) return;
-    try {
-      const src = ctx.createBufferSource(); src.buffer = this._noiseBuffer(3); src.loop = true;
-      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420; lp.Q.value = 0.7;
-      const g = ctx.createGain(); g.gain.value = 0.0;
-      src.connect(lp); lp.connect(g); g.connect(ctx.destination); src.start();
-      const sub = ctx.createOscillator(); sub.type = 'sine'; sub.frequency.value = 44;
-      const sg = ctx.createGain(); sg.gain.value = 0.0;
-      sub.connect(sg); sg.connect(ctx.destination); sub.start();
-      this.train = { src, lp, g, sub, sg, level: 1, phase: 0, on: true };
-      this.setTrainSpeed(1);
-    } catch (e) { /* ignore */ }
+    if (this.train) return;
+    const c = this._getClip('train_ride');
+    let el = null;
+    if (c.ok && c.el) {
+      el = new Audio(c.el.src); el.loop = true; el.preload = 'auto'; el.volume = 0; el.playbackRate = 1;
+      try { el.play().catch(() => {}); } catch (e) {}
+    }
+    this.train = { el, level: 1, phase: 0, on: true, targetVol: 0.48 };
+    this.setTrainSpeed(1);
   }
 
   setTrainSpeed(k) {
     if (!this.train) return;
     const t = this.train; k = Math.max(0, Math.min(1, k));
     t.level = k;
-    const now = this.ctx.currentTime;
-    try {
-      t.g.gain.setTargetAtTime(0.06 + 0.34 * k, now, 0.06);
-      t.sg.gain.setTargetAtTime(0.04 + 0.22 * k, now, 0.08);
-      t.lp.frequency.setTargetAtTime(90 + 520 * k, now, 0.08);
-      t.sub.frequency.setTargetAtTime(32 + 22 * k, now, 0.1);
-    } catch (e) {}
+    t.targetVol = Math.max(0, Math.min(1, 0.05 + 0.43 * k));
+    if (t.el) {
+      const rate = 0.74 + 0.4 * k;
+      if (Math.abs(t.el.playbackRate - rate) > 0.01) { try { t.el.playbackRate = rate; } catch (e) {} }
+    }
   }
 
   stopTrainRumble() {
     if (!this.train) return;
-    const t = this.train; t.on = false;
-    const now = this.ctx.currentTime;
-    try {
-      t.g.gain.setTargetAtTime(0.0, now, 0.12);
-      t.sg.gain.setTargetAtTime(0.0, now, 0.12);
-      setTimeout(() => { try { t.src.stop(); t.sub.stop(); } catch (e) {} }, 900);
-    } catch (e) {}
+    const t = this.train; t.on = false; t.targetVol = 0; t.stopAt = performance.now() + 1100;
     this.train = null;
+    // keep fading/pausing the detached element
+    const fade = () => {
+      if (!t.el) return;
+      try { t.el.volume = Math.max(0, t.el.volume - 0.07); } catch (e) {}
+      if (t.el.volume > 0.01 && performance.now() < t.stopAt) setTimeout(fade, 45);
+      else { try { t.el.pause(); } catch (e) {} }
+    };
+    fade();
   }
 
   _railClack(vol) {
-    const ctx = this.ctx; if (!ctx) return;
-    try {
-      const now = ctx.currentTime;
-      const len = Math.ceil(ctx.sampleRate * 0.09);
-      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-      const d = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) { const t = i / len; d[i] = (Math.random() * 2 - 1) * Math.exp(-t * 14) * (i < 12 ? i / 12 : 1); }
-      const src = ctx.createBufferSource(); src.buffer = buf;
-      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 190 + Math.random() * 60; f.Q.value = 1.4;
-      const g = ctx.createGain(); g.gain.value = vol;
-      src.connect(f); f.connect(g); g.connect(ctx.destination); src.start(now);
-      const o = ctx.createOscillator(); o.type = 'sine';
-      o.frequency.setValueAtTime(72, now); o.frequency.exponentialRampToValueAtTime(40, now + 0.1);
-      const og = ctx.createGain(); og.gain.setValueAtTime(vol * 0.9, now); og.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
-      o.connect(og); og.connect(ctx.destination); o.start(now); o.stop(now + 0.13);
-    } catch (e) {}
+    if (!this.unlocked) return;
+    this.play('rail_clack', { volume: Math.max(0.05, Math.min(1, vol * 1.6)), rate: 0.85 + Math.random() * 0.3 });
   }
 
-  /** Open night wind at the exit stairs. */
+  /** Open night wind at the exit stairs — real wind recording loop. */
   startWind() {
-    const ctx = this._ensureCtx(); if (!ctx || this.wind) return;
-    try {
-      const src = ctx.createBufferSource(); src.buffer = this._noiseBuffer(3); src.loop = true;
-      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 520; bp.Q.value = 0.5;
-      const g = ctx.createGain(); g.gain.value = 0.0;
-      src.connect(bp); bp.connect(g); g.connect(ctx.destination); src.start();
-      g.gain.setTargetAtTime(0.28, ctx.currentTime, 0.5);
-      this.wind = { src, bp, g };
-    } catch (e) {}
+    if (this.wind) return;
+    const c = this._getClip('wind_night');
+    let el = null;
+    if (c.ok && c.el) {
+      el = new Audio(c.el.src); el.loop = true; el.preload = 'auto'; el.volume = 0;
+      try { el.play().catch(() => {}); } catch (e) {}
+    }
+    this.wind = { el, targetVol: 0.34, on: true };
   }
 
   stopWind() {
     if (!this.wind) return;
-    const w = this.wind; this.wind = null;
-    try {
-      w.g.gain.setTargetAtTime(0.0, this.ctx.currentTime, 0.3);
-      setTimeout(() => { try { w.src.stop(); } catch (e) {} }, 1200);
-    } catch (e) {}
+    const w = this.wind; w.on = false; w.targetVol = 0; w.stopAt = performance.now() + 1400;
   }
 
   _getClip(name) {
@@ -433,24 +392,24 @@ export class AudioManager {
     } catch (e) { /* ignore */ }
   }
 
+  /** UI beeps now play real recorded clips (ui_click / ui_beep) instead of an oscillator. */
   uiBeep(freq = 880, dur = 0.08, vol = 0.15) {
     if (!this.unlocked) return;
-    if (!this.ctx) { try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); } catch (e) { return; } }
-    const ctx = this.ctx; if (!ctx) return;
-    try {
-      const o = ctx.createOscillator(); const g = ctx.createGain();
-      o.type = 'square'; o.frequency.value = freq;
-      g.gain.setValueAtTime(vol, ctx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
-      o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + dur + 0.02);
-    } catch (e) {}
+    const v = Math.max(0.05, Math.min(1, vol * 5.5));
+    if (freq <= 300) this.play('ui_click', { volume: v * 0.85, rate: 0.72 });
+    else if (freq < 1200) this.play('ui_beep', { volume: v, rate: Math.max(0.7, Math.min(1.35, freq / 880)) });
+    else this.play('ui_beep', { volume: v * 0.9, rate: Math.min(1.6, freq / 1100) });
   }
 
   update(dt) {
     for (const l of this.loops) l.update(dt);
-    // train ride: rhythmic rail clacks + speed-driven pitch
+    // train ride: real loop fades toward target volume; rhythmic real rail clacks follow the speed
     if (this.train && this.train.on) {
       const t = this.train;
+      if (t.el) {
+        const cur = t.el.volume;
+        try { t.el.volume = Math.max(0, Math.min(1, cur + (t.targetVol - cur) * Math.min(1, dt * 6))); } catch (e) {}
+      }
       t.phase += dt * (1.1 + 4.4 * t.level);
       if (t.phase >= 1) {
         t.phase -= 1;
@@ -458,13 +417,18 @@ export class AudioManager {
         if (t.level > 0.03) { this._railClack(v); }
         if (t.level > 0.25) setTimeout(() => { this._railClack(v * 0.7); }, 78);
       }
-      // slight speed drop as the train brakes is driven from main via setTrainSpeed
     }
-    if (this.wind && this.ctx) {
-      try {
-        const t = this.ctx.currentTime;
-        this.wind.bp.frequency.setTargetAtTime(480 + Math.sin(t * 1.3) * 190 + Math.sin(t * 0.47) * 90, t, 0.2);
-      } catch (e) {}
+    // wind loop fade (in and out)
+    if (this.wind) {
+      const w = this.wind;
+      if (w.el) {
+        const cur = w.el.volume;
+        try { w.el.volume = Math.max(0, Math.min(1, cur + (w.targetVol - cur) * Math.min(1, dt * 2.5))); } catch (e) {}
+      }
+      if (!w.on && performance.now() > (w.stopAt || 0)) {
+        if (w.el) { try { w.el.pause(); } catch (e) {} }
+        this.wind = null;
+      }
     }
   }
 }

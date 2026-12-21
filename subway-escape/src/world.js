@@ -1,5 +1,28 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/** Coarse-pointer / touch devices (iPhone, Android) — used to pick the light GPU presets. */
+export const IS_MOBILE_GPU = typeof window !== 'undefined' && typeof navigator !== 'undefined' &&
+  (((window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints || 0) > 0));
+
+/** Merge a list of {geo,x,y,z,rx,ry,rz,sx,sy,sz} into one mesh (cuts static draw calls). */
+function mergedMesh(parent, parts, mat) {
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  const p = new THREE.Vector3(), s = new THREE.Vector3();
+  const geos = parts.map((it) => {
+    const g = it.geo;
+    e.set(it.rx || 0, it.ry || 0, it.rz || 0); q.setFromEuler(e);
+    p.set(it.x || 0, it.y || 0, it.z || 0); s.set(it.sx || 1, it.sy || 1, it.sz || 1);
+    m4.compose(p, q, s); g.applyMatrix4(m4);
+    return g;
+  });
+  const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
+  if (geos.length > 1) for (const g of geos) g.dispose();
+  const mesh = new THREE.Mesh(merged, mat);
+  parent.add(mesh);
+  return mesh;
+}
 
 /* ------------------------------------------------------------------ */
 /* helpers                                                             */
@@ -395,16 +418,6 @@ function timetableTex() {
   });
 }
 
-function safeSignTex() {
-  return makeCanvasTexture(512, 128, (ctx, w, h) => {
-    ctx.fillStyle = '#080808'; ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#f3f3f0'; ctx.lineWidth = 6; ctx.strokeRect(4, 4, w - 8, h - 8);
-    ctx.fillStyle = '#f3f3f0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `900 46px ${FONT}`; ctx.fillText('안전구역  SAFE ZONE', w / 2, 46);
-    ctx.font = `600 24px ${FONT}`; ctx.fillStyle = '#c9c9c5'; ctx.fillText('괴물이 들어올 수 없습니다', w / 2, 94);
-  });
-}
-
 /* ------------------------------------------------------------------ */
 /* custom reflector shaders                                            */
 /* ------------------------------------------------------------------ */
@@ -524,7 +537,7 @@ const MIRROR_SHADER = {
 /* ------------------------------------------------------------------ */
 /* main world builder                                                  */
 /* ------------------------------------------------------------------ */
-export function buildWorld(scene, bank) {
+export function buildWorld(scene, bank, trainGltf) {
   const world = {
     colliders: [],
     lamps: [],
@@ -532,7 +545,8 @@ export function buildWorld(scene, bank) {
     exits: [],
     waypoints: [],
     graph: [],
-    safeZone: { minX: -4.8, maxX: 4.8, minZ: 18.35, maxZ: 23.8, doorX: 0, doorZ: 24.0 },
+    phoneBooths: [],
+    gatedLights: [],
     restroom: { minX: -29.9, maxX: -21.2, minZ: 30.2, maxZ: 43.0 },
     mirror: null,
     wetFloor: null,
@@ -616,18 +630,13 @@ export function buildWorld(scene, bank) {
   }
   // platform ceiling
   addMesh(quad(64, 8, 2.4, 2.4), M.ceiling, 0, 5.0, 4, Math.PI / 2);
-  // ceiling beams
-  for (let bx = -30; bx <= 30; bx += 6) {
-    addMesh(new THREE.BoxGeometry(0.28, 0.34, 8), M.concreteDark, bx, 4.8, 4);
-  }
+  // ceiling beams (merged: 11 meshes → 1)
+  mergedMesh(scene, (() => { const a = []; for (let bx = -30; bx <= 30; bx += 6) a.push({ geo: new THREE.BoxGeometry(0.28, 0.34, 8), x: bx, y: 4.8, z: 4 }); return a; })(), M.concreteDark);
   // ceiling pipes (platform)
   for (const [pz, py, pr, pm] of [[7.25, 4.84, 0.075, M.rust], [6.85, 4.86, 0.05, M.metalDark], [6.5, 4.84, 0.11, M.rustDark], [2.2, 4.86, 0.05, M.metalDark]]) {
     addMesh(new THREE.CylinderGeometry(pr, pr, 63, 10), pm, 0, py, pz, 0, 0, Math.PI / 2);
   }
-  for (let px = -28; px <= 28; px += 4) {
-    addMesh(new THREE.BoxGeometry(0.06, 0.24, 0.24), M.metalDark, px, 4.9, 7.25);
-    addMesh(new THREE.BoxGeometry(0.06, 0.3, 0.3), M.metalDark, px, 4.9, 6.5);
-  }
+  mergedMesh(scene, (() => { const a = []; for (let px = -28; px <= 28; px += 4) { a.push({ geo: new THREE.BoxGeometry(0.06, 0.24, 0.24), x: px, y: 4.9, z: 7.25 }); a.push({ geo: new THREE.BoxGeometry(0.06, 0.3, 0.3), x: px, y: 4.9, z: 6.5 }); } return a; })(), M.metalDark);
   // south wall at Z=8 facing -Z, with stair openings
   const wallSegsZ = [[-32, -27.5], [-20, 20], [27.5, 32]];
   for (const [x0, x1] of wallSegsZ) {
@@ -653,7 +662,9 @@ export function buildWorld(scene, bank) {
   for (let i = 0; i < 32; i++) addMesh(new THREE.BoxGeometry(3.2, 0.1, 0.24), M.concreteDark, -31 + i * 2.0, -1.06, -1.7);
 
   /* ---------------- TRAIN ---------------- */
-  buildTrain(scene, M, bank, world, addMesh, addCollider, quad, boxGeo, tex);
+  // Real CC0 metro-car GLB (tevy.dev "Metro Train Car" LOD1) when it loaded; procedural car as fallback.
+  if (trainGltf) buildTrainGLB(scene, M, bank, world, trainGltf, addMesh, addCollider, quad, boxGeo, tex);
+  else buildTrain(scene, M, bank, world, addMesh, addCollider, quad, boxGeo, tex);
 
   /* ---------------- STAIRS ---------------- */
   buildStairs(scene, M, world, addMesh, addCollider, quad, boxGeo, -23.75);
@@ -674,9 +685,11 @@ export function buildWorld(scene, bank) {
   addMesh(quad(60, 28, 2.4, 2.4), M.ceilingDark, 0, 10.2, 30, Math.PI / 2);
   addMesh(quad(7.6, 8, 2.4, 2.4), M.ceilingDark, -23.75, 10.2, 12, Math.PI / 2);
   addMesh(quad(7.6, 8, 2.4, 2.4), M.ceilingDark, 23.75, 10.2, 12, Math.PI / 2);
-  // ceiling concrete ribs
-  for (const cx of [-24, -12, 0, 12, 24]) addMesh(new THREE.BoxGeometry(0.35, 0.4, 28), M.concreteDark, cx, 10.0, 30);
-  for (const cz of [20, 29, 38]) addMesh(new THREE.BoxGeometry(60, 0.32, 0.35), M.concreteDark, 0, 10.02, cz);
+  // ceiling concrete ribs (merged: 8 meshes → 1)
+  mergedMesh(scene, [
+    ...[-24, -12, 0, 12, 24].map((cx) => ({ geo: new THREE.BoxGeometry(0.35, 0.4, 28), x: cx, y: 10.0, z: 30 })),
+    ...[20, 29, 38].map((cz) => ({ geo: new THREE.BoxGeometry(60, 0.32, 0.35), x: 0, y: 10.02, z: cz })),
+  ], M.concreteDark);
 
   // north wall Z=16 facing +Z (stair openings)
   for (const [x0, x1] of [[-30, -27.5], [-20, 20], [27.5, 30]]) {
@@ -717,15 +730,19 @@ export function buildWorld(scene, bank) {
   pipeX(43.4, 9.80, 0.09, M.rustDark); pipeX(42.95, 9.86, 0.055, M.metal); pipeX(42.55, 9.84, 0.045, M.redPaint);
   const pipeZ = (x, y, r, mat) => addMesh(new THREE.CylinderGeometry(r, r, 27.4, 10), mat, x, y, 30, Math.PI / 2, 0, 0);
   pipeZ(-28.9, 9.84, 0.07, M.rust); pipeZ(28.9, 9.84, 0.07, M.rust); pipeZ(-6.1, 9.88, 0.05, M.metalDark); pipeZ(6.1, 9.88, 0.05, M.metalDark);
-  // pipe brackets & flanges
-  for (let px = -27; px <= 27; px += 4.5) {
-    addMesh(new THREE.BoxGeometry(0.07, 0.3, 0.7), M.metalDark, px, 9.9, 17.15);
-    addMesh(new THREE.BoxGeometry(0.07, 0.3, 0.55), M.metalDark, px, 9.9, 42.95);
-    addMesh(new THREE.CylinderGeometry(0.14, 0.14, 0.07, 10), M.metalDark, px + 1.7, 9.82, 17.75, 0, 0, Math.PI / 2);
+  // pipe brackets, flanges & cable-tray hangers (merged: ~50 meshes → 1)
+  {
+    const parts = [];
+    for (let px = -27; px <= 27; px += 4.5) {
+      parts.push({ geo: new THREE.BoxGeometry(0.07, 0.3, 0.7), x: px, y: 9.9, z: 17.15 });
+      parts.push({ geo: new THREE.BoxGeometry(0.07, 0.3, 0.55), x: px, y: 9.9, z: 42.95 });
+      parts.push({ geo: new THREE.CylinderGeometry(0.14, 0.14, 0.07, 10), x: px + 1.7, y: 9.82, z: 17.75, rz: Math.PI / 2 });
+      parts.push({ geo: new THREE.BoxGeometry(0.04, 0.34, 0.04), x: Math.max(-28, Math.min(28, Math.round(px / 7) * 7)), y: 9.86, z: 29.2 });
+    }
+    mergedMesh(scene, parts, M.metalDark);
   }
   // hanging cable tray
   addMesh(new THREE.BoxGeometry(59, 0.06, 0.36), M.metalDark, 0, 9.72, 29.2);
-  for (let px = -28; px <= 28; px += 7) addMesh(new THREE.BoxGeometry(0.04, 0.34, 0.04), M.metalDark, px, 9.86, 29.2);
 
   /* ---------------- PILLARS ---------------- */
   const hazMat = new THREE.MeshStandardMaterial({ map: hazardTex(), roughness: 0.7, metalness: 0.15 });
@@ -740,9 +757,6 @@ export function buildWorld(scene, bank) {
       addCollider(px - 0.5, px + 0.5, 5, 10.2, pz - 0.5, pz + 0.5);
     }
   }
-
-  /* ---------------- SAFE BOOTH ---------------- */
-  buildSafeBooth(scene, M, bank, world, addMesh, addCollider, quad, boxGeo, tex, cctvTex, safeSignTex, timetableTex);
 
   /* ---------------- RESTROOM + MIRROR ---------------- */
   buildRestroom(scene, M, bank, world, addMesh, addCollider, quad, boxGeo, tex, graffitiTex);
@@ -772,7 +786,7 @@ export function buildWorld(scene, bank) {
 
   /* ---------------- PROPS / SIGNAGE ---------------- */
   buildProps(scene, M, bank, world, addMesh, addCollider, quad, boxGeo, tex, {
-    stationSignTex, dirSignTex, clockTex, hazardTex, routeMapTex, ticketFrontTex, shutterSignTex, wetFloorSignTex, timetableTex, safeSignTex,
+    stationSignTex, dirSignTex, clockTex, hazardTex, routeMapTex, ticketFrontTex, shutterSignTex, wetFloorSignTex, timetableTex,
   });
 
   /* ---------------- PLAYER PROXY (visible only in the restroom mirror) ---------------- */
@@ -796,8 +810,9 @@ function buildWetFloor(scene, bank, world) {
     fragmentShader: WET_FLOOR_SHADER.fragmentShader,
   };
   const floor = new Reflector(geo, {
-    clipBias: 0.004, textureWidth: 320, textureHeight: 184, color: 0xffffff, shader, multisample: 0,
+    clipBias: 0.004, textureWidth: IS_MOBILE_GPU ? 256 : 384, textureHeight: IS_MOBILE_GPU ? 144 : 216, color: 0xffffff, shader, multisample: 0,
   });
+  floor.visible = false;
   floor.material.uniforms.color.value.set(0xdfe6ee);
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, 5.0, 30);
@@ -808,7 +823,118 @@ function buildWetFloor(scene, bank, world) {
 }
 
 /* ================================================================== */
-/* TRAIN (with tunnel windows for the cinematic intro)                 */
+/* TRAIN — real CC0 metro car GLB (tevy.dev Metro Train Car LOD1)      */
+/* ================================================================== */
+function buildTrainGLB(scene, M, bank, world, gltf, addMesh, addCollider, quad, boxGeo, tex) {
+  const root = gltf.scene;
+  // Model axes: local Z = car length (19.6 m), local X = width (2.84 m), interior floor y=1.74, ceiling y=3.88.
+  // World: car length along +X (rotate 90°), platform-side wall (local -X) faces +Z, door R2 centred on x=0.
+  const PX = -1.55, PY = -1.74, PZ = -1.45;
+  root.position.set(PX, PY, PZ);
+  root.rotation.y = Math.PI / 2;
+  root.updateMatrixWorld(true);
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x9fb4bd, transparent: true, opacity: 0.22, roughness: 0.08, metalness: 0.4, side: THREE.DoubleSide, depthWrite: false });
+  let lampMat = null, ceilMat = null, screenMat = null;
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const mat = o.material; if (!mat) return;
+    const n = mat.name || '';
+    if (n === 'glass' || (mat.transmission !== undefined && mat.transmission > 0)) {
+      o.material = glassMat; o.renderOrder = 3; return;
+    }
+    mat.side = THREE.FrontSide; // interior + exterior share the shell meshes; single-sided is fine & cheaper
+    if (n === 'lamp') { mat.emissiveIntensity = 1.8; lampMat = mat; }
+    else if (n === 'ceiling') { mat.emissiveIntensity = 0.95; ceilMat = mat; }
+    else if (n === 'screen') { mat.emissiveIntensity = 1.5; screenMat = mat; }
+    else if (n === 'beacon' || n === 'red') { mat.emissiveIntensity = 1.3; mat.emissive.setHex(0xff5a20); }
+    else if (n === 'body') { mat.color.setHex(0xb4bcc4); mat.metalness = 0.85; mat.roughness = 0.9; }
+  });
+  scene.add(root);
+  root.updateMatrixWorld(true);
+
+  // ---- sliding platform-side door pair (door_R2a / door_R2b) → wrapper groups driven by main.js ----
+  const leafL = root.getObjectByName('door_R2b'); // closed at world x ≈ -0.34
+  const leafR = root.getObjectByName('door_R2a'); // closed at world x ≈ +0.34
+  const left = new THREE.Group(); left.position.set(-0.475, 0, 0);
+  const right = new THREE.Group(); right.position.set(0.475, 0, 0);
+  scene.add(left, right);
+  scene.updateMatrixWorld(true);
+  if (leafL) left.attach(leafL);
+  if (leafR) right.attach(leafR);
+  world.trainDoor = { left, right, open: 0, target: 0, openAmount: 0, setOpen(v) { this.target = v; } };
+  world.doorCollider = addCollider(-0.66, 0.66, 0, 2.2, -0.30, 0.10, 'trainDoor');
+
+  // ---- tunnel scrims (scroll past the windows while the train rides in; hidden once the doors open) ----
+  const tTex = tunnelTex();
+  const tunnelMat = new THREE.MeshBasicMaterial({ map: tTex, toneMapped: false, color: 0x20242a, side: THREE.DoubleSide });
+  world.tunnel = { mat: tunnelMat, speed: 0, tex: tTex, baseColor: new THREE.Color(0x20242a), doorMats: [] };
+  world.trainScrims = [
+    new THREE.Mesh(new THREE.PlaneGeometry(26, 3.3), tunnelMat),
+    new THREE.Mesh(new THREE.PlaneGeometry(26, 3.3), tunnelMat),
+  ];
+  world.trainScrims[0].position.set(-1.5, 1.75, -0.015); world.trainScrims[0].rotation.y = Math.PI;
+  world.trainScrims[1].position.set(-1.5, 1.75, -2.92);
+  for (const s of world.trainScrims) { s.renderOrder = 1; s.visible = false; scene.add(s); }
+
+  // ---- interior extras: overhead bars + swinging hanging straps, LED destination strip, door stickers ----
+  world.trainStraps = [];
+  const strapMat = new THREE.MeshStandardMaterial({ color: 0xe4e0d2, roughness: 0.65, metalness: 0.05 });
+  const strapGeo = mergeGeometries([
+    new THREE.CylinderGeometry(0.008, 0.008, 0.15, 5).translate(0, -0.075, 0),
+    new THREE.TorusGeometry(0.058, 0.012, 5, 12).translate(0, -0.19, 0),
+  ], false);
+  for (const zr of [-1.05, -1.95]) {
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 11.6, 8), M.metal);
+    bar.rotation.z = Math.PI / 2; bar.position.set(-0.8, 2.06, zr); scene.add(bar);
+    for (let i = 0; i < 7; i++) {
+      const px = -4.6 + i * 1.45;
+      if (Math.abs(px) < 0.6) continue; // keep the doorway view clear
+      const pivot = new THREE.Group(); pivot.position.set(px, 2.05, zr);
+      pivot.add(new THREE.Mesh(strapGeo, strapMat)); scene.add(pivot);
+      world.trainStraps.push({ pivot, phase: i * 0.9 + zr });
+    }
+  }
+  // LED destination strip inside, above the platform door (facing into the car) — small like a real car display
+  const ledTex = makeCanvasTexture(512, 96, (ctx, w, h) => {
+    ctx.fillStyle = '#05070a'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#ff9a2e'; ctx.font = `900 42px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('各駅停車  青葉  終点', w / 2, h / 2 - 2);
+    ctx.fillStyle = '#59ff9c'; ctx.font = '700 20px monospace'; ctx.fillText('AOBA  ←  LOCAL  00:17', w / 2, h - 14);
+    for (let y = 0; y < h; y += 4) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, y, w, 1); }
+  });
+  const led = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.13), new THREE.MeshBasicMaterial({ map: ledTex, toneMapped: false }));
+  led.position.set(0, 2.035, -0.322); led.rotation.y = Math.PI; scene.add(led);
+  // door warning stickers on the fixed wall beside the door
+  const stickerTex = makeCanvasTexture(128, 160, (ctx, w, h) => {
+    ctx.fillStyle = '#e8c81e'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#151515'; ctx.lineWidth = 8; ctx.strokeRect(4, 4, w - 8, h - 8);
+    ctx.fillStyle = '#151515'; ctx.font = `900 28px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('ドア', w / 2, 44); ctx.fillText('注意', w / 2, 80);
+    ctx.font = `800 18px ${FONT}`; ctx.fillText('출입문 주의', w / 2, 120); ctx.font = '700 14px monospace'; ctx.fillText('CAUTION', w / 2, 144);
+  });
+  const stickerMat = new THREE.MeshBasicMaterial({ map: stickerTex, toneMapped: false });
+  for (const sx of [-0.93, 0.93]) {
+    const st = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.25), stickerMat);
+    st.position.set(sx, 1.62, -0.306); st.rotation.y = Math.PI; scene.add(st);
+  }
+  // train lamp records → flicker with the ride
+  if (lampMat) world.lamps.push({ mat: lampMat, light: null, baseIntensity: 0, baseEmissive: 1.8, group: 'train', name: 'trainLamp' });
+  if (ceilMat) world.lamps.push({ mat: ceilMat, light: null, baseIntensity: 0, baseEmissive: 0.95, group: 'train', name: 'trainCeil' });
+
+  // ---- colliders for the new car (car spans x -11.4 .. 8.3, aisle leads straight out the x=0 door) ----
+  addCollider(-11.6, -0.66, 0, 3.4, -0.30, 0.06, 'train');
+  addCollider(0.66, 8.5, 0, 3.4, -0.30, 0.06, 'train');
+  addCollider(-11.6, 8.5, 0, 3.4, -2.95, -2.62, 'train');
+  addCollider(-11.6, -11.2, 0, 3.4, -2.95, 0.06, 'train');
+  addCollider(8.15, 8.6, 0, 3.4, -2.95, 0.06, 'train');
+  addCollider(-11.4, -0.95, 0, 0.75, -0.78, -0.32, 'bench');
+  addCollider(0.95, 8.2, 0, 0.75, -0.78, -0.32, 'bench');
+  addCollider(-11.4, 8.2, 0, 0.75, -2.62, -2.16, 'bench');
+  // platform edge gap next to the shorter car
+  addCollider(-14.5, -11.3, 0, 5, -0.6, -0.05, 'edge');
+  addCollider(8.25, 14.5, 0, 5, -0.6, -0.05, 'edge');
+}
+
+/* ================================================================== */
+/* TRAIN (procedural fallback if the GLB is unavailable)               */
 /* ================================================================== */
 function buildTrain(scene, M, bank, world, addMesh, addCollider, quad, boxGeo, tex) {
   const L = 29, H = 3.4;
@@ -979,12 +1105,16 @@ function buildTrain(scene, M, bank, world, addMesh, addCollider, quad, boxGeo, t
 function buildStairs(scene, M, world, addMesh, addCollider, quad, boxGeo, cx) {
   const W = 7.5, z0 = 8, z1 = 16, steps = 30;
   const rise = 5 / steps, run = 8 / steps;
+  // merged into 2 draw calls per stairwell (was 60 meshes)
+  const stepParts = [], stripParts = [];
   for (let i = 0; i < steps; i++) {
     const h = (i + 1) * rise;
     const zc = z0 + (i + 0.5) * run;
-    addMesh(boxGeo(W, h, run + 0.01, 1.4), M.concrete, cx, h / 2, zc);
-    addMesh(new THREE.BoxGeometry(W - 0.1, 0.03, 0.07), M.yellowLine, cx, h + 0.016, zc - run / 2 + 0.035);
+    stepParts.push({ geo: boxGeo(W, h, run + 0.01, 1.4), x: cx, y: h / 2, z: zc });
+    stripParts.push({ geo: new THREE.BoxGeometry(W - 0.1, 0.03, 0.07), x: cx, y: h + 0.016, z: zc - run / 2 + 0.035 });
   }
+  mergedMesh(scene, stepParts, M.concrete);
+  mergedMesh(scene, stripParts, M.yellowLine);
   const H = 10.2;
   addMesh(quad(8, H, 2.4, 2.4), M.wallWhite, cx - W / 2, H / 2, 12, 0, Math.PI / 2);
   addMesh(quad(8, H, 2.4, 2.4), M.wallWhite, cx + W / 2, H / 2, 12, 0, -Math.PI / 2);
@@ -1010,143 +1140,6 @@ function buildStairs(scene, M, world, addMesh, addCollider, quad, boxGeo, cx) {
     }
   }
   world.lamps.push({ mat: stripMat, light: null, baseIntensity: 0, baseEmissive: 1.15, group: 'stair', name: 'stairStrip' });
-}
-
-/* ================================================================== */
-/* SAFE BOOTH (station office / customer center)                       */
-/* ================================================================== */
-function buildSafeBooth(scene, M, bank, world, addMesh, addCollider, quad, boxGeo, tex, cctvTex, safeSignTex, timetableTex) {
-  const x0 = -5, x1 = 5, z0 = 18, z1 = 24, fy = 5, H = 3.2, top = fy + H;
-  // floor mat + threshold strip
-  addMesh(quad(9.4, 5.5, 1.2, 1.2), new THREE.MeshStandardMaterial({ color: 0x20262b, roughness: 0.85 }), 0, fy + 0.016, 21, -Math.PI / 2);
-  addMesh(quad(9.4, 0.16, 0.2, 0.2), new THREE.MeshStandardMaterial({ color: 0xd8d8d2, roughness: 0.6 }), 0, fy + 0.019, 23.6, -Math.PI / 2);
-  // glass walls: front Z=24 with door opening X -1..1
-  addMesh(quad(4, 3.0, 2, 2), M.glass, -3, fy + 1.55, z1 - 0.04);
-  addMesh(quad(4, 3.0, 2, 2), M.glass, 3, fy + 1.55, z1 - 0.04);
-  addMesh(quad(2, 0.8, 1, 1), M.glass, 0, top - 0.35, z1 - 0.04);
-  addMesh(quad(5.9, 3.0, 2, 2), M.glass, x0 + 0.04, fy + 1.55, 21, 0, Math.PI / 2);
-  addMesh(quad(5.9, 3.0, 2, 2), M.glass, x1 - 0.04, fy + 1.55, 21, 0, -Math.PI / 2);
-  // glass kick plates (dark lower band)
-  addMesh(new THREE.BoxGeometry(4, 0.36, 0.04), M.metalDark, -3, fy + 0.18, z1 - 0.05);
-  addMesh(new THREE.BoxGeometry(4, 0.36, 0.04), M.metalDark, 3, fy + 0.18, z1 - 0.05);
-  addMesh(new THREE.BoxGeometry(0.04, 0.36, 5.9), M.metalDark, x0 + 0.05, fy + 0.18, 21);
-  addMesh(new THREE.BoxGeometry(0.04, 0.36, 5.9), M.metalDark, x1 - 0.05, fy + 0.18, 21);
-  // glass reflection streaks (subtle diagonal)
-  const streakMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.022, depthWrite: false });
-  for (const [sx, sz, ry] of [[-3.4, z1 - 0.06, 0], [3.6, z1 - 0.06, 0], [x1 - 0.06, 20.4, Math.PI / 2], [x0 + 0.06, 21.6, Math.PI / 2]]) {
-    const st = addMesh(new THREE.PlaneGeometry(0.55, 2.4), streakMat, sx, fy + 1.6, sz, 0, ry, 0.5);
-    st.renderOrder = 2;
-  }
-  // roof & back wall
-  addMesh(boxGeo(10.5, 0.28, 6.5, 1.0), M.metalDark, 0, top + 0.14, 21);
-  addMesh(quad(10.2, 0.25, 1, 1), new THREE.MeshStandardMaterial({ color: 0x1e2125, roughness: 0.8 }), 0, top - 0.01, 21, Math.PI / 2);
-  addMesh(quad(10, 3.2, 2, 2), M.wallWhite, 0, fy + 1.6, z0 + 0.06, 0, 0);
-  addMesh(quad(10, 1.15, 1.6, 1.15), M.wallWainscot, 0, fy + 0.58, z0 + 0.085, 0, 0);
-  // metal frames
-  const fr = M.frame;
-  const bar = (w, h, d, x, y, z) => addMesh(new THREE.BoxGeometry(w, h, d), fr, x, y, z);
-  bar(0.1, 3.2, 0.12, x0, fy + 1.6, z1); bar(0.1, 3.2, 0.12, x1, fy + 1.6, z1);
-  bar(0.1, 3.2, 0.12, -1, fy + 1.6, z1); bar(0.1, 3.2, 0.12, 1, fy + 1.6, z1);
-  bar(10.2, 0.12, 0.14, 0, top, z1); bar(10.2, 0.1, 0.12, 0, fy + 3.05, z1);
-  bar(2.1, 0.1, 0.14, 0, fy + 2.45, z1);
-  bar(0.12, 3.2, 0.1, x0, fy + 1.6, 21); bar(0.12, 3.2, 0.1, x1, fy + 1.6, 21);
-  bar(0.12, 3.2, 6.1, x0, fy + 1.6, 21); bar(0.12, 3.2, 6.1, x1, fy + 1.6, 21);
-  bar(0.12, 3.2, 0.12, x0, fy + 1.6, z0 + 0.14); bar(0.12, 3.2, 0.12, x1, fy + 1.6, z0 + 0.14);
-  // colliders
-  addCollider(x0 - 0.15, -1, fy, top + 0.3, z1 - 0.22, z1 + 0.12, 'boothGlass');
-  addCollider(1, x1 + 0.15, fy, top + 0.3, z1 - 0.22, z1 + 0.12, 'boothGlass');
-  addCollider(x0 - 0.15, x0 + 0.12, fy, top + 0.3, z0, z1, 'boothGlass');
-  addCollider(x1 - 0.12, x1 + 0.15, fy, top + 0.3, z0, z1, 'boothGlass');
-  addCollider(x0, x1, fy, top + 0.3, z0 - 0.1, z0 + 0.18, 'boothGlass');
-
-  // ---- desk / counter along the back wall + side return ----
-  addMesh(boxGeo(7.6, 0.86, 0.72, 1.2), new THREE.MeshStandardMaterial({ color: 0x5a5e62, roughness: 0.5, metalness: 0.35 }), 0, fy + 0.43, z0 + 0.62);
-  addMesh(boxGeo(7.8, 0.06, 0.86, 1.2), new THREE.MeshStandardMaterial({ color: 0xd4d2c8, roughness: 0.45, metalness: 0.1 }), 0, fy + 0.89, z0 + 0.62);
-  // desk front modesty panel
-  addMesh(new THREE.BoxGeometry(7.6, 0.6, 0.04), M.metalDark, 0, fy + 0.35, z0 + 0.99);
-  addCollider(-3.9, 3.9, fy, fy + 0.95, z0 + 0.26, z0 + 1.05, 'counter');
-  // side desk return (west)
-  addMesh(boxGeo(0.66, 0.86, 2.4, 1.2), new THREE.MeshStandardMaterial({ color: 0x5a5e62, roughness: 0.5, metalness: 0.35 }), x0 + 0.55, fy + 0.43, 20.1);
-  addMesh(boxGeo(0.78, 0.06, 2.5, 1.2), new THREE.MeshStandardMaterial({ color: 0xd4d2c8, roughness: 0.45, metalness: 0.1 }), x0 + 0.55, fy + 0.89, 20.1);
-  addCollider(x0 + 0.1, x0 + 0.95, fy, fy + 0.95, 18.8, 21.4, 'counter');
-
-  // ---- CRT / LCD CCTV monitors with unique feeds ----
-  const camDefs = [
-    { id: 1, title: 'PLATFORM W', fig: false, x: -2.55, y: fy + 1.52, z: z0 + 0.42 },
-    { id: 2, title: 'CONCOURSE', fig: false, x: -1.15, y: fy + 1.55, z: z0 + 0.42 },
-    { id: 3, title: 'STAIR E', fig: true, x: 0.30, y: fy + 1.52, z: z0 + 0.42 },
-    { id: 4, title: 'EXIT 3', fig: false, x: 1.80, y: fy + 1.55, z: z0 + 0.42 },
-  ];
-  for (const c of camDefs) {
-    const mat = new THREE.MeshBasicMaterial({ map: cctvTex(c.id, c.title, c.fig), toneMapped: false });
-    world.monitorMats.push(mat);
-    // monitor body (CRT: deep box + screen 5mm in front of the bezel)
-    const body = addMesh(new THREE.BoxGeometry(0.76, 0.62, 0.34), new THREE.MeshStandardMaterial({ color: 0x2a2c2f, roughness: 0.6, metalness: 0.2 }), c.x, c.y, z0 + 0.63);
-    body.rotation.x = 0.04;
-    addMesh(new THREE.PlaneGeometry(0.66, 0.5), mat, c.x, c.y + 0.008, z0 + 0.808, -0.015, 0);
-    // stand
-    addMesh(new THREE.CylinderGeometry(0.05, 0.14, 0.1, 10), M.metalDark, c.x, fy + 1.18, z0 + 0.66);
-  }
-  // monitor glow on desk
-  addMesh(new THREE.PlaneGeometry(2.6, 0.3), new THREE.MeshBasicMaterial({ color: 0x9fd6d8, transparent: true, opacity: 0.08, depthWrite: false }), -0.3, fy + 0.93, z0 + 0.8, -Math.PI / 2);
-
-  // ---- desk props ----
-  // keyboard + mouse
-  addMesh(new THREE.BoxGeometry(0.52, 0.03, 0.18), M.frame, -0.2, fy + 0.94, z0 + 0.86);
-  for (let r = 0; r < 3; r++) for (let k = 0; k < 11; k++) {
-    addMesh(new THREE.BoxGeometry(0.032, 0.012, 0.032), new THREE.MeshStandardMaterial({ color: 0xa8a8a2, roughness: 0.6 }), -0.42 + k * 0.044, fy + 0.962, z0 + 0.80 + r * 0.05);
-  }
-  addMesh(new THREE.BoxGeometry(0.06, 0.025, 0.1), new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.5 }), 0.18, fy + 0.94, z0 + 0.88);
-  // desk phone / radio with handset
-  addMesh(new THREE.BoxGeometry(0.24, 0.1, 0.2), M.frame, 2.75, fy + 0.97, z0 + 0.74);
-  addMesh(new THREE.BoxGeometry(0.2, 0.04, 0.05), M.metalDark, 2.75, fy + 1.04, z0 + 0.72);
-  addMesh(new THREE.BoxGeometry(0.04, 0.04, 0.12), M.metalDark, 2.87, fy + 1.06, z0 + 0.72, 0, 0, 0.6);
-  // paper stack + mug + logbook
-  addMesh(new THREE.BoxGeometry(0.24, 0.05, 0.3), new THREE.MeshStandardMaterial({ color: 0xdad8ce, roughness: 0.9 }), 1.15, fy + 0.95, z0 + 0.78, 0, 0.2, 0);
-  addMesh(new THREE.CylinderGeometry(0.045, 0.04, 0.1, 12), new THREE.MeshStandardMaterial({ color: 0xd8d6cc, roughness: 0.35 }), -2.9, fy + 0.98, z0 + 0.86);
-  addMesh(new THREE.BoxGeometry(0.34, 0.04, 0.26), new THREE.MeshStandardMaterial({ color: 0x6a3a2a, roughness: 0.8 }), 3.3, fy + 0.94, z0 + 0.62, 0, -0.15, 0);
-  // desk lamp (emissive shade)
-  addMesh(new THREE.CylinderGeometry(0.09, 0.11, 0.03, 10), M.metalDark, -3.3, fy + 0.93, z0 + 0.55);
-  addMesh(new THREE.CylinderGeometry(0.015, 0.015, 0.42, 6), M.metalDark, -3.3, fy + 1.14, z0 + 0.55);
-  addMesh(new THREE.ConeGeometry(0.15, 0.14, 12, 1, true), new THREE.MeshStandardMaterial({ color: 0xdcd8cc, emissive: 0xffe2a8, emissiveIntensity: 1.1, side: THREE.DoubleSide, roughness: 0.6 }), -3.3, fy + 1.36, z0 + 0.55, 0.35, 0, 0);
-
-  // ---- wall behind: timetable, map, staff sign, shelves, lockers ----
-  addMesh(new THREE.PlaneGeometry(1.5, 1.12), tex(timetableTex()), 3.55, fy + 1.9, z0 + 0.10);
-  addMesh(new THREE.BoxGeometry(1.58, 1.2, 0.05), M.frame, 3.55, fy + 1.9, z0 + 0.065);
-  // staff sign (monochrome)
-  addMesh(new THREE.PlaneGeometry(1.9, 0.36), tex(makeCanvasTexture(512, 96, (ctx, w, h) => {
-    ctx.fillStyle = '#111'; ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#e8e8e4'; ctx.lineWidth = 4; ctx.strokeRect(3, 3, w - 6, h - 6);
-    ctx.fillStyle = '#f0f0ec'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `900 42px ${FONT}`; ctx.fillText('역무실  STAFF ONLY', w / 2, h / 2 + 2);
-  })), 0, fy + 2.86, z0 + 0.09);
-  // shelf with binders (west back wall)
-  addMesh(new THREE.BoxGeometry(1.6, 0.05, 0.32), M.metalDark, -3.35, fy + 2.1, z0 + 0.24);
-  addMesh(new THREE.BoxGeometry(1.6, 0.05, 0.32), M.metalDark, -3.35, fy + 2.62, z0 + 0.24);
-  for (let i = 0; i < 9; i++) {
-    const col = [0x8a8f94, 0x2f3d52, 0x6f2b2b, 0x3f5a44, 0xb8b3a4][i % 5];
-    addMesh(new THREE.BoxGeometry(0.09, 0.32, 0.24), new THREE.MeshStandardMaterial({ color: col, roughness: 0.8 }), -4.02 + i * 0.14, fy + 2.3, z0 + 0.24);
-  }
-  // safe zone sign above door (inside + outside) — monochrome
-  const safeMat = new THREE.MeshBasicMaterial({ map: safeSignTex(), toneMapped: false });
-  addMesh(new THREE.PlaneGeometry(3.4, 0.85), safeMat, 0, fy + 1.72, z1 - 0.08);
-  addMesh(new THREE.PlaneGeometry(3.4, 0.85), safeMat, 0, fy + 3.56, z1 + 0.14);
-  addMesh(new THREE.PlaneGeometry(3.0, 0.75), safeMat, 0, top + 0.74, z1 + 0.14);
-  // roof lamp box (white, not green)
-  addMesh(new THREE.BoxGeometry(0.36, 0.2, 0.24), new THREE.MeshStandardMaterial({ color: 0xf0f0ea, emissive: 0xf0f0ea, emissiveIntensity: 1.3 }), 0, top + 0.36, z1 - 0.12);
-
-  // ---- office chair ----
-  addMesh(new THREE.BoxGeometry(0.52, 0.09, 0.5), M.frame, 0.9, fy + 0.5, 20.6);
-  addMesh(new THREE.BoxGeometry(0.52, 0.56, 0.08), M.frame, 0.9, fy + 0.82, 20.9, -0.08, 0, 0);
-  addMesh(new THREE.CylinderGeometry(0.045, 0.045, 0.42, 8), M.metal, 0.9, fy + 0.26, 20.6);
-  addMesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 12), M.metalDark, 0.9, fy + 0.05, 20.6);
-
-  // ---- small CRT on side desk showing static ----
-  const staticMat = new THREE.MeshBasicMaterial({ map: cctvTex(9, 'OFFICE', false), toneMapped: false });
-  world.monitorMats.push(staticMat);
-  addMesh(new THREE.BoxGeometry(0.52, 0.44, 0.42), new THREE.MeshStandardMaterial({ color: 0x2a2c2f, roughness: 0.6 }), x0 + 0.55, fy + 1.44, 19.9, 0, Math.PI / 2, 0);
-  addMesh(new THREE.PlaneGeometry(0.42, 0.32), staticMat, x0 + 0.772, fy + 1.45, 19.9, 0, Math.PI / 2, 0);
-  addMesh(new THREE.BoxGeometry(0.3, 0.04, 0.42), M.frame, x0 + 0.55, fy + 1.2, 19.9);
 }
 
 /* ================================================================== */
@@ -1215,8 +1208,9 @@ function buildRestroom(scene, M, bank, world, addMesh, addCollider, quad, boxGeo
     fragmentShader: MIRROR_SHADER.fragmentShader,
   };
   const mirror = new Reflector(new THREE.PlaneGeometry(mirrorW, mirrorH), {
-    clipBias: 0.003, textureWidth: 352, textureHeight: 224, color: 0xffffff, shader, multisample: 0,
+    clipBias: 0.003, textureWidth: IS_MOBILE_GPU ? 256 : 384, textureHeight: IS_MOBILE_GPU ? 160 : 240, color: 0xffffff, shader, multisample: 0,
   });
+  mirror.visible = false;
   mirror.material.uniforms.color.value.set(0xd4d9d4);
   mirror.position.set(-29.83, fy + 1.64, 36.5);
   mirror.rotation.y = Math.PI / 2;
@@ -1439,26 +1433,28 @@ function buildVending(scene, M, bank, v, addMesh, addCollider, boxGeo, glowTex, 
   }
   const st = new THREE.Mesh(new THREE.BoxGeometry(backW, 0.02, 0.08), innerMat); st.position.set(0, showY1, 0.374); g.add(st);
   const sb = new THREE.Mesh(new THREE.BoxGeometry(backW, 0.02, 0.08), innerMat); sb.position.set(0, showY0, 0.374); g.add(sb);
-  // shelves + 3D cans (6 per row × 3 rows)
+  // shelves + 3D cans (6 per row × 3 rows) — merged per material (36 meshes → a few draw calls)
   const canMats = getCanMats();
   const rowH = backH / 3;
   const canGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.125, 12);
   const showcaseCans = [];
+  const shelfParts = [], railParts = [];
+  const canBuckets = new Map();
   for (let r = 0; r < 3; r++) {
     const shelfY = showY0 + 0.045 + r * rowH;
-    const shelf = new THREE.Mesh(new THREE.BoxGeometry(backW - 0.02, 0.016, 0.075), new THREE.MeshStandardMaterial({ color: 0x7e858c, roughness: 0.4, metalness: 0.55 }));
-    shelf.position.set(0, shelfY, 0.373); g.add(shelf);
+    shelfParts.push({ geo: new THREE.BoxGeometry(backW - 0.02, 0.016, 0.075), x: 0, y: shelfY, z: 0.373 });
     for (let i = 0; i < 6; i++) {
       const cx2 = -0.375 + i * 0.15;
-      const can = new THREE.Mesh(canGeo, canMats[(r * 3 + i * 5 + (red ? 0 : 3)) % canMats.length]);
-      can.position.set(cx2 + (r % 2 ? 0.02 : 0), shelfY + 0.07, 0.377);
-      can.rotation.y = i * 0.7 + r * 1.3;
-      g.add(can); showcaseCans.push(can);
+      const mi = (r * 3 + i * 5 + (red ? 0 : 3)) % canMats.length;
+      if (!canBuckets.has(mi)) canBuckets.set(mi, []);
+      canBuckets.get(mi).push({ geo: canGeo.clone(), x: cx2 + (r % 2 ? 0.02 : 0), y: shelfY + 0.07, z: 0.377, ry: i * 0.7 + r * 1.3 });
     }
-    // lit shelf price rail
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(backW - 0.02, 0.02, 0.012), new THREE.MeshBasicMaterial({ color: 0xdbe6ee, toneMapped: false }));
-    rail.position.set(0, shelfY - 0.005, 0.414); g.add(rail);
+    railParts.push({ geo: new THREE.BoxGeometry(backW - 0.02, 0.02, 0.012), x: 0, y: shelfY - 0.005, z: 0.414 });
   }
+  mergedMesh(g, shelfParts, new THREE.MeshStandardMaterial({ color: 0x7e858c, roughness: 0.4, metalness: 0.55 }));
+  mergedMesh(g, railParts, new THREE.MeshBasicMaterial({ color: 0xdbe6ee, toneMapped: false }));
+  for (const [mi, parts] of canBuckets) showcaseCans.push(mergedMesh(g, parts, canMats[mi]));
+  canGeo.dispose();
   // glass front
   const glassMat = new THREE.MeshStandardMaterial({ color: 0xcfe6f2, transparent: true, opacity: 0.10, roughness: 0.04, metalness: 0.4, depthWrite: false });
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(backW, backH), glassMat);
@@ -1474,9 +1470,7 @@ function buildVending(scene, M, bank, v, addMesh, addCollider, boxGeo, glowTex, 
     [0.035, backH + 0.06, 0.09, -(backW / 2 + 0.015), (showY0 + showY1) / 2, 0.395],
     [0.035, backH + 0.06, 0.09, (backW / 2 + 0.015), (showY0 + showY1) / 2, 0.395],
   ];
-  for (const [w, h, dd, x, y, z] of frameParts) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, dd), fr); m.position.set(x, y, z); g.add(m);
-  }
+  mergedMesh(g, frameParts.map(([w, h, dd, x, y, z]) => ({ geo: new THREE.BoxGeometry(w, h, dd), x, y, z })), fr);
   // top light bar
   const topMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: red ? 0xffdcd0 : 0xcfe4ff, emissiveIntensity: 2.0, roughness: 0.4 });
   const top = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.045, 0.07), topMat);
@@ -1492,12 +1486,15 @@ function buildVending(scene, M, bank, v, addMesh, addCollider, boxGeo, glowTex, 
   // ---- control panel strip (y 0.46..0.82) ----
   const ctrl = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.34, 0.02), new THREE.MeshStandardMaterial({ color: 0x1c1f24, roughness: 0.45, metalness: 0.5 }));
   ctrl.position.set(0, 0.64, 0.339); g.add(ctrl);
-  // illuminated buttons (2 rows x 8)
-  for (let r = 0; r < 2; r++) for (let i = 0; i < 8; i++) {
-    const on = (i + r) % 3 !== 0;
-    const bm = new THREE.MeshBasicMaterial({ color: on ? 0xdfe8ee : 0x50565c, toneMapped: false });
-    const btn = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.036, 0.012), bm);
-    btn.position.set(-0.36 + i * 0.072, 0.72 - r * 0.07, 0.352); g.add(btn);
+  // illuminated buttons (2 rows x 8) — merged into 2 meshes (on / off)
+  {
+    const onParts = [], offParts = [];
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 8; i++) {
+      const on = (i + r) % 3 !== 0;
+      (on ? onParts : offParts).push({ geo: new THREE.BoxGeometry(0.052, 0.036, 0.012), x: -0.36 + i * 0.072, y: 0.72 - r * 0.07, z: 0.352 });
+    }
+    mergedMesh(g, onParts, new THREE.MeshBasicMaterial({ color: 0xdfe8ee, toneMapped: false }));
+    mergedMesh(g, offParts, new THREE.MeshBasicMaterial({ color: 0x50565c, toneMapped: false }));
   }
   // coin slot, bill acceptor, change return, LCD
   const coinSlot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.02), new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.3, metalness: 0.8 }));
@@ -1519,11 +1516,12 @@ function buildVending(scene, M, bank, v, addMesh, addCollider, boxGeo, glowTex, 
   // ---- dispenser tray + flap + falling can ----
   const trayBack = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.2, 0.06), M.dark);
   trayBack.position.set(0, 0.3, 0.36); g.add(trayBack);
-  const trayFloor = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.025, 0.16), M.metalDark);
-  trayFloor.position.set(0, 0.2, 0.415); g.add(trayFloor);
-  const trayL = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.2, 0.16), M.metalDark); trayL.position.set(-0.375, 0.3, 0.415); g.add(trayL);
-  const trayR = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.2, 0.16), M.metalDark); trayR.position.set(0.375, 0.3, 0.415); g.add(trayR);
-  const trayTop = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.025, 0.17), M.metalDark); trayTop.position.set(0, 0.41, 0.41); g.add(trayTop);
+  mergedMesh(g, [
+    { geo: new THREE.BoxGeometry(0.76, 0.025, 0.16), x: 0, y: 0.2, z: 0.415 },
+    { geo: new THREE.BoxGeometry(0.03, 0.2, 0.16), x: -0.375, y: 0.3, z: 0.415 },
+    { geo: new THREE.BoxGeometry(0.03, 0.2, 0.16), x: 0.375, y: 0.3, z: 0.415 },
+    { geo: new THREE.BoxGeometry(0.78, 0.025, 0.17), x: 0, y: 0.41, z: 0.41 },
+  ], M.metalDark);
   const flap = new THREE.Group(); flap.position.set(0, 0.405, 0.485); g.add(flap);
   const flapMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.17), new THREE.MeshStandardMaterial({ color: 0x121418, roughness: 0.5, metalness: 0.3, side: THREE.DoubleSide, transparent: true, opacity: 0.92 }));
   flapMesh.rotation.x = -Math.PI / 2; flapMesh.position.z = -0.08; flap.add(flapMesh);
@@ -1579,6 +1577,8 @@ function buildLights(scene, M, world, addMesh) {
       light = new THREE.PointLight(lightCfg.color || 0xffe8c4, lightCfg.intensity, lightCfg.distance || 22, 2);
       light.position.set(x, y - 0.35, z);
       scene.add(light);
+      // only the lights of the zone the player is actually in stay active (huge mobile GPU saving)
+      world.gatedLights.push({ light, zone: group });
     }
     world.lamps.push({
       mat, light, baseIntensity: lightCfg ? lightCfg.intensity : 0, baseEmissive: dead ? 0.08 : 2.0,
@@ -1587,15 +1587,14 @@ function buildLights(scene, M, world, addMesh) {
     return { mat, light };
   };
 
-  // Platform: 6 fixtures, 3 live lights (rest are dead/unlit tubes for contrast)
+  // Platform: 6 fixtures, 2 live lights (the rest glow emissively only — mobile-friendly)
   for (const lx of [-26, -15.5, -5.2, 5.2, 15.5, 26]) {
     const cfg = lx === -15.5 ? { intensity: 17, distance: 18, color: 0xffe9c8, prone: true }
-      : lx === 5.2 ? { intensity: 19, distance: 19, color: 0xffe6c2 }
-        : lx === 26 ? { intensity: 16, distance: 17, color: 0xffe9c8 } : null;
+      : lx === 5.2 ? { intensity: 19, distance: 19, color: 0xffe6c2 } : null;
     addFixture(lx, 4.82, 4, 2.2, 'platform', cfg);
   }
-  // Concourse: 15 fixtures (3 rows x 5 cols), 9 live point lights, a few dead/flickering tubes
-  const liveSet = new Set(['-24,21', '0,21', '24,21', '-12,30', '0,30', '12,30', '-24,39', '0,39', '24,39']);
+  // Concourse: 15 fixtures, only 5 live point lights now (was 9)
+  const liveSet = new Set(['-24,21', '24,21', '0,21', '-12,39', '12,39']);
   const proneSet = new Set(['-24,21', '0,21', '12,30', '24,39']);
   for (const cz of [21, 30, 39]) {
     for (const cx of [-24, -12, 0, 12, 24]) {
@@ -1608,16 +1607,10 @@ function buildLights(scene, M, world, addMesh) {
   }
   // Restroom — cold flickering light
   addFixture(-25.5, 7.84, 36.5, 1.6, 'restroom', { intensity: 12.5, distance: 11, color: 0xd2e8ff, prone: true }, Math.PI / 2, 0xdff2ff);
-  // Stairs — one live light per stairwell
+  // Stairs — one live light on the west stairwell only (east is emissive-only)
   for (const sx of [-23.75, 23.75]) {
-    addFixture(sx, 8.9, 10.6, 1.8, 'stair', { intensity: 11, distance: 13, color: 0xffedcf, prone: sx < 0 }, 0);
+    addFixture(sx, 8.9, 10.6, 1.8, 'stair', sx < 0 ? { intensity: 11, distance: 13, color: 0xffedcf, prone: true } : null, 0);
   }
-  // Safe booth interior light (warm, stays on)
-  addFixture(0, 8.08, 21, 1.5, 'booth', { intensity: 14, distance: 9.5, color: 0xffe6ba }, 0, 0xfff0d0);
-  // booth roof lamp strip
-  const bMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf3f3ee, emissiveIntensity: 1.6, roughness: 0.5 });
-  addMesh(new THREE.BoxGeometry(0.3, 0.7, 0.3), bMat, 0, 8.75, 24.35);
-  world.lamps.push({ mat: bMat, light: null, baseIntensity: 0, baseEmissive: 1.6, group: 'booth', name: 'boothLamp' });
 
   // Emergency battery lights (stay softly lit during blackouts)
   const emMat = new THREE.MeshStandardMaterial({ color: 0xdfe6ee, emissive: 0xcfe0f2, emissiveIntensity: 1.25, roughness: 0.5 });
@@ -1638,13 +1631,15 @@ function buildLights(scene, M, world, addMesh) {
     const l = new THREE.PointLight(0xbfd4ea, inten, dist, 2);
     l.position.set(lx, ly, lz); scene.add(l);
     world.emergencyLights.push({ light: l, base: inten });
+    world.gatedLights.push({ light: l, zone: 'emergency' });
   }
 
-  // Train interior light
+  // Train interior light (only active during the title / train intro)
   const trainLight = new THREE.PointLight(0xfff1d8, 5.5, 6.5, 2);
   trainLight.position.set(0, 2.1, -1.45);
   scene.add(trainLight);
   world.trainLight = trainLight;
+  world.gatedLights.push({ light: trainLight, zone: 'train' });
 }
 
 /* ================================================================== */
@@ -1783,26 +1778,56 @@ function buildProps(scene, M, bank, world, addMesh, addCollider, quad, boxGeo, t
     map.material.emissiveMap = map.material.map; map.position.set(0, 0, 0.05); g.add(map);
   }
 
-  /* ---- payphone booth at east stair top corner (x 28.2, z 19.0) ---- */
-  {
-    const bx = 28.1, bz = 18.6;
-    const g = new THREE.Group(); g.position.set(bx, 5, bz); scene.add(g);
-    for (const [dx, dz] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]]) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.3, 0.07), M.metalDark); post.position.set(dx, 1.15, dz); g.add(post);
-    }
+  /* ---- PUBLIC PHONE BOOTHS — hiding spots (3 across the concourse) ---- */
+  // Hiding logic lives in main.js: walk up to the front (+Z of the booth), press E / 사용.
+  const boothDefs = [
+    { x: -2.0, z: 17.35, yaw: 0 },        // north wall, centre (where the old office used to be)
+    { x: 28.1, z: 18.6, yaw: 0 },         // east stair corner
+    { x: 9.4, z: 42.45, yaw: Math.PI },   // south side, near exits 3/4
+  ];
+  const boothGlassMat = new THREE.MeshStandardMaterial({ color: 0xbfe0d8, transparent: true, opacity: 0.16, roughness: 0.08, metalness: 0.2, side: THREE.DoubleSide, depthWrite: false });
+  const boothSignCache = {};
+  boothDefs.forEach((bd, bi) => {
+    const { x: bx, z: bz, yaw } = bd;
+    const g = new THREE.Group(); g.position.set(bx, 5, bz); g.rotation.y = yaw; scene.add(g);
+    // stainless frame posts + floor plate
+    const postGeo = new THREE.BoxGeometry(0.07, 2.3, 0.07);
+    const posts = mergedMesh(g, [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]].map(([dx, dz]) => ({ geo: postGeo.clone(), x: dx, y: 1.15, z: dz })), M.metalDark);
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.05, 0.96), new THREE.MeshStandardMaterial({ color: 0x3b4046, roughness: 0.7, metalness: 0.4 })); plate.position.y = 0.03; g.add(plate);
+    // green curved roof cap + dark trim
     const top = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.14, 1.06), M.greenPaint); top.position.set(0, 2.36, 0); g.add(top);
     const roof = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.06, 1.14), M.metalDark); roof.position.set(0, 2.46, 0); g.add(roof);
-    // glass sides
-    const gl = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 1.9), new THREE.MeshStandardMaterial({ color: 0xbfe0d8, transparent: true, opacity: 0.16, roughness: 0.08, metalness: 0.2, side: THREE.DoubleSide, depthWrite: false }));
-    gl.rotation.y = Math.PI / 2; gl.position.set(-0.44, 1.25, 0); g.add(gl);
-    const gl2 = gl.clone(); gl2.position.set(0.44, 1.25, 0); g.add(gl2);
+    // side glass panels + back panel
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 1.9), boothGlassMat); gl.rotation.y = Math.PI / 2; gl.position.set(-0.44, 1.25, 0); g.add(gl);
+    const gl2 = gl.clone(); gl2.position.x = 0.44; g.add(gl2);
     const back = new THREE.Mesh(new THREE.BoxGeometry(0.86, 2.0, 0.05), M.greenPaint); back.position.set(0, 1.2, -0.45); g.add(back);
-    // phone unit
-    const unit = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.5, 0.16), new THREE.MeshStandardMaterial({ color: 0x9aa0a4, roughness: 0.4, metalness: 0.6 })); unit.position.set(0, 1.35, -0.34); g.add(unit);
+    // half-glass front door panels (left/right of the opening) so it reads as a booth
+    const frontGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 1.5), boothGlassMat); frontGlass.position.set(0, 1.62, 0.45); g.add(frontGlass);
+    const frontRail = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.07, 0.06), M.metalDark); frontRail.position.set(0, 0.86, 0.45); g.add(frontRail);
+    const doorEdgeL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.86, 0.05), M.metal); doorEdgeL.position.set(-0.44, 0.44, 0.45); g.add(doorEdgeL);
+    const doorEdgeR = doorEdgeL.clone(); doorEdgeR.position.x = 0.44; g.add(doorEdgeR);
+    // phone unit with handset, keypad, coin slot + shelf
+    const unitMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a4, roughness: 0.4, metalness: 0.6 });
+    const unit = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.5, 0.16), unitMat); unit.position.set(0, 1.35, -0.34); g.add(unit);
     const handset = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.08), M.frame); handset.position.set(-0.24, 1.4, -0.28); g.add(handset);
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.2), tex(K.shutterSignTex('公衆電話', 'PUBLIC TELEPHONE · 2004', '#7aa89a'))); sign.position.set(0, 2.05, 0.47); g.add(sign);
-    addCollider(bx - 0.52, bx + 0.52, 5, 7.5, bz - 0.52, bz + 0.52, 'payphone');
-  }
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.32, 5), M.frame); cord.position.set(-0.24, 1.2, -0.3); cord.rotation.z = 0.15; g.add(cord);
+    const keypad = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.14), new THREE.MeshStandardMaterial({ color: 0x6f7478, roughness: 0.55, metalness: 0.3 })); keypad.position.set(0.02, 1.28, -0.255); g.add(keypad);
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.04, 0.2), M.metalDark); shelf.position.set(0, 0.98, -0.32); g.add(shelf);
+    // ceiling lamp strip (emissive, no point light) + sign above the door
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.035, 0.1), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdfe9e4, emissiveIntensity: 1.5, roughness: 0.5 })); strip.position.set(0, 2.24, 0.05); g.add(strip);
+    const signTex = boothSignCache.t || (boothSignCache.t = tex(K.shutterSignTex('公衆電話', 'PUBLIC TELEPHONE · 2004', '#7aa89a')));
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.2), signTex); sign.position.set(0, 2.05, 0.47); g.add(sign);
+    // solid collider (also blocks monster line of sight → you are invisible while hidden inside)
+    const collider = addCollider(bx - 0.52, bx + 0.52, 5, 7.5, bz - 0.52, bz + 0.52, 'payphone');
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    world.phoneBooths.push({
+      id: bi, x: bx, z: bz, yaw,
+      frontX: bx + fx * 0.95, frontZ: bz + fz * 0.95,   // interaction spot
+      standX: bx + fx * 0.86, standZ: bz + fz * 0.86,   // where a searching monster stops (nose to the glass)
+      insideX: bx - fx * 0.1, insideZ: bz - fz * 0.1, insideYaw: yaw + Math.PI,  // player looks out through the door
+      collider,
+    });
+  });
 
   /* ---- benches ---- */
   const bench = (x, z, ry = 0, mat = M.seat) => {
@@ -2012,10 +2037,6 @@ export function floorY(world, x, z) {
   return 5;
 }
 
-export function insideSafeZone(world, x, z) {
-  const s = world.safeZone;
-  return x >= s.minX && x <= s.maxX && z >= s.minZ && z <= s.maxZ;
-}
 
 export function collideMove(world, pos, dx, dz, radius, height, feetY) {
   let nx = pos.x + dx;

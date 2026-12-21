@@ -33,15 +33,11 @@ html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; back
 .hidden { display:none !important; }
 button { font-family:inherit; }
 
-/* ---------- loading ---------- */
-#loading { background:#020202; z-index:70; }
-#loading .ld-frame { width:min(360px,74vw); text-align:center; }
-#loading .ld-kicker { font:600 10px var(--mono); letter-spacing:.42em; color:var(--mute); margin-bottom:14px; }
-#loading .ld-title { font:900 30px var(--sans); letter-spacing:.22em; color:var(--paper); margin-bottom:22px; }
-#loading .ld-barwrap { width:100%; height:3px; background:rgba(243,243,240,.14); overflow:hidden; }
+/* ---------- loading (textless — just a thin white bar on black) ---------- */
+#loading { background:#040404; z-index:70; }
+#loading .ld-frame { width:min(224px,54vw); }
+#loading .ld-barwrap { width:100%; height:3px; background:rgba(243,243,240,.16); overflow:hidden; }
 #loading-bar { height:100%; width:0%; background:var(--paper); transition:width .15s; }
-#loading .ld-meta { display:flex; justify-content:space-between; margin-top:10px; font:500 10px var(--mono); color:var(--mute); letter-spacing:.14em; }
-#loading-text { margin-top:26px; font:500 11px var(--mono); color:var(--faint); letter-spacing:.12em; }
 
 /* ---------- HUD ---------- */
 #hud { position:fixed; inset:0; pointer-events:none; opacity:0; transition:opacity .4s; z-index:10; }
@@ -77,13 +73,18 @@ button { font-family:inherit; }
 .bar { height:6px; background:rgba(243,243,240,.1); border:1px solid var(--line); overflow:hidden; }
 .bar > i { display:block; height:100%; width:100%; transition:width .08s linear; }
 #hp-fill { background:var(--paper); }
+/* Stamina row: hidden while full, fades in as it drains, red while exhausted */
+#stamina-box { opacity:1; transition:opacity .3s ease; }
+#stamina-box.is-full:not(.exhausted) { opacity:0; }
 #st-fill { background:repeating-linear-gradient(135deg, var(--paper-dim) 0 3px, rgba(243,243,240,.55) 3px 6px); }
 #st-fill.low { background:var(--paper); animation:stLow .45s steps(2) infinite; }
 @keyframes stLow { 50% { opacity:.35; } }
 #st-fill.buff { background:var(--paper); }
-#stamina-box.exhausted .lbl { color:var(--paper); }
-#stamina-box.exhausted .bar { border-color:var(--paper); animation:pulseMon .5s infinite alternate; }
-@keyframes pulseMon { from { box-shadow:0 0 2px rgba(255,255,255,.2); } to { box-shadow:0 0 12px rgba(255,255,255,.85); } }
+#stamina-box.exhausted .lbl { color:#ff453a; }
+#stamina-box.exhausted .lbl .val { color:#ff453a; }
+#stamina-box.exhausted .bar { border-color:#ff453a; animation:pulseMon .5s infinite alternate; }
+#stamina-box.exhausted #st-fill { background:#ff3b30; }
+@keyframes pulseMon { from { box-shadow:0 0 2px rgba(255,69,58,.25); } to { box-shadow:0 0 12px rgba(255,69,58,.85); } }
 #buff-bar { margin-top:10px; opacity:0; transition:opacity .2s; }
 #buff-bar.on { opacity:1; }
 #buff-bar .lbl { color:var(--paper); }
@@ -107,16 +108,32 @@ button { font-family:inherit; }
 #prompt .cdwrap { display:block; margin-top:6px; height:2px; background:rgba(243,243,240,.14); }
 #prompt .cdwrap i { display:block; height:100%; width:100%; background:var(--paper-dim); }
 
-#safe-badge { position:absolute; left:50%; top:calc(92px + env(safe-area-inset-top)); transform:translateX(-50%);
-  padding:7px 20px 8px; font:700 13px var(--sans); color:var(--paper); background:rgba(4,4,4,.86);
-  border:1px solid var(--paper); letter-spacing:.08em; box-shadow:0 0 24px rgba(255,255,255,.16); opacity:0; transition:opacity .2s; text-align:center; }
-#safe-badge.on { opacity:1; }
-#safe-badge small { display:block; font:500 10px var(--mono); letter-spacing:.14em; color:var(--paper-dim); margin-top:2px; }
-
-#danger-indicator { position:absolute; left:50%; top:calc(134px + env(safe-area-inset-top)); transform:translateX(-50%);
-  font:700 13px var(--sans); letter-spacing:.04em; color:var(--paper); text-shadow:0 0 12px rgba(0,0,0,.9), 0 1px 2px #000; opacity:0; transition:opacity .15s; }
-#danger-indicator.on { opacity:1; animation:dangerPulse .55s infinite alternate; }
-@keyframes dangerPulse { from { opacity:.4; } to { opacity:1; } }
+/* ---------- phone-booth hiding + heartbeat rhythm minigame (monochrome) ---------- */
+#hide-ui { position:fixed; inset:0; z-index:15; pointer-events:none; opacity:0; transition:opacity .25s ease; }
+#hide-ui.on { opacity:1; }
+#hide-vignette { position:absolute; inset:0; box-shadow:inset 0 0 140px 40px rgba(0,0,0,.78); }
+#rhythm { position:absolute; left:50%; top:50%; width:220px; height:220px; transform:translate(-50%,-50%); opacity:0; transition:opacity .2s ease; }
+#hide-ui.rhythm-on #rhythm { opacity:1; }
+#rhythm-target { position:absolute; left:50%; top:50%; width:112px; height:112px; margin:-56px 0 0 -56px; border-radius:50%; border:2px solid var(--paper); box-shadow:0 0 18px rgba(255,255,255,.28), inset 0 0 14px rgba(255,255,255,.12); }
+#rhythm-ring { position:absolute; left:50%; top:50%; width:112px; height:112px; border-radius:50%; border:2px solid var(--paper-dim); transform:translate(-50%,-50%) scale(1.78); will-change:transform; }
+#rhythm-ring.hot { border-color:#fff; box-shadow:0 0 16px rgba(255,255,255,.75); border-width:3px; }
+#rhythm-core { position:absolute; left:50%; top:50%; width:34px; height:34px; margin:-17px 0 0 -17px; border-radius:50%; background:var(--paper); opacity:.82; transform:scale(1); transition:transform .07s linear, opacity .07s linear; }
+#rhythm-core.beat { transform:scale(1.42); opacity:1; box-shadow:0 0 26px rgba(255,255,255,.85); }
+#rhythm-dots { position:absolute; left:50%; top:calc(50% + 96px); transform:translateX(-50%); display:flex; gap:12px; }
+#rhythm-dots i { width:11px; height:11px; border-radius:50%; border:1px solid var(--paper); background:transparent; transition:background .12s, box-shadow .12s; }
+#rhythm-dots i.on { background:var(--paper); box-shadow:0 0 12px rgba(255,255,255,.8); }
+#rhythm-barwrap { position:absolute; left:50%; top:calc(50% + 122px); transform:translateX(-50%); width:132px; height:2px; background:rgba(243,243,240,.18); overflow:hidden; }
+#rhythm-fill { display:block; height:100%; width:0%; background:var(--paper); transition:width .15s ease; }
+#rhythm-hint { position:absolute; left:50%; top:calc(50% + 138px); transform:translateX(-50%); white-space:nowrap; font:600 10px var(--mono); letter-spacing:.14em; color:var(--paper-dim); text-shadow:0 1px 3px #000; }
+#rhythm-hint kbd { display:inline-block; padding:1px 6px; margin:0 4px; background:var(--paper); color:var(--ink); font:800 10px var(--mono); border-radius:1px; }
+#hide-ui.safe #rhythm { opacity:0; }
+body.hiding #touch-ui #joy-zone, body.hiding #touch-ui #btn-jump, body.hiding #touch-ui #btn-sprint { opacity:.18; pointer-events:none; }
+body.hiding #look-zone { left:0; width:100%; right:auto; }
+body.hiding #crosshair { opacity:0; }
+body.hiding #vitals { opacity:0; }
+@media (orientation: landscape) and (max-height: 520px) {
+  #rhythm { top:47%; transform:translate(-50%,-50%) scale(.8); }
+}
 
 #toast-wrap { position:absolute; left:50%; bottom:calc(158px + env(safe-area-inset-bottom)); transform:translateX(-50%);
   display:flex; flex-direction:column-reverse; align-items:center; gap:6px; width:min(86vw,560px); }
@@ -217,11 +234,61 @@ button { font-family:inherit; }
   #vitals { width:42vw; bottom:calc(178px + env(safe-area-inset-bottom)); left:calc(14px + env(safe-area-inset-left)); }
   #toast-wrap { bottom:calc(258px + env(safe-area-inset-bottom)); }
   #prompt { bottom:calc(150px + env(safe-area-inset-bottom)); font-size:12px; padding:7px 12px; }
-  #danger-indicator { top:calc(112px + env(safe-area-inset-top)); font-size:11px; }
-  #safe-badge { top:calc(108px + env(safe-area-inset-top)); font-size:12px; padding:5px 14px; }
   .brand-desc { font-size:12px; line-height:1.7; }
   .start-btn { padding:13px 38px; font-size:15px; }
   #intro-text { bottom:22%; }
+}
+
+/* ---------- mobile landscape (short screens) ---------- */
+@media (orientation: landscape) and (max-height: 520px) {
+  /* overlays: compact content, centred via auto margins, scrollable when a tiny screen still overflows */
+  .overlay { justify-content:flex-start; overflow-y:auto; -webkit-overflow-scrolling:touch;
+    padding:calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
+  .brand-wrap, .box, .ld-frame { margin:auto; }
+  .brand-kicker { margin-bottom:6px; font-size:9px; letter-spacing:.32em; }
+  .brand-title { font-size:clamp(30px,6.4vh,46px); }
+  .brand-line { margin:8px 0 6px; width:44px; }
+  .brand-sub { font-size:11px; letter-spacing:.42em; }
+  .brand-desc { margin:8px auto 0; font-size:11px; line-height:1.55; max-width:680px; }
+  .brand-keys { margin-top:8px; gap:4px; }
+  .key { padding:3px 8px; font-size:10px; }
+  .start-btn { margin-top:12px; padding:10px 40px; font-size:14px; }
+  .brand-foot { margin-top:8px; font-size:9px; }
+  .box { padding:16px 24px 14px; max-width:min(86vw,460px); }
+  #pause h2, #death h2, #win h2 { font-size:20px; margin-bottom:6px; }
+  #pause p, #death p, #win p { margin:4px 0 10px; font-size:11px; line-height:1.5; }
+  .stats { margin:8px 0 10px; }
+  .stats .row { padding:4px 2px; font-size:11px; }
+  .btn { padding:9px 20px; font-size:12px; }
+
+  /* HUD */
+  #cam-info { font-size:8.5px; line-height:1.4; top:calc(6px + env(safe-area-inset-top)); left:calc(10px + env(safe-area-inset-left)); }
+  #objective { top:calc(6px + env(safe-area-inset-top)); font-size:10.5px; max-width:42vw; padding:4px 12px; }
+  #exit-tracker { top:calc(32px + env(safe-area-inset-top)); gap:4px; }
+  .exit-chip { width:24px; height:19px; font-size:10px; }
+  #btn-pause { top:calc(6px + env(safe-area-inset-top)); right:calc(12px + env(safe-area-inset-right)); width:30px; height:30px; font-size:11px; }
+  #vitals { left:calc(12px + env(safe-area-inset-left)); bottom:calc(148px + env(safe-area-inset-bottom)); width:min(176px,26vw); }
+  .vital { margin-top:5px; }
+  .vital .lbl { font-size:8.5px; letter-spacing:.08em; margin-bottom:2px; }
+  .bar { height:5px; }
+  #buff-bar, #vend-bar { margin-top:5px; }
+  #prompt { bottom:calc(12px + env(safe-area-inset-bottom)); font-size:11px; padding:6px 12px; }
+  #toast-wrap { bottom:calc(62px + env(safe-area-inset-bottom)); width:min(46vw,380px); }
+  .toast { padding:5px 12px; font-size:11px; }
+  #intro-text { bottom:9%; width:min(76vw,620px); }
+  #intro-main { font-size:clamp(15px,2.8vh,22px); }
+  #intro-sub { font-size:11px; margin-top:4px; }
+  #intro-text .rule { margin-top:8px; }
+  #letterbox::before, #letterbox::after { height:6vh; }
+
+  /* touch controls */
+  #look-zone { top:8%; height:84%; width:56%; }
+  #joy-zone { left:calc(14px + env(safe-area-inset-left)); bottom:calc(12px + env(safe-area-inset-bottom)); width:124px; height:124px; }
+  #joy-base { inset:10px; }
+  #joy-knob { width:42px; height:42px; margin:-21px 0 0 -21px; }
+  #btn-use { right:calc(18px + env(safe-area-inset-right)); bottom:calc(16px + env(safe-area-inset-bottom)); width:54px; height:54px; font-size:11px; }
+  #btn-sprint { right:calc(80px + env(safe-area-inset-right)); bottom:calc(18px + env(safe-area-inset-bottom)); width:52px; height:52px; font-size:11px; }
+  #btn-jump { right:calc(18px + env(safe-area-inset-right)); bottom:calc(78px + env(safe-area-inset-bottom)); width:56px; height:56px; font-size:11px; }
 }
 </style>
 </head>
@@ -238,8 +305,6 @@ button { font-family:inherit; }
   <div id="objective">출구 1~5 중 괴물이 없는 2곳을 찾아 탈출하라</div>
   <div id="exit-tracker"></div>
   <div id="crosshair"></div>
-  <div id="safe-badge">SAFE ZONE · 안전구역<small>괴물이 들어올 수 없습니다</small></div>
-  <div id="danger-indicator">▲ 괴물이 가깝다</div>
   <div id="toast-wrap"></div>
   <div id="prompt"></div>
   <div id="vitals">
@@ -265,6 +330,19 @@ button { font-family:inherit; }
   <button id="btn-pause" type="button" aria-label="일시정지">II</button>
 </div>
 
+<!-- ============ PHONE BOOTH HIDE / RHYTHM MINIGAME ============ -->
+<div id="hide-ui">
+  <div id="hide-vignette"></div>
+  <div id="rhythm">
+    <div id="rhythm-target"></div>
+    <div id="rhythm-ring"></div>
+    <div id="rhythm-core"></div>
+    <div id="rhythm-dots"><i></i><i></i><i></i><i></i></div>
+    <div id="rhythm-barwrap"><i id="rhythm-fill"></i></div>
+    <div id="rhythm-hint">링이 겹칠 때 <kbd>SPACE</kbd> / 화면 탭</div>
+  </div>
+</div>
+
 <!-- ============ TOUCH ============ -->
 <div id="touch-ui">
   <div id="look-zone"></div>
@@ -279,11 +357,7 @@ button { font-family:inherit; }
 <!-- ============ LOADING ============ -->
 <div id="loading" class="overlay on">
   <div class="ld-frame">
-    <div class="ld-kicker">VHS-C · 2004.08.17 · 00:17</div>
-    <div class="ld-title">SUBWAY ESCAPE</div>
     <div class="ld-barwrap"><div id="loading-bar"></div></div>
-    <div class="ld-meta"><span>AOBA STATION</span><span id="loading-pct">0%</span></div>
-    <div id="loading-text">아오바역 데이터 불러오는 중...</div>
   </div>
 </div>
 
@@ -296,7 +370,7 @@ button { font-family:inherit; }
     <div class="brand-sub">SUBWAY ESCAPE</div>
     <p class="brand-desc">
       막차가 떠난 <b>아오바역(青葉駅)</b>. 대합실에는 <b>1번~5번 출구</b>가 있고, 그중 <b>3곳은 괴물이 막고 있다.</b><br>
-      진짜 탈출구 <b>2곳</b>을 찾아라. 역무실 <b>안전구역</b>과 <b>일본 자판기</b>의 에너지 드링크를 활용하고, 정전이 오면 손전등으로 버텨라.
+      진짜 탈출구 <b>2곳</b>을 찾아라. 괴물에게 쫓기면 대합실의 <b>공중전화 부스</b>에 숨어 숨을 참아 수색을 따돌리고, <b>일본 자판기</b>의 에너지 드링크를 활용해라.
     </p>
     <div class="brand-keys">
       <span class="key"><b>W A S D</b>이동</span>

@@ -23,6 +23,8 @@ export const SOUND_KEYS = [
   'metal_bang', 'door_bang', 'gate_hit', 'bang_echo', 'power_cut', 'power_down', 'switch_click',
   'monster_growl', 'monster_growl2', 'monster_growl3', 'monster_growl_long', 'ambience_station', 'train_arrive',
   'brake', 'jumpscare',
+  // real recorded replacements for the old WebAudio synth layers + new phone-booth / minigame sounds
+  'train_ride', 'rail_clack', 'wind_night', 'ui_beep', 'ui_click', 'booth_door', 'heart_thump', 'breath_gasp',
 ];
 
 /* ------------------------------------------------------------------ */
