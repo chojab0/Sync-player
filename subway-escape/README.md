@@ -11,7 +11,7 @@ Three.js 기반 1인칭 3D 공포 탈출 웹게임. **2000년대 휴대폰 / VHS
 - 모바일(iPhone Safari): 터치 조이스틱 + 드래그 시선 + 점프/달리기/사용 버튼 자동 표시
 
 ## 게임 내용
-1. **열차 인트로(시네마틱)**: 어두운 터널을 달리는 객차(창밖 불빛 휙휙·덜컹거림·레터박스) → 감속·제동 → 차임과 안내방송("다음 역은 아오바역...") → "아오바역 青葉駅 — 00:17 AM" → 문이 열리며 승강장으로 내리는 몰입형 오프닝. 로딩 중 셰이더를 미리 컴파일해 인트로 중 끊김 없음
+1. **열차 인트로(시네마틱)**: 어두운 터널을 달리는 객차(창밖 불빛 휙휙·덜컹거림·레터박스) → **약 5초에 걸친 부드러운 S-커브 감속·제동**(실제 열차 제동음+에어 방출음, 터널 스크롤 속도 동기화, 완전 정차 순간의 미세한 관성 반동) → 정차와 함께 시계 초침 소리(`띡띡띡띡..`, 실제 벽시계 녹음)가 울리는 안내 텍스트("다음 역은 아오바역..." → "아오바역 青葉駅 — 00:17 AM") → 실제 지하철 출입문 열림음(공기압 쉬익)과 함께 문이 열리며 승강장으로 내리는 몰입형 오프닝. 문이 열려도 플레이어가 직접 걸어 나가기 전까지는 열차 안에 그대로 서 있으며, 괴물은 열차 내부·문 앞 안전 구역으로 들어오지 못함. 로딩 중 셰이더를 미리 컴파일해 인트로 중 끊김 없음
 2. **괴물(2종) — 절차 리그 전면 개편**: 귀에서 귀까지 찢어진 아가리(위·아래 각 2줄, 이빨 50개 이상 병합 메시), 비대칭 눈(한쪽은 핏발 선 거대한 우윳빛 눈알, 반대쪽은 뚫린 빈 소켓+실핏줄 봉합), 혀 체인, 드러난 갈비뼈·등뼈 가시, 4손가락+엄지의 긴 발톱 팔, 절뚝이는 걸음·늘어진 목, 추격 시 웅크린 자세, 턱 탈구 점프스케어. 관절마다 애니메이션, 어둠 속 발광하는 눈, 피격 시 **점프스케어 컷**(괴물 얼굴 클로즈업 → 암전 → 사망 화면). 정적 파츠(이빨·갈비뼈·발가락 등)는 `mergeGeometries`로 병합해 마리당 드로우콜 최소화
 3. **출구 1~5**: 대합실 곳곳 5개 출구 게이트+계단. 매 판 무작위 3곳에 수호자 괴물(봉쇄·공격), 나머지 2곳이 진짜 탈출구. 순찰/배회 괴물 5마리
 4. **공중전화 부스 숨기 + 심박·숨 참기 리듬 미니게임**: 대합실 3곳의 공중전화 부스(북쪽 중앙·동쪽 계단 모서리·남쪽 출구 근처). 부스 앞에서 `E`/사용 → 숨기(시야 좌우 ±32°만 둘러보기 가능, 손전등 자동 소등, 괴물 시야에서 사라짐). 쫓기던 괴물이 부스로 다가와 유리창에 얼굴을 붙이고 수색(머리 갸웃·경련·호흡·유리 긁기) → 화면 중앙 모노크롬 심박 링 미니게임: 바깥 링이 목표 링에 겹치는 타이밍에 `Space`/클릭/탭/‘숨 참기’ 4회 성공(`● ● ○ ○`) → 괴물이 포기하고 떠남(추격 해제, 잠시 안전). 너무 이르게 누르거나 박자를 놓치면 숨이 새어 나와 실패 → 괴물이 부스를 부수고 강타(60 피해+넉백, 남은 체력에 따라 점프스케어). 수색 중에는 부스에서 나올 수 없음
@@ -21,7 +21,7 @@ Three.js 기반 1인칭 3D 공포 탈출 웹게임. **2000년대 휴대폰 / VHS
 7. **무작위 정전**: 형광등 다다다다 깜빡임(스위치·플리커 사운드와 프레임 단위 동기화) → 탁 꺼짐 → 비상등과 강해진 손전등으로 버티기 → 릴레이 소리와 함께 서서히 복구
 8. **역 디테일·조명**: 습기 찬 바닥 반사(`Reflector` + 반투명 타일 PBR), 천장 배관·덕트·구조 보, 기둥 안전 스트라이프, 녹슨 셔터 상점(定期券うりば·コインロッカー·ラーメン 青葉 등), 노선도·벽면 포스터·발매기·공중전화·벤치·젖은 바닥 표지·소화기·CCTV, 출구 계단 위 밤공기 글로우
 9. **탈출 엔딩**: 진짜 출구 계단을 올라가면 시점이 계단을 따라 올라가며 시야가 밝아지고(화이트아웃 + 바람·차임·발소리) **통계 카드** 표시 — 탈출 시간, 탈출한 출구, 자판기 사용 횟수, 남은 체력, 발견한 봉쇄 출구 수
-10. **사운드(전면 실제 녹음 교체)**: 발소리·점프·착지·열차 주행/제동/문·자판기·탈진 숨소리·심박·무작위 환경음 + 형광등/정전음. 예전 Web Audio 합성음(UI 삐- 소리, 환풍기 웅웅거림, 열차 굴림·레일 덜컹임, 밤바람)을 전부 실제 녹음으로 교체 — `ui_beep`/`ui_click`(UI음), `train_ride`(실제 지하철 실내 주행음 루프, 속도에 따라 볼륨·피치 변화)+`rail_clack`(그 녹음에서 추출한 레일 클랙), `wind_night`(밤바람 루프), `booth_door`(공중전화 부스 문), `heart_thump`(심박 한 박자), `breath_gasp`(실패 시 숨 가쁜 소리). 46/46 로드, Web Audio 합성은 최후 폴백으로만 유지
+10. **사운드(전면 실제 녹음 교체)**: 발소리·점프·착지·열차 주행/제동/문·자판기·탈진 숨소리·심박·무작위 환경음 + 형광등/정전음. 예전 Web Audio 합성음(UI 삐- 소리, 환풍기 웅웅거림, 열차 굴림·레일 덜컹임, 밤바람)을 전부 실제 녹음으로 교체 — `ui_beep`/`ui_click`(UI음), `train_ride`(실제 지하철 실내 주행음 루프, 속도에 따라 볼륨·피치 변화)+`rail_clack`(그 녹음에서 추출한 레일 클랙), `wind_night`(밤바람 루프), `booth_door`(공중전화 부스 문), `heart_thump`(심박 한 박자), `breath_gasp`(실패 시 숨 가쁜 소리), `clock_tick`(인트로 텍스트가 화면에 뜨는 동안 울리는 실제 아날로그 벽시계 초침 소리, 띡띡띡띡..), `brake`(실제 열차 제동 스퀼+에어 브레이크 방출음 믹스), `train_door`(실제 지하철 출입문 열림음), `flicker`/`flicker_on`(실제 형광등 웅웅거림·플리커·점등음), `power_cut`/`power_down`(실제 배전반 브레이커 차단음/전기 계량기 스위치 차단음 — 정전 플리커는 전자 클릭음 없이 실제 형광등 플리커 루프와 브레이커음으로만 재생). 재생 엔진은 **Web Audio API `AudioBuffer`**(`fetch`→`decodeAudioData`, 47/47 디코딩) 기반 `AudioBufferSourceNode`+`GainNode`로 전환 — iOS Safari/WKWebView에서 제스처 밖 `.play()`가 `NotAllowedError`로 막혀 합성음으로 폴백되던 문제를 없앴고, Web Audio 합성은 최후 폴백으로만 유지
 11. **후처리·화질**: VHS 노이즈(필름 그레인·스캔라인·트래킹), 스프린트 소진 시 크로매틱 애버레이션·붉은 비네트, 이동/회전 비례 모션 블러(velocity blur + 이전 프레임 트레일), 피격 시 가장자리 붉은 플래시. 내부 렌더 해상도는 고정 480p가 아니라 기기별 프리셋(데스크톱: 짧은 변 ≥720·긴 변 ≤1560·6탭 / 모바일: 짧은 변 540·긴 변 ≤1080·3탭), `setPixelRatio`도 데스크톱 2·모바일 1.5 상한으로 레티나 선명도와 발열을 균형
 12. **UI(모노크롬)**: 타이틀·HUD·체력/스태미나 바·자판기 버프/쿨타임 바·출구 추적 칩·조작 안내·모바일 터치 UI·숨기 리듬 미니게임·일시정지/사망/탈출 결과 화면까지 흰색·회색·검정만 사용. 로딩 화면은 텍스트 없이 검은 바탕에 얇은 흰 바만, 스태미나는 가득 찼을 때 숨김(닳으면 페이드인, 탈진 시 빨강), 세로 화면 FOV 보정(74→84°), 가로 모드 전용 컴팩트 레이아웃
 13. **열차(실제 모델)**: CC0 메트로 차량 GLB(tevy.dev "Metro Train Car" LOD1, 25,120 트라이앵글)을 채택 — 스테인리스 외관·플루티드 패널·4쌍 슬라이딩 도어(개별 노드), 파란 패브릭 벤치 시트, 수직·수평 손잡이 파이프, 천장 조명 스트립, 도어 위 행선 표시기. 도어 1쌍(`door_R2a/b`)은 인트로에서 실제로 옆으로 밀려 열리고, 내부에 LED 목적지 표시·도어 주의 스티커·흔들리는 손잡이 스트랩을 추가. 창밖 터널 스크롤 텍스처는 문이 열리기 전에만 보이고(스크림) 개방 시 즉시 숨김. 로드 실패 시 기존 절차 생성 열차로 자동 폴백
@@ -88,7 +88,7 @@ https://freesound.org/
 | footsteps_alt.mp3 | Indoor Footsteps.wav by WakuWakuWakuWaku | https://freesound.org/people/WakuWakuWakuWaku/sounds/366111/ |
 | jump.mp3 | jump.wav by pcmac | https://freesound.org/people/pcmac/sounds/464527/ |
 | land.mp3 | Landing_Stone_2.wav by KieranKeegan | https://freesound.org/people/KieranKeegan/sounds/422754/ |
-| train_door.mp3 | Subway interior, emergency exit doors open and close inbetween stops.wav by SpliceSound | https://freesound.org/people/SpliceSound/sounds/369854/ |
+| train_door.mp3 | metro_open_doors.wav by Flylab — 실제 지하철 출입문 열림(공기압 쉬익 + 문 열림) | https://freesound.org/people/Flylab/sounds/121878/ |
 | chime.mp3 | Old Toronto Subway Chime by chungus43A | https://freesound.org/people/chungus43A/sounds/720572/ |
 | vending_drop.mp3 | Soda Machine Bottle Drop (Binaural).wav by courter | https://freesound.org/people/courter/sounds/448673/ |
 | vend_coin.mp3 | vending_machine_coin_insert.wav by Krokulator | https://freesound.org/people/Krokulator/sounds/696745/ |
@@ -104,15 +104,15 @@ https://freesound.org/
 | thud_knock.mp3 | Low Pitch Knocking 1.wav by Osiruswaltz | https://freesound.org/people/Osiruswaltz/sounds/457742/ |
 | thud_low.mp3 | low thump.wav by Reitanna | https://freesound.org/people/Reitanna/sounds/332670/ |
 | pipe_thud.mp3 | metal pipe or sign sheet hit thud soft resonate.flac by kyles | https://freesound.org/people/kyles/sounds/455808/ |
-| flicker.mp3 | fluorescent light flickering 1.wav by TemperMode | https://freesound.org/people/TemperMode/sounds/484157/ |
-| flicker_on.mp3 | Fluorescent Light Flicker On by Qvantor | https://freesound.org/people/Qvantor/sounds/881763/ |
+| flicker.mp3 | Flickering Fluorescent Light with Background Hum (Seamless Loop) by kentspublicdomain — 실제 형광등 웅웅거림 + 간헐적 플리커 (루프) | https://freesound.org/people/kentspublicdomain/sounds/777053/ |
+| flicker_on.mp3 | Lights Flicker On.wav by mmaruska — 실제 형광등 점등 시도(깜빡임 + 웅웅거림) | https://freesound.org/people/mmaruska/sounds/232447/ |
 | fluorescent_hum.mp3 | fluorescent light turn on hum buzz various.flac by kyles | https://freesound.org/people/kyles/sounds/637546/ |
 | metal_bang.mp3 | Metal Banging.WAV by jewelconnor | https://freesound.org/people/jewelconnor/sounds/533750/ |
 | door_bang.mp3 | door metal knock heavy bang from other side.flac by kyles | https://freesound.org/people/kyles/sounds/637480/ |
 | gate_hit.mp3 | hit - metallic - metal gate.wav by Anthousai | https://freesound.org/people/Anthousai/sounds/406557/ |
 | bang_echo.mp3 | Metal_bang_echo.wav by Jamitch2 | https://freesound.org/people/Jamitch2/sounds/344710/ |
-| power_cut.mp3 | power cut by ninjatrappeur | https://freesound.org/people/ninjatrappeur/sounds/400194/ |
-| power_down.mp3 | Cutting Power by swag1773 | https://freesound.org/people/swag1773/sounds/636578/ |
+| power_cut.mp3 | Electric Panel Power Switch Off SFX by MamickaBeeGames — 실제 배전반 브레이커 스위치 차단음 | https://freesound.org/people/MamickaBeeGames/sounds/800354/ |
+| power_down.mp3 | power cut by ninjatrappeur — 실제 프랑스 전기 계량기 차단 스위치 소리 (Zoom H5 현장 녹음) | https://freesound.org/people/ninjatrappeur/sounds/400194/ |
 | switch_click.mp3 | On-Off Light Switch.mp3 by binxa | https://freesound.org/people/binxa/sounds/595832/ |
 | monster_growl.mp3 | Hybrid Monster Growl by john129pats | https://freesound.org/people/john129pats/sounds/146558/ |
 | monster_growl2.mp3 | MonsterSynthesizedGrowl_04 by Johnny25225 | https://freesound.org/people/Johnny25225/sounds/718009/ |
@@ -120,7 +120,7 @@ https://freesound.org/
 | monster_growl_long.mp3 | Creepy Evil Demon Monster Growl Halloween by Voices_Of_Marz | https://freesound.org/people/Voices_Of_Marz/sounds/444444/ |
 | ambience_station.mp3 | subway sub way ambience.wav by pawsound | https://freesound.org/people/pawsound/sounds/154853/ |
 | train_arrive.mp3 | Underground Train Station Ambience by florianreichelt | https://freesound.org/people/florianreichelt/sounds/451720/ |
-| brake.mp3 | Tram sound_brakes by semenov_nick | https://freesound.org/people/semenov_nick/sounds/385284/ |
+| brake.mp3 | Train braking by cribbler(스웨덴 지하철 제동음 2.0~8.2s 구간) + Train Air Brake 01.wav by totalcult(에어 브레이크 방출음)을 믹스 | https://freesound.org/people/cribbler/sounds/592351/ · https://freesound.org/people/totalcult/sounds/388568/ |
 | jumpscare.mp3 | Jumpscare 1 by zombyKlr | https://freesound.org/people/zombyKlr/sounds/712416/ |
 | train_ride.mp3 | TravellingOnMetroTrain.wav by ahill86 | https://freesound.org/people/ahill86/sounds/207134/ |
 | rail_clack.mp3 | 위 207134 녹음에서 추출·편집한 레일 클랙 0.34초 | https://freesound.org/people/ahill86/sounds/207134/ |
@@ -130,5 +130,6 @@ https://freesound.org/
 | booth_door.mp3 | 230104-028_normalized_phone_booth_door_1.wav by mmmtoop | https://freesound.org/people/mmmtoop/sounds/674027/ |
 | heart_thump.mp3 | Single Heartbeat Clean HQ_BeatSmith.wav by Lunardrive | https://freesound.org/people/Lunardrive/sounds/22440/ |
 | breath_gasp.mp3 | man holds breath- gasp by morganveilleux | https://freesound.org/people/morganveilleux/sounds/389996/ |
+| clock_tick.mp3 | Clock Tick 10sec (Precise Loop, CC0) by modusmogulus | https://freesound.org/people/modusmogulus/sounds/790486/ |
 
 모든 사운드·텍스처·모델은 실제 파일로 로컬에 포함되어 있으며 출처는 위와 같습니다.

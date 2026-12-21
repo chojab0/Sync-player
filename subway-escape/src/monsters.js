@@ -2,6 +2,10 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { collideMove, floorY, hasLineOfSight } from './world.js';
 
+/* Monsters can never enter the subway car or the safe zone in front of its doors. */
+const MONSTER_TRAIN_KEEP_OUT_Z = 2.25; // hard movement boundary (platform z < 2.25 is off-limits)
+const MONSTER_TRAIN_SAFE_PLAYER_Z = 2.0; // player below this z (inside the car / doorway strip) is not sensed or attacked
+
 /* ------------------------------------------------------------------ */
 /* textures                                                           */
 /* ------------------------------------------------------------------ */
@@ -584,6 +588,11 @@ export class Monster {
     const step = Math.min(d, speed * dt);
     const pos = { x: this.x, z: this.z };
     collideMove(this.world, pos, nx * step, nz * step, this.radius, 1.8, this.y);
+    // monsters NEVER step onto the train / the safe zone in front of the train doors
+    if (pos.z < MONSTER_TRAIN_KEEP_OUT_Z) {
+      if (this.y < 0.35 && this.z >= MONSTER_TRAIN_KEEP_OUT_Z) pos.z = MONSTER_TRAIN_KEEP_OUT_Z;
+      else pos.z = Math.max(pos.z, MONSTER_TRAIN_KEEP_OUT_Z);
+    }
     const moved = Math.hypot(pos.x - this.x, pos.z - this.z);
     this.x = pos.x; this.z = pos.z;
     this.y = floorY(this.world, this.x, this.z);
@@ -859,6 +868,7 @@ export class Monster {
     const p = ctx.player;
     const cb = ctx.cb;
     const px = p.x, py = p.y, pz = p.z;
+    const playerInTrainSafe = pz < MONSTER_TRAIN_SAFE_PLAYER_Z && py < 1.0;
     this.dark = ctx.dark || 0;
     const distP = Math.hypot(px - this.x, pz - this.z);
     this.lungeAnim = Math.max(0, this.lungeAnim - dt);
@@ -915,7 +925,7 @@ export class Monster {
       } else if (this.state === 'lunge') {
         this.lungeT -= dt;
         const d = this._moveToward(px, pz, 5.4, dt);
-        if (d < 1.55 && this.attackCd <= 0) {
+        if (d < 1.55 && this.attackCd <= 0 && !playerInTrainSafe) {
           const dirx = (px - this.x) / (d || 1), dirz = (pz - this.z) / (d || 1);
           cb.onAttack(38, dirx, dirz, 'guardian', this);
           this.attackCd = 1.5; this.lungeT = 0.2;
@@ -934,16 +944,17 @@ export class Monster {
     /* ---------------- ROAMER ---------------- */
     const eyeY = this.y + 1.65;
     this.detectT -= dt; this.growlT -= dt; this.footT -= dt;
+    // the player inside the train (or the safe strip right in front of its doors) cannot be sensed — the monster lingers at the door line and gives up
     if (this.detectT <= 0) {
       this.detectT = 0.18;
-      this._los = distP < 26 ? hasLineOfSight(this.world, this.x, eyeY, this.z, px, py + 1.4, pz) : false;
+      this._los = (!playerInTrainSafe && distP < 26) ? hasLineOfSight(this.world, this.x, eyeY, this.z, px, py + 1.4, pz) : false;
       this._distP = distP;
     }
     const dNow = this._distP !== undefined ? this._distP : distP;
     const range = 10.5 + (p.sprinting ? 3.2 : 0) + (p.exhausted ? 1.5 : 0);
-    const seen = dNow < range && this._los;
+    const seen = !playerInTrainSafe && dNow < range && this._los;
     if (this.state === 'wander' || this.state === 'return') {
-      if (seen || dNow < 2.4) {
+      if (seen || (!playerInTrainSafe && dNow < 2.4)) {
         this.state = 'chase'; this.lostT = 0;
         cb.onGrowl(this, false);
       }
@@ -954,38 +965,45 @@ export class Monster {
 
     if (this.state === 'wander' || this.state === 'return') {
       let target;
+      const isDoorFrontNode = (n) => {
+        const w = this.world.waypoints[n];
+        return !!w && w.z < 8 && Math.abs(w.x) < 12; // platform waypoints right in front of the train doors
+      };
+      const pickWanderNode = (node) => {
+        let adj = (this.world.graph[node] || [0]).filter((n) => !isDoorFrontNode(n));
+        if (!adj.length) adj = [node];
+        const choices = adj.filter((n) => n !== this.prevNode);
+        const pool = choices.length ? choices : adj;
+        return pool[Math.floor(Math.random() * pool.length)];
+      };
       if (this.state === 'return' && this.returnNode === null) {
         let best = 0, bd = 1e9;
         for (let i = 0; i < this.world.waypoints.length; i++) {
           const w = this.world.waypoints[i];
           if (w.z < 16 && this.y > 2.5) continue;
           const d = (w.x - this.x) ** 2 + (w.z - this.z) ** 2;
-          if (d < bd) { bd = d; best = i; }
+          if (d < bd && !isDoorFrontNode(i)) { bd = d; best = i; }
         }
         this.returnNode = best; this.targetNode = best;
       }
       if (this.state === 'wander') {
-        if (this.targetNode === undefined || this.targetNode === null) {
-          const adj = this.world.graph[this.node] || [0];
-          this.targetNode = adj[Math.floor(Math.random() * adj.length)];
+        if (this.targetNode === undefined || this.targetNode === null || isDoorFrontNode(this.targetNode)) {
+          this.targetNode = pickWanderNode(this.node);
         }
         target = this.world.waypoints[this.targetNode];
         const d = this._moveToward(target.x, target.z, 1.55, dt);
         if (d < 0.65) {
           this.prevNode = this.node; this.node = this.targetNode;
-          const adj = this.world.graph[this.node] || [0];
-          const choices = adj.filter((n) => n !== this.prevNode);
-          const pool = choices.length ? choices : adj;
-          this.targetNode = pool[Math.floor(Math.random() * pool.length)];
+          this.targetNode = pickWanderNode(this.node);
         }
       } else {
         target = this.world.waypoints[this.returnNode];
         const d = this._moveToward(target.x, target.z, 2.4, dt);
-        if (d < 0.8) { this.node = this.returnNode; this.targetNode = null; this.returnNode = null; this.state = 'wander'; }
+        if (d < 0.8) { this.node = this.returnNode; this.targetNode = pickWanderNode(this.node); this.returnNode = null; this.state = 'wander'; }
       }
     } else if (this.state === 'chase') {
-      const d = this._moveToward(px, pz, 3.85, dt);
-      if (distP < 1.55 && this.attackCd <= 0) {
+      const d = this._moveToward(px, pz < MONSTER_TRAIN_KEEP_OUT_Z ? MONSTER_TRAIN_KEEP_OUT_Z : pz, 3.85, dt);
+      if (distP < 1.55 && this.attackCd <= 0 && !playerInTrainSafe && pz >= MONSTER_TRAIN_SAFE_PLAYER_Z) {
         const dirx = (px - this.x) / (distP || 1), dirz = (pz - this.z) / (distP || 1);
         cb.onAttack(26, dirx, dirz, 'roamer', this);
         this.attackCd = 1.6; this.lungeAnim = 0.6;

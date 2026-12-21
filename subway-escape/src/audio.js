@@ -49,12 +49,41 @@ const SYNTH_CFG = {
   booth_door: ['creak', 380, 180, 0.9, 0.5],
   heart_thump: ['heartbeat', 0, 0, 0.65, 0.85],
   breath_gasp: ['breath', 0.6, 0.0, 1.2, 0.55],
+  clock_tick: ['click', 1800, 900, 0.04, 0.5],
 };
 
+/** Decode a base64 `data:` URI into an ArrayBuffer without touching fetch/network. */
+function dataUriToArrayBuffer(dataUrl) {
+  const comma = dataUrl.indexOf(',');
+  if (comma < 0) throw new Error('bad data uri');
+  const head = dataUrl.slice(0, comma);
+  const body = dataUrl.slice(comma + 1);
+  let bin;
+  if (/;base64/i.test(head)) {
+    bin = atob(body);
+  } else {
+    bin = decodeURIComponent(body);
+  }
+  const len = bin.length;
+  const u8 = new Uint8Array(len);
+  for (let i = 0; i < len; i++) u8[i] = bin.charCodeAt(i) & 0xff;
+  return u8.buffer;
+}
+
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+/**
+ * Web Audio (AudioBuffer) based audio manager.
+ *
+ * Every one-shot / loop / bed is a decoded AudioBuffer played through
+ * AudioBufferSourceNode + GainNode. On iOS (Safari / WKWebView / home-screen PWA) HTMLAudioElement
+ * pools get blocked with NotAllowedError when `.play()` is called outside the gesture call stack
+ * (rAF / setTimeout), which used to make every sound fall back to the oscillator synth.
+ * A single AudioContext unlocked inside the first user gesture keeps every later buffer playable.
+ */
 export class AudioManager {
   constructor() {
-    this.clips = {};
-    this.pools = {};
+    this.clips = {};            // key -> { ok, buffer, duration, err }
     this.unlocked = false;
     this.ctx = null;
     this.listener = { x: 0, y: 0, z: 0 };
@@ -62,132 +91,228 @@ export class AudioManager {
     this.loops = [];
     this.masterVolume = 1.0;
     this.playingCount = 0;
+    this.decodedCount = 0;
+    this.synthFallbackCount = 0;
+    this.activeVoices = new Set();
+    this.pendingLoops = new Set();
+    this.clockTick = null;
+    this.flickerBed = null;
+    this.maxVoices = 64;
+    this.preloadDone = false;
+    this._primed = false;
+    this._gestureInstalled = false;
+  }
+
+  /* ---------- AudioContext lifecycle ---------- */
+
+  _createContext() {
+    if (this.ctx) return this.ctx;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      this.ctx = new AC();
+    } catch (e) { this.ctx = null; }
+    this._installGestureResume();
+    return this.ctx;
+  }
+
+  _resumeCtx() {
+    const ctx = this.ctx;
+    if (!ctx) return null;
+    const st = ctx.state;
+    if (st === 'suspended' || st === 'interrupted') {
+      try {
+        const p = ctx.resume();
+        if (p && p.then) {
+          return p.then(() => { this._flushPending(); }).catch(() => {});
+        }
+      } catch (e) { /* ignore */ }
+    }
+    return null;
+  }
+
+  /** Re-resume inside any later touch/click if the OS suspended the context (interruption, app switch, ...). */
+  _installGestureResume() {
+    if (this._gestureInstalled || typeof window === 'undefined') return;
+    this._gestureInstalled = true;
+    const resume = () => { if (this.ctx && this.ctx.state !== 'running') this._resumeCtx(); };
+    ['pointerdown', 'touchstart', 'touchend', 'mousedown', 'keydown', 'click'].forEach((ev) => {
+      try { window.addEventListener(ev, resume, { passive: true, capture: true }); } catch (e) { /* ignore */ }
+    });
+    try {
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) resume(); });
+    } catch (e) { /* ignore */ }
+  }
+
+  /* ---------- loading & decoding ---------- */
+
+  _fetchArrayBuffer(url) {
+    // data: URIs (single offline HTML) — decode locally first, fetch as a fallback path
+    if (typeof url === 'string' && url.startsWith('data:')) {
+      try { return Promise.resolve(dataUriToArrayBuffer(url)); } catch (e) { /* try fetch below */ }
+    }
+    if (typeof fetch !== 'function') return Promise.reject(new Error('no fetch'));
+    return fetch(url).then((res) => {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.arrayBuffer();
+    });
+  }
+
+  _decode(ctx, arrayBuffer) {
+    return new Promise((resolve, reject) => {
+      let p;
+      try {
+        p = ctx.decodeAudioData(arrayBuffer, resolve, (err) => reject(err || new Error('decode error')));
+      } catch (e) { reject(e); return; }
+      if (p && typeof p.then === 'function') p.then(resolve, reject);
+    });
   }
 
   preload(onProgress) {
-    let done = 0;
+    const ctx = this._createContext();
     const total = SOUND_KEYS.length;
-    const jobs = SOUND_KEYS.map((key) => new Promise((resolve) => {
+    let done = 0;
+    this.decodedCount = 0;
+    this.failed = [];
+    this.preloadDone = false;
+
+    const loadOne = async (key) => {
       const url = assetUrl(`assets/sounds/${key}.mp3`);
-      const el = new Audio();
-      el.preload = 'auto';
-      let settled = false;
-      const finish = (ok) => {
-        if (settled) return; settled = true;
-        this.clips[key] = { ok, el, pool: [] };
-        if (!ok) this.failed.push(key);
-        done++; onProgress && onProgress(done, total);
-        resolve();
-      };
-      el.addEventListener('canplaythrough', () => finish(true), { once: true });
-      el.addEventListener('error', () => finish(false), { once: true });
-      el.src = url;
-      try { el.load(); } catch (e) { /* ignore */ }
-      setTimeout(() => finish(!el.error && el.readyState >= 1), 6000);
-    }));
-    return Promise.all(jobs);
+      let ok = false, buffer = null, err = null;
+      if (!ctx) {
+        err = 'no AudioContext';
+      } else {
+        try {
+          const ab = await this._fetchArrayBuffer(url);
+          buffer = await this._decode(ctx, ab);
+          ok = !!buffer && buffer.length > 0 && buffer.duration > 0;
+          if (!ok) err = 'empty buffer';
+        } catch (e) {
+          err = String((e && e.message) || e);
+        }
+      }
+      this.clips[key] = { ok, buffer: ok ? buffer : null, duration: ok ? buffer.duration : 0, err };
+      if (ok) this.decodedCount++; else { this.failed.push(key); console.warn('[audio] decode failed:', key, err); }
+      done++;
+      if (onProgress) { try { onProgress(done, total); } catch (e) { /* ignore */ } }
+    };
+
+    // small concurrency pool — keeps decode memory spikes low on iPhone
+    let next = 0;
+    const worker = async () => {
+      while (next < total) {
+        const key = SOUND_KEYS[next++];
+        await loadOne(key);
+      }
+    };
+    const workers = [];
+    for (let i = 0; i < Math.min(6, total); i++) workers.push(worker());
+    return Promise.all(workers).then(() => {
+      this.preloadDone = true;
+      this._flushPending();
+      return { total, decoded: this.decodedCount, failed: this.failed.slice() };
+    });
   }
 
+  /** Must be called from a real user gesture. Resumes the AudioContext and plays a silent 1-sample buffer to unlock iOS. */
   unlock() {
-    if (this.unlocked) { return; }
+    const ctx = this._createContext();
+    const first = !this.unlocked;
     this.unlocked = true;
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) this.ctx = new AC();
-      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
-    } catch (e) { this.ctx = null; }
-    // warm up each pool element on iOS
-    for (const key of Object.keys(this.clips)) {
-      const c = this.clips[key];
-      if (!c.ok) continue;
-      for (let i = 0; i < 4; i++) {
-        const a = new Audio();
-        a.preload = 'auto'; a.src = c.el.src;
-        try { a.load(); } catch (e) {}
-        c.pool.push(a);
+    if (ctx) {
+      // synchronous unlock call inside the gesture stack
+      if (!this._primed || first) {
+        this._primed = true;
+        try {
+          const silent = ctx.createBuffer(1, 1, ctx.sampleRate || 44100);
+          const s = ctx.createBufferSource();
+          s.buffer = silent;
+          s.connect(ctx.destination);
+          s.start(0);
+        } catch (e) { /* ignore */ }
       }
-      c.idx = 0;
+      this._resumeCtx();
     }
-    // (the old constant WebAudio ventilation hum was removed — ambience is the real station recording loop)
+    this._flushPending();
+  }
+
+  _flushPending() {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    for (const h of Array.from(this.pendingLoops)) {
+      if (h._pendingStart && !h.src && !h.stopped) { h._begin(h.clip); }
+    }
+    if (this.clockTick && !this.clockTick.src) this._beginClockTick(this.clockTick);
+    if (this.train && !this.train.src) this._beginTrain(this.train);
+    if (this.wind && !this.wind.src) this._beginWind(this.wind);
   }
 
   setListener(x, y, z) { this.listener.x = x; this.listener.y = y; this.listener.z = z; }
 
-  /* ---------- synthesized continuous layers (no extra asset needed) ---------- */
-  _ensureCtx() {
-    if (!this.ctx) {
-      try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); } catch (e) { return null; }
+  /** Public resume hook for visibility/focus return — resumes the AudioContext if the OS suspended it. */
+  resume() {
+    this._createContext();
+    this._resumeCtx();
+    this._flushPending();
+  }
+
+  /** Fade out and stop active one-shot voices of a given clip (e.g. long train ambience / brake when the train stops). */
+  stopVoices(name = null, fadeSec = 0.15) {
+    const ctx = this.ctx;
+    for (const v of Array.from(this.activeVoices)) {
+      if (name && v.name !== name) continue;
+      this.activeVoices.delete(v);
+      this.playingCount = Math.max(0, this.playingCount - 1);
+      const src = v.src, g = v.g;
+      src.onended = () => { try { g.disconnect(); } catch (e) { /* ignore */ } };
+      try {
+        if (ctx && fadeSec > 0) {
+          const now = ctx.currentTime;
+          g.gain.cancelScheduledValues(now);
+          g.gain.setValueAtTime(g.gain.value, now);
+          g.gain.linearRampToValueAtTime(0.0001, now + fadeSec);
+          src.stop(now + fadeSec + 0.02);
+        } else {
+          src.stop();
+        }
+      } catch (e) { /* ignore */ }
     }
-    if (this.ctx && this.ctx.state === 'suspended') { try { this.ctx.resume(); } catch (e) {} }
-    return this.ctx;
-  }
-
-  /* ---------- real recorded continuous layers (HTMLAudio loops of the included mp3s) ---------- */
-
-  /** Train ride inside the car: real metro-interior recording with speed-driven volume / pitch + real rail clacks. */
-  startTrainRumble() {
-    if (this.train) return;
-    const c = this._getClip('train_ride');
-    let el = null;
-    if (c.ok && c.el) {
-      el = new Audio(c.el.src); el.loop = true; el.preload = 'auto'; el.volume = 0; el.playbackRate = 1;
-      try { el.play().catch(() => {}); } catch (e) {}
-    }
-    this.train = { el, level: 1, phase: 0, on: true, targetVol: 0.48 };
-    this.setTrainSpeed(1);
-  }
-
-  setTrainSpeed(k) {
-    if (!this.train) return;
-    const t = this.train; k = Math.max(0, Math.min(1, k));
-    t.level = k;
-    t.targetVol = Math.max(0, Math.min(1, 0.05 + 0.43 * k));
-    if (t.el) {
-      const rate = 0.74 + 0.4 * k;
-      if (Math.abs(t.el.playbackRate - rate) > 0.01) { try { t.el.playbackRate = rate; } catch (e) {} }
-    }
-  }
-
-  stopTrainRumble() {
-    if (!this.train) return;
-    const t = this.train; t.on = false; t.targetVol = 0; t.stopAt = performance.now() + 1100;
-    this.train = null;
-    // keep fading/pausing the detached element
-    const fade = () => {
-      if (!t.el) return;
-      try { t.el.volume = Math.max(0, t.el.volume - 0.07); } catch (e) {}
-      if (t.el.volume > 0.01 && performance.now() < t.stopAt) setTimeout(fade, 45);
-      else { try { t.el.pause(); } catch (e) {} }
-    };
-    fade();
-  }
-
-  _railClack(vol) {
-    if (!this.unlocked) return;
-    this.play('rail_clack', { volume: Math.max(0.05, Math.min(1, vol * 1.6)), rate: 0.85 + Math.random() * 0.3 });
-  }
-
-  /** Open night wind at the exit stairs — real wind recording loop. */
-  startWind() {
-    if (this.wind) return;
-    const c = this._getClip('wind_night');
-    let el = null;
-    if (c.ok && c.el) {
-      el = new Audio(c.el.src); el.loop = true; el.preload = 'auto'; el.volume = 0;
-      try { el.play().catch(() => {}); } catch (e) {}
-    }
-    this.wind = { el, targetVol: 0.34, on: true };
-  }
-
-  stopWind() {
-    if (!this.wind) return;
-    const w = this.wind; w.on = false; w.targetVol = 0; w.stopAt = performance.now() + 1400;
   }
 
   _getClip(name) {
-    let c = this.clips[name];
-    if (!c) { c = { ok: false, el: null, pool: [], idx: 0 }; this.clips[name] = c; }
+    const c = this.clips[name];
+    if (!c) return { ok: false, buffer: null };
     return c;
+  }
+
+  /* ---------- one-shot playback (AudioBufferSourceNode) ---------- */
+
+  _playBuffer(c, vol, rate, name) {
+    const ctx = this.ctx;
+    if (!ctx || !c || !c.ok || !c.buffer) return false;
+    if (ctx.state !== 'running') this._resumeCtx();
+    if (this.activeVoices.size >= this.maxVoices) return true; // throttle instead of falling back to synth
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = c.buffer;
+      src.playbackRate.value = clamp(rate, 0.55, 2.2);
+      const g = ctx.createGain();
+      g.gain.value = clamp(vol, 0, 1.5);
+      src.connect(g); g.connect(ctx.destination);
+      const voice = { src, g, name: name || null };
+      this.playingCount++;
+      this.activeVoices.add(voice);
+      src.onended = () => {
+        if (this.activeVoices.has(voice)) {
+          this.playingCount = Math.max(0, this.playingCount - 1);
+          this.activeVoices.delete(voice);
+        }
+        try { g.disconnect(); } catch (e) { /* ignore */ }
+      };
+      src.start(0);
+      return true;
+    } catch (e) {
+      return false;
+    }
   }
 
   /** Play a one-shot sound. opts: {volume, rate, pos:{x,y,z}, base, range} */
@@ -208,24 +333,9 @@ export class AudioManager {
     }
     vol = Math.max(0, Math.min(1, vol * this.masterVolume));
     const c = this._getClip(name);
-    if (c.ok && c.pool && c.pool.length) {
-      // pick a free element from the pool
-      let el = null;
-      for (let i = 0; i < c.pool.length; i++) {
-        const cand = c.pool[(c.idx + i) % c.pool.length];
-        if (cand.paused || cand.ended) { el = cand; c.idx = (c.idx + i + 1) % c.pool.length; break; }
-      }
-      if (!el) { el = c.pool[c.idx]; c.idx = (c.idx + 1) % c.pool.length; }
-      try {
-        el.pause();
-        el.currentTime = 0.001;
-        el.volume = vol;
-        el.playbackRate = Math.max(0.55, Math.min(2.2, rate));
-        const p = el.play();
-        if (p && p.catch) p.catch(() => { this.synth(name, { volume: vol, rate }); });
-        return;
-      } catch (e) { /* fall through to synth */ }
-    }
+    if (c.ok && c.buffer && this._playBuffer(c, vol, rate, name)) return;
+    // last resort only: the recording could not be decoded / context missing
+    this.synthFallbackCount++;
     this.synth(name, { volume: vol, rate });
   }
 
@@ -233,60 +343,263 @@ export class AudioManager {
     this.play(name, { ...opts, pos });
   }
 
+  /* ---------- looping beds (AudioBufferSourceNode loop=true) ---------- */
+
   /** Create a looping sound handle. */
   makeLoop(name, opts = {}) {
-    const volume = opts.volume !== undefined ? opts.volume : 0.5;
+    const vol0 = opts.volume !== undefined ? opts.volume : 0.5;
     const rate = opts.rate !== undefined ? opts.rate : 1;
     const c = this._getClip(name);
-    let el = null, stopped = false;
-    if (c.ok) {
-      el = new Audio(c.el.src);
-      el.loop = true; el.preload = 'auto';
-      el.volume = 0; el.playbackRate = rate;
-      c.loopEl = c.loopEl || [];
-      c.loopEl.push(el);
-      try { el.load(); } catch (e) {}
-    }
+    let stopped = false;
     const handle = {
-      name, targetVol: 0, targetRate: rate, el, stopped: false,
-      started: false,
+      name, clip: c, src: null, gain: null,
+      targetVol: 0, targetRate: rate, curVol: 0, _initialVol: vol0,
+      stopped: false, started: false, _pendingStart: false,
       setVolume: (v) => { handle.targetVol = Math.max(0, Math.min(1.5, v)); },
       setRate: (r) => { handle.targetRate = r; },
       start: () => {
         if (handle.started) return; handle.started = true;
-        if (el) { try { el.volume = 0.001; el.play().catch(() => {}); } catch (e) {} }
+        handle._pendingStart = true;
+        handle._begin(c);
       },
       stop: () => {
         stopped = true; handle.stopped = true;
-        if (el) { try { el.pause(); } catch (e) {} }
+        handle._pendingStart = false;
+        this.pendingLoops.delete(handle);
+        const src = handle.src, g = handle.gain;
+        handle.src = null; handle.gain = null;
+        if (src) { src.onended = null; try { src.stop(); } catch (e) { /* ignore */ } }
+        if (g) { try { g.disconnect(); } catch (e) { /* ignore */ } }
       },
       update: (dt) => {
         if (stopped) return;
-        const cur = el ? el.volume : 0;
+        if (handle._pendingStart && !handle.src) handle._begin(c);
+        if (!handle.src || !handle.gain) return;
+        const cur = handle.curVol;
         const v = cur + (handle.targetVol - cur) * Math.min(1, dt * 6);
-        if (el) {
-          el.volume = Math.max(0, Math.min(1, v * this.masterVolume));
-          if (Math.abs(el.playbackRate - handle.targetRate) > 0.01) {
-            el.playbackRate = Math.max(0.5, Math.min(2.2, handle.targetRate));
-          }
-        }
         handle.curVol = v;
+        try { handle.gain.gain.value = Math.max(0, Math.min(1, v * this.masterVolume)); } catch (e) { /* ignore */ }
+        const r = clamp(handle.targetRate, 0.5, 2.2);
+        if (Math.abs(handle.src.playbackRate.value - r) > 0.005) {
+          try { handle.src.playbackRate.value = r; } catch (e) { /* ignore */ }
+        }
+      },
+      _begin: (clip) => {
+        if (handle.src || handle.stopped) return;
+        // re-resolve the clip: makeLoop() is called at boot before preload() fills this.clips
+        const cc = this._getClip(handle.name);
+        if (cc && cc.ok) clip = cc;
+        const ctx = this.ctx;
+        if (!ctx || ctx.state !== 'running' || !clip || !clip.ok || !clip.buffer) {
+          if (handle._pendingStart) this.pendingLoops.add(handle);
+          return;
+        }
+        try {
+          const src = ctx.createBufferSource();
+          src.buffer = clip.buffer; src.loop = true;
+          src.playbackRate.value = clamp(handle.targetRate, 0.5, 2.2);
+          const g = ctx.createGain();
+          g.gain.value = Math.max(0, Math.min(1, handle.curVol * this.masterVolume));
+          src.connect(g); g.connect(ctx.destination);
+          src.start(0);
+          handle.src = src; handle.gain = g;
+          this.pendingLoops.delete(handle);
+        } catch (e) {
+          if (handle._pendingStart) this.pendingLoops.add(handle);
+        }
       },
     };
     this.loops.push(handle);
     return handle;
   }
 
-  /** WebAudio API fallback synthesizer (also used when a clip fails to load). */
-  synth(name, opts = {}) {
-    if (!this.ctx) {
+  /* ---------- train ride bed ---------- */
+
+  /** Train ride inside the car: real metro-interior recording with speed-driven volume / pitch + real rail clacks. */
+  startTrainRumble() {
+    if (this.train) return;
+    const c = this._getClip('train_ride');
+    const t = {
+      clip: c, src: null, gain: null, level: 1, phase: 0, on: true,
+      targetVol: 0.48, targetRate: 1.14, curVol: 0, curRate: 1,
+    };
+    this.train = t;
+    this.setTrainSpeed(1); // targetVol = 0.48, targetRate = 1.14 (curVol stays 0 and fades in)
+    this._beginTrain(t);
+  }
+
+  _beginTrain(t) {
+    if (!t || t.src) return;
+    if (!this.train || this.train !== t) return;
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running' || !t.clip || !t.clip.ok || !t.clip.buffer) return;
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = t.clip.buffer; src.loop = true;
+      src.playbackRate.value = clamp(t.curRate, 0.55, 2.2);
+      const g = ctx.createGain();
+      g.gain.value = Math.max(0, Math.min(1, t.curVol * this.masterVolume));
+      src.connect(g); g.connect(ctx.destination);
+      src.start(0);
+      t.src = src; t.gain = g;
+    } catch (e) { /* ignore */ }
+  }
+
+  setTrainSpeed(k) {
+    if (!this.train) return;
+    const t = this.train; k = Math.max(0, Math.min(1, k));
+    t.level = k;
+    t.targetVol = Math.max(0, Math.min(1, 0.05 + 0.43 * k));
+    t.targetRate = 0.74 + 0.4 * k;
+  }
+
+  stopTrainRumble() {
+    if (!this.train) return;
+    const t = this.train;
+    t.on = false; t.targetVol = 0; t.stopAt = performance.now() + 1100;
+    this.train = null;
+    const ctx = this.ctx;
+    if (t.src && ctx) {
+      const src = t.src, g = t.gain;
+      t.src = null; t.gain = null;
       try {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) this.ctx = new AC();
-      } catch (e) { return; }
+        const now = ctx.currentTime;
+        const param = g.gain;
+        param.cancelScheduledValues(now);
+        param.setValueAtTime(param.value, now);
+        param.linearRampToValueAtTime(0.0001, now + 0.35);
+        src.stop(now + 0.4);
+        src.onended = () => { try { g.disconnect(); } catch (e) { /* ignore */ } };
+      } catch (e) {
+        try { src.stop(); } catch (e2) { /* ignore */ }
+        try { g.disconnect(); } catch (e2) { /* ignore */ }
+      }
+    } else if (t.src) {
+      try { t.src.stop(); } catch (e) { /* ignore */ }
     }
+  }
+
+  _railClack(vol) {
+    if (!this.unlocked) return;
+    if (!this.train || !this.train.on) return; // no stray clacks after the train has stopped
+    this.play('rail_clack', { volume: Math.max(0.05, Math.min(1, vol * 1.6)), rate: 0.85 + Math.random() * 0.3 });
+  }
+
+  /* ---------- night wind bed ---------- */
+
+  /** Open night wind at the exit stairs — real wind recording loop. */
+  startWind() {
+    if (this.wind) return;
+    const c = this._getClip('wind_night');
+    const w = { clip: c, src: null, gain: null, targetVol: 0.34, on: true, curVol: 0, stopAt: 0 };
+    this.wind = w;
+    this._beginWind(w);
+  }
+
+  _beginWind(w) {
+    if (!w || w.src) return;
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running' || !w.clip || !w.clip.ok || !w.clip.buffer) return;
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = w.clip.buffer; src.loop = true;
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      src.connect(g); g.connect(ctx.destination);
+      src.start(0);
+      w.src = src; w.gain = g;
+    } catch (e) { /* ignore */ }
+  }
+
+  stopWind() {
+    if (!this.wind) return;
+    const w = this.wind; w.on = false; w.targetVol = 0; w.stopAt = performance.now() + 1400;
+  }
+
+  /* ---------- intro text clock ticking (real wall-clock recording, loop=true) ---------- */
+
+  /** Start the analog clock ticking bed (real recorded tick-tock, "띡띡띡띡.."). Keeps ticking if already running. */
+  startClockTick(opts = {}) {
+    const vol = opts.volume !== undefined ? opts.volume : 0.55;
+    if (this.clockTick) {
+      this.clockTick.on = true; this.clockTick.targetVol = vol; this.clockTick.stopAt = 0;
+      return;
+    }
+    const c = this._getClip('clock_tick');
+    this.clockTick = { clip: c, src: null, gain: null, targetVol: vol, curVol: 0, on: true, stopAt: 0 };
+    this._beginClockTick(this.clockTick);
+  }
+
+  _beginClockTick(tk) {
+    if (!tk || tk.src) return;
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running' || !tk.clip || !tk.clip.ok || !tk.clip.buffer) return;
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = tk.clip.buffer; src.loop = true;
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      src.connect(g); g.connect(ctx.destination);
+      src.start(0);
+      tk.src = src; tk.gain = g;
+    } catch (e) { /* ignore */ }
+  }
+
+  /** Fade out and stop the clock ticking bed. */
+  stopClockTick(immediate = false) {
+    const tk = this.clockTick;
+    if (!tk) return;
+    tk.on = false; tk.targetVol = 0;
+    tk.stopAt = immediate ? 0 : performance.now() + 600;
+  }
+
+  /* ---------- faulty fluorescent flicker bed (real tube hum/crackle loop) ---------- */
+
+  /** Start the looping fluorescent flicker/buzz bed (real recording). Reuses it if already running. */
+  startFlickerBed(opts = {}) {
+    const vol = opts.volume !== undefined ? opts.volume : 0.7;
+    if (this.flickerBed) {
+      this.flickerBed.on = true; this.flickerBed.targetVol = vol; this.flickerBed.stopAt = 0;
+      return;
+    }
+    const c = this._getClip('flicker');
+    this.flickerBed = { clip: c, src: null, gain: null, targetVol: vol, curVol: 0, on: true, stopAt: 0 };
+    this._beginFlickerBed(this.flickerBed);
+  }
+
+  _beginFlickerBed(fb) {
+    if (!fb || fb.src) return;
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running' || !fb.clip || !fb.clip.ok || !fb.clip.buffer) return;
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = fb.clip.buffer; src.loop = true;
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      src.connect(g); g.connect(ctx.destination);
+      src.start(0);
+      fb.src = src; fb.gain = g;
+    } catch (e) { /* ignore */ }
+  }
+
+  /** Modulate the flicker bed as the lights stutter on/off. */
+  setFlickerBed(on, forcedVol) {
+    const fb = this.flickerBed; if (!fb) return;
+    fb.on = !!on;
+    fb.targetVol = forcedVol !== undefined ? forcedVol : (on ? 0.78 : 0.14);
+  }
+
+  stopFlickerBed(immediate = false) {
+    const fb = this.flickerBed; if (!fb) return;
+    fb.on = false; fb.targetVol = 0; fb.stopAt = immediate ? 0 : performance.now() + 500;
+  }
+
+  /* ---------- WebAudio API fallback synthesizer (last resort only) ---------- */
+
+  synth(name, opts = {}) {
+    if (!this.ctx) this._createContext();
     const ctx = this.ctx; if (!ctx) return;
-    if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
+    if (ctx.state === 'suspended') this._resumeCtx();
     const cfg = SYNTH_CFG[name] || ['thump', 120, 60, 0.2, 0.5];
     const [type, fa, fb, dur, baseVol] = cfg;
     const vol = Math.max(0, Math.min(1, baseVol * (opts.volume !== undefined ? Math.min(1, opts.volume) : 1) * 0.5));
@@ -403,12 +716,15 @@ export class AudioManager {
 
   update(dt) {
     for (const l of this.loops) l.update(dt);
-    // train ride: real loop fades toward target volume; rhythmic real rail clacks follow the speed
+    // train ride: real loop fades toward target volume/pitch; rhythmic real rail clacks follow the speed
     if (this.train && this.train.on) {
       const t = this.train;
-      if (t.el) {
-        const cur = t.el.volume;
-        try { t.el.volume = Math.max(0, Math.min(1, cur + (t.targetVol - cur) * Math.min(1, dt * 6))); } catch (e) {}
+      if (!t.src) this._beginTrain(t);
+      if (t.src && t.gain) {
+        t.curVol += (t.targetVol - t.curVol) * Math.min(1, dt * 6);
+        t.curRate += (t.targetRate - t.curRate) * Math.min(1, dt * 6);
+        try { t.gain.gain.value = Math.max(0, Math.min(1, t.curVol * this.masterVolume)); } catch (e) { /* ignore */ }
+        try { t.src.playbackRate.value = clamp(t.curRate, 0.55, 2.2); } catch (e) { /* ignore */ }
       }
       t.phase += dt * (1.1 + 4.4 * t.level);
       if (t.phase >= 1) {
@@ -418,15 +734,45 @@ export class AudioManager {
         if (t.level > 0.25) setTimeout(() => { this._railClack(v * 0.7); }, 78);
       }
     }
+    // faulty fluorescent flicker bed (real tube hum / crackle)
+    if (this.flickerBed) {
+      const fb = this.flickerBed;
+      if (!fb.src) this._beginFlickerBed(fb);
+      if (fb.src && fb.gain) {
+        fb.curVol += (fb.targetVol - fb.curVol) * Math.min(1, dt * 14);
+        try { fb.gain.gain.value = Math.max(0, Math.min(1, fb.curVol * this.masterVolume)); } catch (e) { /* ignore */ }
+      }
+      if (!fb.on && performance.now() >= (fb.stopAt || 0)) {
+        if (fb.src) { fb.src.onended = null; try { fb.src.stop(); } catch (e) { /* ignore */ } }
+        if (fb.gain) { try { fb.gain.disconnect(); } catch (e) { /* ignore */ } }
+        this.flickerBed = null;
+      }
+    }
+    // intro clock ticking bed (fade in/out; stops shortly after stopClockTick)
+    if (this.clockTick) {
+      const tk = this.clockTick;
+      if (!tk.src) this._beginClockTick(tk);
+      if (tk.src && tk.gain) {
+        tk.curVol += (tk.targetVol - tk.curVol) * Math.min(1, dt * 8);
+        try { tk.gain.gain.value = Math.max(0, Math.min(1, tk.curVol * this.masterVolume)); } catch (e) { /* ignore */ }
+      }
+      if (!tk.on && performance.now() >= (tk.stopAt || 0)) {
+        if (tk.src) { tk.src.onended = null; try { tk.src.stop(); } catch (e) { /* ignore */ } }
+        if (tk.gain) { try { tk.gain.disconnect(); } catch (e) { /* ignore */ } }
+        this.clockTick = null;
+      }
+    }
     // wind loop fade (in and out)
     if (this.wind) {
       const w = this.wind;
-      if (w.el) {
-        const cur = w.el.volume;
-        try { w.el.volume = Math.max(0, Math.min(1, cur + (w.targetVol - cur) * Math.min(1, dt * 2.5))); } catch (e) {}
+      if (!w.src) this._beginWind(w);
+      if (w.src && w.gain) {
+        w.curVol += (w.targetVol - w.curVol) * Math.min(1, dt * 2.5);
+        try { w.gain.gain.value = Math.max(0, Math.min(1, w.curVol * this.masterVolume)); } catch (e) { /* ignore */ }
       }
       if (!w.on && performance.now() > (w.stopAt || 0)) {
-        if (w.el) { try { w.el.pause(); } catch (e) {} }
+        if (w.src) { w.src.onended = null; try { w.src.stop(); } catch (e) { /* ignore */ } }
+        if (w.gain) { try { w.gain.disconnect(); } catch (e) { /* ignore */ } }
         this.wind = null;
       }
     }

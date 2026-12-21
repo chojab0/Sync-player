@@ -25,6 +25,8 @@ export const SOUND_KEYS = [
   'brake', 'jumpscare',
   // real recorded replacements for the old WebAudio synth layers + new phone-booth / minigame sounds
   'train_ride', 'rail_clack', 'wind_night', 'ui_beep', 'ui_click', 'booth_door', 'heart_thump', 'breath_gasp',
+  // real analog wall-clock tick-tock (intro text ticking, "띡띡띡띡..")
+  'clock_tick',
 ];
 
 /* ------------------------------------------------------------------ */

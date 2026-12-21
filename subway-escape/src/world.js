@@ -894,37 +894,43 @@ function buildTrainGLB(scene, M, bank, world, gltf, addMesh, addCollider, quad, 
       world.trainStraps.push({ pivot, phase: i * 0.9 + zr });
     }
   }
-  // LED destination strip inside, above the platform door (facing into the car) — small like a real car display
-  const ledTex = makeCanvasTexture(512, 96, (ctx, w, h) => {
+  // LED destination strip inside, above the platform-side doors (facing into the car)
+  // Sized & aligned to the exact screen quads of the GLB (x centers -8/-4/0/+4, x ±0.28, y 1.936..2.026, z -0.2309)
+  const ledTex = makeCanvasTexture(512, 82, (ctx, w, h) => {
     ctx.fillStyle = '#05070a'; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#ff9a2e'; ctx.font = `900 42px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('各駅停車  青葉  終点', w / 2, h / 2 - 2);
-    ctx.fillStyle = '#59ff9c'; ctx.font = '700 20px monospace'; ctx.fillText('AOBA  ←  LOCAL  00:17', w / 2, h - 14);
+    ctx.fillStyle = '#ff9a2e'; ctx.font = `900 36px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('各駅停車  青葉  終点', w / 2, 30);
+    ctx.fillStyle = '#59ff9c'; ctx.font = '700 17px monospace'; ctx.fillText('AOBA  ←  LOCAL  00:17', w / 2, 65);
     for (let y = 0; y < h; y += 4) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, y, w, 1); }
   });
-  const led = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.13), new THREE.MeshBasicMaterial({ map: ledTex, toneMapped: false }));
-  led.position.set(0, 2.035, -0.322); led.rotation.y = Math.PI; scene.add(led);
-  // door warning stickers on the fixed wall beside the door
+  const ledMat = new THREE.MeshBasicMaterial({ map: ledTex, toneMapped: false });
+  const ledGeo = new THREE.PlaneGeometry(0.5607, 0.09);
+  for (const lx of [-8, -4, 0, 4]) {
+    const led = new THREE.Mesh(ledGeo, ledMat);
+    led.position.set(lx, 1.9813, -0.2334); led.rotation.y = Math.PI; scene.add(led);
+  }
+  // door warning stickers — stuck flat on the sliding leaves (move with the door wrapper groups)
   const stickerTex = makeCanvasTexture(128, 160, (ctx, w, h) => {
     ctx.fillStyle = '#e8c81e'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#151515'; ctx.lineWidth = 8; ctx.strokeRect(4, 4, w - 8, h - 8);
     ctx.fillStyle = '#151515'; ctx.font = `900 28px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('ドア', w / 2, 44); ctx.fillText('注意', w / 2, 80);
     ctx.font = `800 18px ${FONT}`; ctx.fillText('출입문 주의', w / 2, 120); ctx.font = '700 14px monospace'; ctx.fillText('CAUTION', w / 2, 144);
   });
   const stickerMat = new THREE.MeshBasicMaterial({ map: stickerTex, toneMapped: false });
-  for (const sx of [-0.93, 0.93]) {
-    const st = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.25), stickerMat);
-    st.position.set(sx, 1.62, -0.306); st.rotation.y = Math.PI; scene.add(st);
+  for (const [grp, lx] of [[left, 0.2], [right, -0.2]]) {
+    const st = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.22), stickerMat);
+    st.position.set(lx, 1.42, -0.101); st.rotation.y = Math.PI; grp.add(st);
   }
   // train lamp records → flicker with the ride
   if (lampMat) world.lamps.push({ mat: lampMat, light: null, baseIntensity: 0, baseEmissive: 1.8, group: 'train', name: 'trainLamp' });
   if (ceilMat) world.lamps.push({ mat: ceilMat, light: null, baseIntensity: 0, baseEmissive: 0.95, group: 'train', name: 'trainCeil' });
 
   // ---- colliders for the new car (car spans x -11.4 .. 8.3, aisle leads straight out the x=0 door) ----
+  // End walls are pulled inward generously so the camera can never clip through the cab / rear wall.
   addCollider(-11.6, -0.66, 0, 3.4, -0.30, 0.06, 'train');
   addCollider(0.66, 8.5, 0, 3.4, -0.30, 0.06, 'train');
   addCollider(-11.6, 8.5, 0, 3.4, -2.95, -2.62, 'train');
-  addCollider(-11.6, -11.2, 0, 3.4, -2.95, 0.06, 'train');
-  addCollider(8.15, 8.6, 0, 3.4, -2.95, 0.06, 'train');
+  addCollider(-11.7, -10.35, 0, 3.4, -2.95, 0.06, 'trainEnd');
+  addCollider(7.15, 8.6, 0, 3.4, -2.95, 0.06, 'trainEnd');
   addCollider(-11.4, -0.95, 0, 0.75, -0.78, -0.32, 'bench');
   addCollider(0.95, 8.2, 0, 0.75, -0.78, -0.32, 'bench');
   addCollider(-11.4, 8.2, 0, 0.75, -2.62, -2.16, 'bench');
@@ -1607,17 +1613,17 @@ function buildLights(scene, M, world, addMesh) {
   }
   // Restroom — cold flickering light
   addFixture(-25.5, 7.84, 36.5, 1.6, 'restroom', { intensity: 12.5, distance: 11, color: 0xd2e8ff, prone: true }, Math.PI / 2, 0xdff2ff);
-  // Stairs — one live light on the west stairwell only (east is emissive-only)
+  // Stairs — one live light on the west stairwell only (east is emissive-only); hung flush from the stairwell ceiling (y=10.2)
   for (const sx of [-23.75, 23.75]) {
-    addFixture(sx, 8.9, 10.6, 1.8, 'stair', sx < 0 ? { intensity: 11, distance: 13, color: 0xffedcf, prone: true } : null, 0);
+    addFixture(sx, 10.02, 10.6, 1.8, 'stair', sx < 0 ? { intensity: 11, distance: 13, color: 0xffedcf, prone: true } : null, 0);
   }
 
-  // Emergency battery lights (stay softly lit during blackouts)
+  // Emergency battery lights (stay softly lit during blackouts) — all flush on real wall faces and off the stair openings / exit signs
   const emMat = new THREE.MeshStandardMaterial({ color: 0xdfe6ee, emissive: 0xcfe0f2, emissiveIntensity: 1.25, roughness: 0.5 });
   const emDefs = [
-    [-20.2, 9.2, 16.3, 0], [20.2, 9.2, 16.3, 0], [-24, 9.3, 43.6, Math.PI], [0, 9.4, 43.6, Math.PI], [24, 9.3, 43.6, Math.PI],
-    [-29.5, 9.2, 24, Math.PI / 2], [29.5, 9.2, 34, -Math.PI / 2],
-    [-24, 4.4, 7.8, Math.PI], [24, 4.4, 7.8, Math.PI], [-14.5, 4.4, 7.8, Math.PI], [14.5, 4.4, 7.8, Math.PI],
+    [-19.2, 9.2, 16.13, 0], [19.2, 9.2, 16.13, 0], [-24, 9.3, 43.87, Math.PI], [7.0, 9.4, 43.87, Math.PI], [24, 9.3, 43.87, Math.PI],
+    [-29.87, 9.2, 20.5, Math.PI / 2], [29.87, 9.2, 28.0, -Math.PI / 2],
+    [-19.2, 4.4, 7.87, Math.PI], [19.2, 4.4, 7.87, Math.PI], [-14.5, 4.4, 7.87, Math.PI], [14.5, 4.4, 7.87, Math.PI],
   ];
   for (const [ex, ey, ez, ry] of emDefs) {
     const box = addMesh(new THREE.BoxGeometry(0.5, 0.16, 0.14), M.metalDark, ex, ey, ez, 0, ry);
@@ -1649,31 +1655,40 @@ function buildProps(scene, M, bank, world, addMesh, addCollider, quad, boxGeo, t
   /* ---- station name signs ---- */
   const stMat = tex(K.stationSignTex());
   world.stationSignMat = stMat;
-  addMesh(new THREE.PlaneGeometry(4.4, 0.95), stMat, -7.5, 3.95, 4.2);
-  addMesh(new THREE.PlaneGeometry(4.4, 0.95), stMat, 7.5, 3.95, 4.2);
+  // true double-faced hanging sign helper: box frame + two front-facing text planes (never mirrored) + ceiling rods
+  const hangSign = (t, w, h, x, y, z, rodH, rodAt = 0.39) => {
+    addMesh(new THREE.BoxGeometry(w + 0.08, h + 0.08, 0.06), M.frame, x, y, z);
+    addMesh(new THREE.PlaneGeometry(w, h), t, x, y, z + 0.033);
+    addMesh(new THREE.PlaneGeometry(w, h), t, x, y, z - 0.033, 0, Math.PI);
+    if (rodH > 0) {
+      const top = y + h / 2 + 0.02;
+      for (const s of [-1, 1]) {
+        addMesh(new THREE.CylinderGeometry(0.018, 0.018, rodH, 6), M.metalDark, x + s * w * rodAt, top + rodH / 2, z);
+      }
+    }
+  };
+  // hanging platform station signs (readable from both the platform side and the train side)
   for (const sx of [-7.5, 7.5]) {
-    addMesh(new THREE.CylinderGeometry(0.02, 0.02, 1.0, 6), M.metalDark, sx - 1.6, 4.45, 4.2);
-    addMesh(new THREE.CylinderGeometry(0.02, 0.02, 1.0, 6), M.metalDark, sx + 1.6, 4.45, 4.2);
+    hangSign(stMat, 4.4, 0.95, sx, 3.95, 4.2, 0.57); // frame top 4.465 → ceiling y=5.0
   }
-  addMesh(new THREE.PlaneGeometry(4.2, 0.9), stMat, 0, 4.15, 7.82, 0, Math.PI);
-  addMesh(new THREE.PlaneGeometry(4.2, 0.9), stMat, 12, 8.5, 16.12);
-  addMesh(new THREE.PlaneGeometry(4.2, 0.9), stMat, -16, 8.5, 16.12);
+  // wall-mounted station signs
+  addMesh(new THREE.PlaneGeometry(4.2, 0.9), stMat, 0, 4.15, 7.915, 0, Math.PI);
+  addMesh(new THREE.PlaneGeometry(4.2, 0.9), stMat, 12, 8.5, 16.085);
+  addMesh(new THREE.PlaneGeometry(4.2, 0.9), stMat, -7.0, 8.5, 16.085);
 
   /* ---- direction signs ---- */
   const d1 = tex(K.dirSignTex('← 1번 출구 · 2번 출구 ↓', '出口 1 / 出口 2  |  안전구역은 중앙'));
-  addMesh(new THREE.PlaneGeometry(4.6, 0.68), d1, -9, 9.2, 30);
+  hangSign(d1, 4.6, 0.68, -9, 9.2, 30, 0.66);
   const d2 = tex(K.dirSignTex('3번 출구 ↓ · 4번 출구 · 5번 출구 →', '出口 3 / 出口 4 / 出口 5  |  화장실 →'));
-  addMesh(new THREE.PlaneGeometry(4.6, 0.68), d2, 9, 9.2, 30);
-  for (const sx of [-9, 9]) {
-    addMesh(new THREE.CylinderGeometry(0.018, 0.018, 1.0, 6), M.metalDark, sx - 1.8, 9.75, 30);
-    addMesh(new THREE.CylinderGeometry(0.018, 0.018, 1.0, 6), M.metalDark, sx + 1.8, 9.75, 30);
-  }
+  hangSign(d2, 4.6, 0.68, 9, 9.2, 30, 0.66);
+  // hanging "CONCOURSE ↑" signs above the stair openings — supported by two rods to the platform ceiling (y=5.0)
   const d3 = tex(K.dirSignTex('대합실 CONCOURSE ↑  出口 1~5', '全出口は上の階'));
-  addMesh(new THREE.PlaneGeometry(3.6, 0.55), d3, -23.75, 4.3, 7.82, 0, Math.PI);
-  addMesh(new THREE.PlaneGeometry(3.6, 0.55), d3, 23.75, 4.3, 7.82, 0, Math.PI);
+  hangSign(d3, 3.6, 0.55, -23.75, 4.3, 7.82, 0.44);
+  hangSign(d3, 3.6, 0.55, 23.75, 4.3, 7.82, 0.44);
   // platform wall right in front of the train doors: where to go once you step out
   const dEntry = tex(K.dirSignTex('← 1 · 2번 출구      대합실 CONCOURSE ↑      3 · 4 · 5번 출구 →', '出口 1 / 出口 2                    STAIRS                   出口 3 / 出口 4 / 出口 5'));
-  addMesh(new THREE.PlaneGeometry(4.8, 0.66), dEntry, 0, 3.0, 7.86, 0, Math.PI);
+  addMesh(new THREE.BoxGeometry(4.86, 0.72, 0.05), M.frame, 0, 3.0, 7.915);
+  addMesh(new THREE.PlaneGeometry(4.8, 0.66), dEntry, 0, 3.0, 7.886, 0, Math.PI);
   // yellow floor guide arrows leading to the stairs
   const arrowTex = (dir) => makeCanvasTexture(512, 160, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
@@ -1699,11 +1714,11 @@ function buildProps(scene, M, bank, world, addMesh, addCollider, quad, boxGeo, t
     const dx = Math.sin(ry) * 0.048, dz = Math.cos(ry) * 0.048;
     addMesh(new THREE.PlaneGeometry(w, h), mat, x + dx, y, z + dz, 0, ry);
   };
-  poster('poster_platform', 1.7, 1.0, -15.5, 1.72, 7.86, Math.PI, 0.3);
-  poster('poster_lasttrain', 1.5, 1.05, 15.5, 1.72, 7.86, Math.PI, 0.3);
-  poster('poster_train', 1.6, 1.15, 3.0, 1.8, 7.87, Math.PI, 0.24);
-  poster('poster_platform', 1.5, 0.95, -25.2, 1.7, 7.86, Math.PI, 0.3);
-  poster('poster_train', 1.6, 1.15, 25.2, 1.75, 7.86, Math.PI, 0.3);
+  poster('poster_platform', 1.7, 1.0, -15.5, 1.72, 7.90, Math.PI, 0.3);
+  poster('poster_lasttrain', 1.5, 1.05, 15.5, 1.72, 7.90, Math.PI, 0.3);
+  poster('poster_train', 1.6, 1.15, 3.0, 1.8, 7.90, Math.PI, 0.24);
+  poster('poster_platform', 1.5, 0.95, -12.6, 1.7, 7.90, Math.PI, 0.3);
+  poster('poster_train', 1.6, 1.15, 12.6, 1.75, 7.90, Math.PI, 0.3);
   poster('poster_train', 1.9, 1.4, 29.9, 7.35, 19.1, -Math.PI / 2, 0.28);
   poster('poster_platform', 1.9, 1.1, 29.9, 7.3, 40.8, -Math.PI / 2, 0.28);
 
@@ -1732,7 +1747,7 @@ function buildProps(scene, M, bank, world, addMesh, addCollider, quad, boxGeo, t
   shutterBay(21.5, 43.84, Math.PI, 4.6, 2.9, M.shutter, K.shutterSignTex('不動産 駅前案内', 'CLOSED · 00:00 閉店', '#6b7a84'));
   // north wall (facing +Z → ry = 0): wall at z = 16.08
   shutterBay(-18.2, 16.12, 0, 2.6, 2.9, M.shutterRust, K.shutterSignTex('定期券うりば', 'TICKETS · 営業終了', '#8a6a52'));
-  shutterBay(24.4, 16.12, 0, 2.4, 2.9, M.shutter, K.shutterSignTex('忘れ物預かり所', 'LOST & FOUND · CLOSED', '#6b8a9a'));
+  shutterBay(17.3, 16.10, 0, 2.4, 2.9, M.shutter, K.shutterSignTex('忘れ物預かり所', 'LOST & FOUND · CLOSED', '#6b8a9a'));
   // staff-only door on north wall (x 10.6)
   {
     const g = new THREE.Group(); g.position.set(10.6, 5, 16.1); scene.add(g);
@@ -1758,21 +1773,21 @@ function buildProps(scene, M, bank, world, addMesh, addCollider, quad, boxGeo, t
     addCollider(tx - 0.52, tx + 0.52, 5, 6.8, 16.1, 16.74, 'ticket');
   }
 
-  /* ---- route map board on west side of north wall (x -22.5) & pillar near stairs ---- */
+  /* ---- route map board on concourse north wall (flush, west of centre) & platform wall ---- */
   {
-    const g = new THREE.Group(); g.position.set(23.9, 7.3, 16.14); scene.add(g);
+    const g = new THREE.Group(); g.position.set(-11.9, 7.3, 16.10); scene.add(g);
     const board = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.75, 0.08), M.frame); board.position.set(0, 0, 0); g.add(board);
     const map = new THREE.Mesh(new THREE.PlaneGeometry(3.24, 1.6), new THREE.MeshStandardMaterial({
       map: K.routeMapTex(), emissiveMap: K.routeMapTex(), emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.5,
     }));
     map.position.set(0, 0, 0.05); g.add(map);
-    // little spotlight bar above
+    // little spotlight bar sitting on the top edge of the frame
     const sp = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.05, 0.1), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d8, emissiveIntensity: 1.4 }));
-    sp.position.set(0, 1.02, 0.14); g.add(sp);
+    sp.position.set(0, 0.905, 0.06); g.add(sp);
   }
-  // route map on platform wall (x -22, z 7.86 facing -Z)
+  // route map on platform wall (now on the real wall x -17.9, flush with z 7.94)
   {
-    const g = new THREE.Group(); g.position.set(-22.6, 2.25, 7.85); g.rotation.y = Math.PI; scene.add(g);
+    const g = new THREE.Group(); g.position.set(-17.9, 2.25, 7.90); g.rotation.y = Math.PI; scene.add(g);
     const board = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.45, 0.08), M.frame); g.add(board);
     const map = new THREE.Mesh(new THREE.PlaneGeometry(2.66, 1.32), new THREE.MeshStandardMaterial({ map: K.routeMapTex(), emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.5 }));
     map.material.emissiveMap = map.material.map; map.position.set(0, 0, 0.05); g.add(map);
@@ -1905,15 +1920,17 @@ function buildProps(scene, M, bank, world, addMesh, addCollider, quad, boxGeo, t
     addCollider(bx - 0.45, bx + 0.45, 5, 6.2, bz - 0.55, bz + 0.55, 'cart');
   }
 
-  /* ---- station clock (hanging, double sided) ---- */
-  const ckMat = new THREE.MeshBasicMaterial({ map: K.clockTex(), transparent: true, toneMapped: false, side: THREE.DoubleSide });
-  addMesh(new THREE.CircleGeometry(0.42, 32), ckMat, 0, 9.35, 33.5);
-  addMesh(new THREE.CylinderGeometry(0.012, 0.012, 0.8, 6), M.metalDark, 0, 9.85, 33.5);
-  addMesh(new THREE.CircleGeometry(0.42, 32), ckMat, 0, 4.05, 6.0);
-  addMesh(new THREE.CylinderGeometry(0.012, 0.012, 0.6, 6), M.metalDark, 0, 4.55, 6.0);
+  /* ---- station clock (hanging, truly double faced so the dial never reads mirrored) ---- */
+  const ckMat = new THREE.MeshBasicMaterial({ map: K.clockTex(), transparent: true, toneMapped: false });
+  for (const [cy, cz, rodLen, rodCy] of [[9.35, 33.5, 0.82, 9.86], [4.05, 6.0, 0.74, 4.85]]) {
+    const ckF = addMesh(new THREE.CircleGeometry(0.42, 32), ckMat, 0, cy, cz + 0.012);
+    const ckB = addMesh(new THREE.CircleGeometry(0.42, 32), ckMat, 0, cy, cz - 0.012, 0, Math.PI);
+    addMesh(new THREE.CylinderGeometry(0.012, 0.012, rodLen, 6), M.metalDark, 0, rodCy, cz);
+    void ckF; void ckB;
+  }
 
-  /* ---- fire extinguisher boxes ---- */
-  for (const [fx, fy, fz, ry] of [[-19.4, 0.75, 7.82, Math.PI], [25.0, 5.75, 16.6, 0], [-20.92, 5.75, 40.5, Math.PI / 2], [29.82, 5.75, 21.2, -Math.PI / 2]]) {
+  /* ---- fire extinguisher boxes (floor-standing, flush on real walls) ---- */
+  for (const [fx, fy, fz, ry] of [[-19.4, 0.45, 7.83, Math.PI], [19.3, 5.45, 16.17, 0], [-20.92, 5.45, 40.5, Math.PI / 2], [29.82, 5.45, 21.2, -Math.PI / 2]]) {
     addMesh(new THREE.BoxGeometry(0.7, 0.9, 0.22), M.redPaint, fx, fy, fz, 0, ry);
     addMesh(new THREE.PlaneGeometry(0.5, 0.66), tex(makeCanvasTexture(128, 160, (ctx, w, h) => {
       ctx.fillStyle = '#b32420'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#f2f2ec'; ctx.lineWidth = 4; ctx.strokeRect(6, 6, w - 12, h - 12);
