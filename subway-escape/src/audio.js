@@ -125,6 +125,106 @@ export class AudioManager {
 
   setListener(x, y, z) { this.listener.x = x; this.listener.y = y; this.listener.z = z; }
 
+  /* ---------- synthesized continuous layers (no extra asset needed) ---------- */
+  _ensureCtx() {
+    if (!this.ctx) {
+      try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); } catch (e) { return null; }
+    }
+    if (this.ctx && this.ctx.state === 'suspended') { try { this.ctx.resume(); } catch (e) {} }
+    return this.ctx;
+  }
+
+  _noiseBuffer(seconds = 2) {
+    const ctx = this.ctx;
+    const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * seconds), ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 3.2; }
+    return buf;
+  }
+
+  /** Low rumbling train ride: brown noise + sub oscillator + scheduled rail clacks. */
+  startTrainRumble() {
+    const ctx = this._ensureCtx(); if (!ctx || this.train) return;
+    try {
+      const src = ctx.createBufferSource(); src.buffer = this._noiseBuffer(3); src.loop = true;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420; lp.Q.value = 0.7;
+      const g = ctx.createGain(); g.gain.value = 0.0;
+      src.connect(lp); lp.connect(g); g.connect(ctx.destination); src.start();
+      const sub = ctx.createOscillator(); sub.type = 'sine'; sub.frequency.value = 44;
+      const sg = ctx.createGain(); sg.gain.value = 0.0;
+      sub.connect(sg); sg.connect(ctx.destination); sub.start();
+      this.train = { src, lp, g, sub, sg, level: 1, phase: 0, on: true };
+      this.setTrainSpeed(1);
+    } catch (e) { /* ignore */ }
+  }
+
+  setTrainSpeed(k) {
+    if (!this.train) return;
+    const t = this.train; k = Math.max(0, Math.min(1, k));
+    t.level = k;
+    const now = this.ctx.currentTime;
+    try {
+      t.g.gain.setTargetAtTime(0.06 + 0.34 * k, now, 0.06);
+      t.sg.gain.setTargetAtTime(0.04 + 0.22 * k, now, 0.08);
+      t.lp.frequency.setTargetAtTime(90 + 520 * k, now, 0.08);
+      t.sub.frequency.setTargetAtTime(32 + 22 * k, now, 0.1);
+    } catch (e) {}
+  }
+
+  stopTrainRumble() {
+    if (!this.train) return;
+    const t = this.train; t.on = false;
+    const now = this.ctx.currentTime;
+    try {
+      t.g.gain.setTargetAtTime(0.0, now, 0.12);
+      t.sg.gain.setTargetAtTime(0.0, now, 0.12);
+      setTimeout(() => { try { t.src.stop(); t.sub.stop(); } catch (e) {} }, 900);
+    } catch (e) {}
+    this.train = null;
+  }
+
+  _railClack(vol) {
+    const ctx = this.ctx; if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const len = Math.ceil(ctx.sampleRate * 0.09);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) { const t = i / len; d[i] = (Math.random() * 2 - 1) * Math.exp(-t * 14) * (i < 12 ? i / 12 : 1); }
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 190 + Math.random() * 60; f.Q.value = 1.4;
+      const g = ctx.createGain(); g.gain.value = vol;
+      src.connect(f); f.connect(g); g.connect(ctx.destination); src.start(now);
+      const o = ctx.createOscillator(); o.type = 'sine';
+      o.frequency.setValueAtTime(72, now); o.frequency.exponentialRampToValueAtTime(40, now + 0.1);
+      const og = ctx.createGain(); og.gain.setValueAtTime(vol * 0.9, now); og.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+      o.connect(og); og.connect(ctx.destination); o.start(now); o.stop(now + 0.13);
+    } catch (e) {}
+  }
+
+  /** Open night wind at the exit stairs. */
+  startWind() {
+    const ctx = this._ensureCtx(); if (!ctx || this.wind) return;
+    try {
+      const src = ctx.createBufferSource(); src.buffer = this._noiseBuffer(3); src.loop = true;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 520; bp.Q.value = 0.5;
+      const g = ctx.createGain(); g.gain.value = 0.0;
+      src.connect(bp); bp.connect(g); g.connect(ctx.destination); src.start();
+      g.gain.setTargetAtTime(0.28, ctx.currentTime, 0.5);
+      this.wind = { src, bp, g };
+    } catch (e) {}
+  }
+
+  stopWind() {
+    if (!this.wind) return;
+    const w = this.wind; this.wind = null;
+    try {
+      w.g.gain.setTargetAtTime(0.0, this.ctx.currentTime, 0.3);
+      setTimeout(() => { try { w.src.stop(); } catch (e) {} }, 1200);
+    } catch (e) {}
+  }
+
   _getClip(name) {
     let c = this.clips[name];
     if (!c) { c = { ok: false, el: null, pool: [], idx: 0 }; this.clips[name] = c; }
@@ -348,5 +448,23 @@ export class AudioManager {
 
   update(dt) {
     for (const l of this.loops) l.update(dt);
+    // train ride: rhythmic rail clacks + speed-driven pitch
+    if (this.train && this.train.on) {
+      const t = this.train;
+      t.phase += dt * (1.1 + 4.4 * t.level);
+      if (t.phase >= 1) {
+        t.phase -= 1;
+        const v = (0.12 + 0.42 * t.level) * (0.85 + Math.random() * 0.3);
+        if (t.level > 0.03) { this._railClack(v); }
+        if (t.level > 0.25) setTimeout(() => { this._railClack(v * 0.7); }, 78);
+      }
+      // slight speed drop as the train brakes is driven from main via setTrainSpeed
+    }
+    if (this.wind && this.ctx) {
+      try {
+        const t = this.ctx.currentTime;
+        this.wind.bp.frequency.setTargetAtTime(480 + Math.sin(t * 1.3) * 190 + Math.sin(t * 0.47) * 90, t, 0.2);
+      } catch (e) {}
+    }
   }
 }

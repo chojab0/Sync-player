@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 
 /**
- * Retro 2000s-phone / VHS bodycam post-processing pipeline.
- *  - renders the scene at low internal resolution (CRT/VHS feel)
+ * Retro 2000s-phone / VHS bodycam post-processing pipeline (tuned).
+ *  - renders the scene at a low internal resolution (VHS feel, still readable)
  *  - directional + radial motion blur driven by camera rotation/movement velocity
  *  - temporal frame blending (previous-frame trail) for smooth ghosting while turning/running
- *  - chromatic aberration (spikes strongly on sprint exhaustion)
+ *  - chromatic aberration (spikes on sprint exhaustion — kept controlled & readable)
  *  - film grain, scanlines, tape wobble, tracking band, glitch tears, vignette, grading
+ *  - damage flash is edge-biased so the center of the view is never blinded
  */
 const VERT = /* glsl */`
 varying vec2 vUv;
@@ -23,7 +24,7 @@ uniform sampler2D tScene;
 uniform sampler2D tHist;
 uniform vec2 uRes;
 uniform float uTime;
-uniform float uChroma;      // strong chromatic aberration (exhaustion)
+uniform float uChroma;      // chromatic aberration (exhaustion)
 uniform float uChromaBase;
 uniform vec2 uBlur;         // directional motion blur vector (uv units)
 uniform float uRadial;      // radial zoom blur while moving forward
@@ -46,13 +47,13 @@ float hash(vec2 p) {
 
 vec3 sampleScene(vec2 uv) {
   // tape wobble (subtle row jitter)
-  uv.x += sin(uv.y * 55.0 + uTime * 2.3) * 0.00055;
-  uv.x += sin(uv.y * 9.0 - uTime * 0.7) * 0.0009;
-  // glitch tearing bands
+  uv.x += sin(uv.y * 55.0 + uTime * 2.1) * 0.00040;
+  uv.x += sin(uv.y * 9.0 - uTime * 0.6) * 0.00070;
+  // glitch tearing bands (bounded so the view stays readable)
   if (uGlitch > 0.001) {
-    float band = floor(uv.y * 26.0 + uTime * 14.0);
-    float bn = hash(vec2(band, floor(uTime * 17.0)));
-    float jump = step(0.86 - uGlitch * 0.18, bn) * (bn - 0.5) * 0.06 * uGlitch;
+    float band = floor(uv.y * 30.0 + uTime * 16.0);
+    float bn = hash(vec2(band, floor(uTime * 19.0)));
+    float jump = step(0.90 - uGlitch * 0.14, bn) * (bn - 0.5) * 0.022 * uGlitch;
     uv.x = fract(uv.x + jump);
   }
   return texture2D(tScene, clamp(uv, 0.002, 0.998)).rgb;
@@ -63,11 +64,9 @@ void main() {
   vec3 col = vec3(0.0);
 
   // ---- motion blur (directional + radial), with chroma split per tap ----
-  float wt = 0.0;
-  float ca = uChromaBase + uChroma * (0.55 + 0.45 * length(uv - 0.5) * 1.4);
-  // exhaustion pulse also wobbles chroma slightly
-  float pulse = uChroma * 0.28 * sin(uTime * 36.0);
-  float exhShift = uExhaust * 0.0009 * sin(uv.y * 9.0 + uTime * 11.0);
+  float ca = uChromaBase + uChroma * (0.55 + 0.45 * length(uv - 0.5) * 1.3);
+  float pulse = uChroma * 0.22 * sin(uTime * 36.0);
+  float exhShift = uExhaust * 0.00055 * sin(uv.y * 9.0 + uTime * 10.0);
   const int TAPS = 6;
   for (int i = 0; i < TAPS; i++) {
     float t = (float(i) / float(TAPS - 1)) - 0.5;
@@ -79,61 +78,60 @@ void main() {
     s.g = sampleScene(duv).g;
     s.b = sampleScene(duv - coff).b;
     col += s;
-    wt += 1.0;
   }
-  col /= wt;
+  col /= float(TAPS);
 
-  // ---- exposure + soft filmic shoulder ----
+  // ---- exposure + soft filmic shoulder (linear) ----
   col *= uExposure;
-  col = col / (1.0 + col * 0.16);
-  // desaturate slightly & VHS colour cast (before gamma)
+  col = col / (1.0 + col * 0.17);
+  // desaturate slightly & cold VHS cast
   float lum = dot(col, vec3(0.299, 0.587, 0.114));
-  col = mix(vec3(lum), col, 0.86);
-  col *= vec3(0.95, 1.0, 0.97);
-  col += vec3(-0.006, 0.010, 0.016) * (1.0 - smoothstep(0.0, 0.5, lum));
+  col = mix(vec3(lum), col, 0.84);
+  col *= vec3(0.965, 1.0, 0.985);
+  col += vec3(-0.003, 0.004, 0.008) * (1.0 - smoothstep(0.0, 0.5, lum));
 
   // ---- gamma encode to display space ----
   col = pow(max(col, 0.0), vec3(1.0 / 2.2));
 
-  // ---- temporal blend with previous composite frame (afterimage trail, display space) ----
+  // ---- temporal blend with previous composite frame (afterimage trail) ----
   vec3 hist = texture2D(tHist, uv).rgb;
-  col = mix(col, hist, clamp(uTrail, 0.0, 0.86));
+  col = mix(col, hist, clamp(uTrail, 0.0, 0.72));
 
   // ---- VHS / 2000s phone camera artifacts (display space) ----
-  // scanlines
+  // scanlines — faint
   float scan = 0.5 + 0.5 * sin(uv.y * uRes.y * 3.14159265);
-  col *= 1.0 - 0.11 * scan;
-  // slight horizontal chroma smear on luma edges
-  // film grain
+  col *= 1.0 - 0.055 * scan;
+  // film grain — kept low so shapes stay clean, slightly heavier in the dark
   vec2 px = uv * uRes;
   float g1 = hash(px + fract(uTime * 13.7) * 311.0);
   float g2 = hash(px * 0.5 + fract(uTime * 7.3) * 97.0);
-  float grain = (g1 - 0.5) * 0.085 + (g2 - 0.5) * 0.045;
-  col += grain * (1.0 + uPower * 0.9 + uGlitch * 1.2);
+  float grain = (g1 - 0.5) * 0.040 + (g2 - 0.5) * 0.022;
+  float darkBoost = 1.0 + (1.0 - smoothstep(0.0, 0.35, lum)) * 0.45;
+  col += grain * (0.85 + uPower * 0.55 + uGlitch * 0.8) * darkBoost;
   // moving tracking band (VHS head-switch / tape noise)
-  float bandY = fract(uv.y * 0.9 - uTime * 0.11);
-  float band = smoothstep(0.035, 0.0, abs(bandY - 0.5));
-  col += band * (hash(vec2(px.x * 0.5, floor(uTime * 30.0))) - 0.45) * 0.09;
+  float bandY = fract(uv.y * 0.9 - uTime * 0.09);
+  float band = smoothstep(0.030, 0.0, abs(bandY - 0.5));
+  col += band * (hash(vec2(px.x * 0.5, floor(uTime * 30.0))) - 0.46) * 0.040;
   // static snow when glitching
   if (uGlitch > 0.01) {
     float snow = hash(px * 1.7 + floor(uTime * 40.0) * 59.0);
-    col = mix(col, vec3(snow), uGlitch * 0.14 * step(0.55, snow));
+    col = mix(col, vec3(snow), uGlitch * 0.075 * step(0.62, snow));
   }
-  // vignette + danger/exhaust dark red edges
+  // vignette + danger / exhaustion edges
   float r = length((uv - 0.5) * vec2(1.15, 1.0));
-  float vig = smoothstep(0.34, 0.86, r);
-  col *= 1.0 - vig * 0.52;
-  col = mix(col, vec3(0.16, 0.0, 0.01), vig * (uExhaust * 0.55 + uDanger * 0.35 * (0.6 + 0.4 * sin(uTime * 5.0))));
-  // buff edge glow (cyan-green)
-  col += vec3(0.10, 0.34, 0.20) * uBuff * smoothstep(0.30, 0.78, r) * 0.9;
-  // exhaustion chromatic fringe dark-red double vision
-  // damage flash
-  col = mix(col, vec3(0.62, 0.03, 0.02), clamp(uFlash, 0.0, 1.0));
-  // power-loss slight blue-black crush
-  col *= 1.0 - uPower * 0.08;
+  float vig = smoothstep(0.34, 0.90, r);
+  col *= 1.0 - vig * 0.50;
+  col = mix(col, vec3(0.13, 0.005, 0.005), vig * (uExhaust * 0.42 + uDanger * 0.26 * (0.6 + 0.4 * sin(uTime * 5.0))));
+  // buff edge glow — cool white rim
+  col += vec3(0.16, 0.18, 0.19) * uBuff * smoothstep(0.36, 0.82, r) * 0.55;
+  // damage flash — edge-biased red, center of view stays readable
+  float edge = smoothstep(0.12, 0.72, r);
+  col = mix(col, vec3(0.62, 0.035, 0.02), clamp(uFlash, 0.0, 1.0) * (0.16 + 0.56 * edge));
+  // power-loss slight crush
+  col *= 1.0 - uPower * 0.07;
   // fades
   col = mix(col, vec3(0.0), clamp(uBlack, 0.0, 1.0));
-  col = mix(col, vec3(1.0, 0.98, 0.94), clamp(uWhite, 0.0, 1.0));
+  col = mix(col, vec3(1.0, 0.985, 0.965), clamp(uWhite, 0.0, 1.0));
 
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
@@ -151,13 +149,11 @@ void main() {
 export class PostFX {
   constructor(renderer) {
     this.renderer = renderer;
-    this.lowH = 432; // internal VHS-ish vertical resolution
+    this.lowH = 480; // internal VHS-ish vertical resolution
     this.sceneRT = new THREE.WebGLRenderTarget(4, 4, {
       minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
       type: THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: true, stencilBuffer: false,
     });
-    // We store the *final* encoded composite in compRT so history blending stays in display space.
-    // To keep math consistent the composite shader mixes history AFTER gamma encode instead of before.
     this.compRT = [
       new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }),
       new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }),
@@ -170,7 +166,7 @@ export class PostFX {
       uRes: { value: new THREE.Vector2(4, 4) },
       uTime: { value: 0 },
       uChroma: { value: 0 },
-      uChromaBase: { value: 0.0014 },
+      uChromaBase: { value: 0.00065 },
       uBlur: { value: new THREE.Vector2(0, 0) },
       uRadial: { value: 0 },
       uTrail: { value: 0 },
@@ -182,7 +178,7 @@ export class PostFX {
       uWhite: { value: 0 },
       uBlack: { value: 0 },
       uPower: { value: 0 },
-      uExposure: { value: 1.15 },
+      uExposure: { value: 1.0 },
     };
 
     this.quadGeo = new THREE.PlaneGeometry(2, 2);
@@ -214,12 +210,10 @@ export class PostFX {
 
   render(scene, camera, fx) {
     const r = this.renderer;
-    // 1) scene -> linear low-res RT
     r.setRenderTarget(this.sceneRT);
     r.clear();
     r.render(scene, camera);
 
-    // 2) composite (scene + history) -> compRT[next]
     const next = 1 - this.cur;
     const u = this.uniforms;
     u.tHist.value = this.compRT[this.cur].texture;
@@ -242,7 +236,6 @@ export class PostFX {
     r.setRenderTarget(this.compRT[next]);
     r.render(this.quadScene, this.quadCam);
 
-    // 3) blit composite to screen
     this.blitMat.uniforms.tComp.value = this.compRT[next].texture;
     this.quadMesh.material = this.blitMat;
     r.setRenderTarget(null);
@@ -252,7 +245,6 @@ export class PostFX {
   }
 
   resetHistory() {
-    // clear both composite targets when restarting
     const r = this.renderer;
     const old = r.getRenderTarget();
     for (const rt of this.compRT) {

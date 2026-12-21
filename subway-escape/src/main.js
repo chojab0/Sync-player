@@ -13,6 +13,13 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const damp = (cur, target, rate, dt) => cur + (target - cur) * Math.min(1, dt * rate);
 const rand = (a, b) => a + Math.random() * (b - a);
 const $ = (id) => document.getElementById(id);
+const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+const easeInOut = (t) => { t = clamp(t, 0, 1); return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; };
+function fmtTime(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
 
 const WALK_SPEED = 3.35;
 const SPRINT_SPEED = 6.7;
@@ -28,11 +35,27 @@ const STAMINA_REGEN = 27;
 const HP_MAX = 100;
 const VEND_COOLDOWN = 60;
 const VEND_BUFF_TIME = 10;
+const BASE_FOV = 74;
+
+/* intro timeline (seconds of introT) */
+const INTRO = { BRAKE: 5.25, STOP: 6.45, CHIME: 6.75, DOOR: 7.65, UNLOCK: 8.15, TIMEOUT: 26 };
 
 /* ------------------------------------------------------------------ */
 /* core setup                                                          */
 /* ------------------------------------------------------------------ */
 const canvas = $('gl');
+// keep the page alive through a GPU context loss and re-upload canvas textures afterwards
+canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); });
+canvas.addEventListener('webglcontextrestored', () => {
+  try {
+    scene.traverse((o) => {
+      const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+      for (const m of mats) for (const k of ['map', 'emissiveMap']) {
+        const t = m[k]; if (t && t.image && typeof t.image.getContext === 'function') t.needsUpdate = true;
+      }
+    });
+  } catch (e) { /* ignore */ }
+});
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
 renderer.setPixelRatio(1);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -41,19 +64,19 @@ renderer.autoClear = true;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x020304);
-scene.fog = new THREE.FogExp2(0x05070b, 0.014);
+scene.fog = new THREE.FogExp2(0x04060a, 0.017);
 
-const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.05, 110);
+const camera = new THREE.PerspectiveCamera(BASE_FOV, window.innerWidth / window.innerHeight, 0.05, 110);
 camera.rotation.order = 'YXZ';
 scene.add(camera);
 
 // flashlight attached to camera
-const flashlight = new THREE.SpotLight(0xffedcc, 46, 30, Math.PI / 6.2, 0.55, 1.35);
+const flashlight = new THREE.SpotLight(0xffe9c8, 30, 28, Math.PI / 5.6, 0.62, 1.45);
 flashlight.position.set(0.22, -0.16, 0.05);
-flashlight.target.position.set(0, -0.08, -6);
+flashlight.target.position.set(0, -0.1, -6);
 camera.add(flashlight);
 camera.add(flashlight.target);
-const fillLight = new THREE.PointLight(0xffe6cc, 1.5, 5.5, 2);
+const fillLight = new THREE.PointLight(0xffe6cc, 0.55, 4.5, 2);
 fillLight.position.set(0, 0, 0.1);
 camera.add(fillLight);
 
@@ -80,8 +103,11 @@ let monsters = [];
 let exitMonsterIds = new Set();
 let exitMap = {};
 let isTouch = false;
+let invincible = false;
 let gameTimers = [];
-let stats = { startTime: 0, blockedFound: 0 };
+let stats = { startTime: 0, blockedFound: 0, vendUses: 0, escapeTime: 0, escapeExit: 0, escapeHp: 100, escapeMaxHp: 100 };
+let jumpscare = { active: false, monster: null, t: 0 };
+let winSeq = { active: false, exit: null, fromX: 0, fromY: 0, fromZ: 0, yaw: 0, dirX: 0, dirZ: 0 };
 
 const player = {
   x: 0, y: 0, z: -1.5, vx: 0, vz: 0, vy: 0, yaw: Math.PI, pitch: 0,
@@ -91,21 +117,23 @@ const player = {
   yawVel: 0, pitchVel: 0, prevYaw: Math.PI, prevPitch: 0,
   exhaustFx: 0, speedCur: 0, wasInSafe: false,
   rollZ: 0, fallV: 0, deadT: 0, winT: 0, introT: 0, introSway: 1,
+  deadYaw: 0, deadPitch: 0,
 };
 
 const power = {
   mode: 'on', // on | flicker | off | restore
   nextOutage: 24,
-  flickerT: 0, offT: 0, restoreT: 0, restoreDur: 2.2,
-  factor: { platform: 1, concourse: 1, restroom: 1, stair: 1, booth: 1, train: 1 },
-  flickerTick: 0,
+  flickerSeq: [], flickerIdx: 0, flickerTimer: 0, flickerOn: true,
+  offT: 0, restoreT: 0, restoreDur: 2.6,
+  factor: { platform: 1, concourse: 1, restroom: 1, stair: 1, booth: 1, train: 1, emergency: 1 },
   lampRestoreDelay: new Map(),
   blackoutSmoothed: 0,
+  restoreTick: 0,
 };
 
 const fx = {
   time: 0, chroma: 0, blurX: 0, blurY: 0, radial: 0, trail: 0,
-  danger: 0, exhaust: 0, flash: 0, buff: 0, glitch: 0, white: 0, black: 0, power: 0, exposure: 1.16,
+  danger: 0, exhaust: 0, flash: 0, buff: 0, glitch: 0, white: 0, black: 0, power: 0, exposure: 1.0,
 };
 let dangerSmoothed = 0, glitchFx = 0, whiteFade = 0, blackFade = 0;
 
@@ -120,7 +148,6 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Space') e.preventDefault();
   keys[e.code] = true;
   if (e.code === 'KeyE') tryInteract();
-  if (e.code === 'KeyF' && state === 'playing') { /* flashlight toggle (optional) */ }
 });
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -143,6 +170,7 @@ document.addEventListener('mousemove', (e) => {
 
 function requestLock() {
   if (isTouch) return;
+  if (window.__SE_NOLOCK__) return; // headless test harnesses only
   try { canvas.requestPointerLock && canvas.requestPointerLock(); } catch (e) {}
 }
 
@@ -159,8 +187,12 @@ function toast(msg, dur = 3.2, cls = '') {
   wrap.appendChild(el);
   toastCount++;
   while (wrap.children.length > 4) wrap.removeChild(wrap.firstChild);
-  const t = { t: time + dur, el };
-  gameTimers.push({ t: t.t, fn: () => { el.classList.add('out'); setTimeout(() => el.remove(), 500); } });
+  gameTimers.push({ t: time + dur, fn: () => { el.classList.add('out'); setTimeout(() => el.remove(), 500); } });
+}
+
+function renderStats(elId, rows) {
+  const el = $(elId); if (!el) return;
+  el.innerHTML = rows.map(([k, v]) => `<div class="row"><span>${k}</span><b>${v}</b></div>`).join('');
 }
 
 /* ------------------------------------------------------------------ */
@@ -211,28 +243,55 @@ function resetHUD() {
       tracker.appendChild(d);
     }
   }
+  const lb = $('letterbox'); if (lb) lb.classList.remove('on');
 }
 
 function resetRunState(keepPosition) {
+  audio.stopTrainRumble();
+  audio.stopWind();
   player.hp = HP_MAX; player.maxHp = HP_MAX;
   player.stamina = STAMINA_MAX; player.maxStamina = STAMINA_MAX;
   player.exhausted = false; player.buffUntil = 0; player.sprinting = false;
   player.vx = player.vz = player.vy = 0; player.onGround = true;
   player.dmgFlash = 0; player.shake = 0; player.lastDamageT = -100;
   player.exhaustFx = 0; player.deadT = 0; player.winT = 0; player.introT = 0; player.introSway = 1;
-  player.pitch = 0;
+  player.pitch = 0; player.rollZ = 0;
   if (!keepPosition) {
     player.x = 0; player.y = 0; player.z = -1.5; player.yaw = Math.PI;
   }
+  camera.fov = BASE_FOV; camera.updateProjectionMatrix();
   gameTimers = [];
-  power.mode = 'on'; power.nextOutage = time + 24; power.flickerT = 0; power.offT = 0; power.restoreT = 0;
-  power.factor = { platform: 1, concourse: 1, restroom: 1, stair: 1, booth: 1, train: 1 };
+  power.mode = 'on'; power.nextOutage = time + 24;
+  power.flickerSeq = []; power.flickerIdx = 0; power.flickerTimer = 0; power.flickerOn = true;
+  power.offT = 0; power.restoreT = 0;
+  power.factor = { platform: 1, concourse: 1, restroom: 1, stair: 1, booth: 1, train: 1, emergency: 1 };
+  power.blackoutSmoothed = 0;
   dangerSmoothed = 0; glitchFx = 0; whiteFade = 0; blackFade = 0;
-  for (const v of world.vending) { v.cooldownUntil = 0; v.can.visible = false; v.dispenseAnim = 0; }
+  jumpscare = { active: false, monster: null, t: 0 };
+  winSeq.active = false;
+  stats.startTime = 0; stats.blockedFound = 0; stats.vendUses = 0;
+  for (const v of world.vending) {
+    v.cooldownUntil = 0; v.can.visible = false; v.dispenseAnim = 0;
+    if (v.flap) v.flap.rotation.x = 0;
+  }
+  lastVendMachine = null;
   world.doorCollider.enabled = true;
   world.trainDoor.open = 0; world.trainDoor.target = 0; world.trainDoor.openAmount = 0;
   world.trainDoor.left.position.x = -0.475; world.trainDoor.right.position.x = 0.475;
+  if (world.tunnel) {
+    world.tunnel.tex.offset.x = 0;
+    world.tunnel.mat.color.setScalar(0.18);
+    for (const m of (world.tunnel.doorMats || [])) m.color.setScalar(0.18);
+  }
+  if (world.mirror) world.mirror.visible = true;
   $('toast-wrap').innerHTML = '';
+  hideIntroText();
+  const lb = $('letterbox'); if (lb) lb.classList.remove('on');
+  $('buff-bar').classList.remove('on');
+  $('vend-bar').classList.remove('on');
+  $('safe-badge').classList.remove('on');
+  $('danger-indicator').classList.remove('on');
+  $('prompt').classList.remove('on');
 }
 
 function enterTitle() {
@@ -241,6 +300,7 @@ function enterTitle() {
   $('title').classList.add('on');
   $('hud').classList.remove('on');
   $('touch-ui').classList.remove('on');
+  if (world.mirror) world.mirror.visible = true; // title camera sits inside the train
   postfx.resetHistory();
 }
 
@@ -258,20 +318,27 @@ function startFromTitle() {
   $('hud').classList.add('on');
   if (isTouch) $('touch-ui').classList.add('on');
   requestLock();
-  // intro audio cues
-  audio.play('train_arrive', { volume: 0.85 });
-  after(0.7, () => audio.play('brake', { volume: 0.55 }));
-  after(3.1, () => audio.play('chime', { volume: 0.8 }));
-  hideIntroText();
-  showIntroText('아오바역 青葉駅 — 00:17 AM', '최종 열차가 막 도착했다. 문이 열리고 있다...', 3.0);
-  after(3.1, () => showIntroText('«아오바역입니다. 이 열차는 회송 열차입니다.»', '모든 승객이 내렸다. 당신만 남았다.', 1.5));
-  after(4.6, () => {
+
+  // ---------- cinematic train ride intro ----------
+  const lb = $('letterbox'); if (lb) lb.classList.add('on');
+  audio.play('train_arrive', { volume: 0.55 });
+  if (!(window.__SE_DBG__ || {}).noAudio) audio.startTrainRumble();
+  if (world.trainLight) world.trainLight.intensity = 5.2;
+  showIntroText('2004.08.17  00:17 — 아오바행 막차', '어두운 터널을 달리고 있다. 객차가 덜컹거린다...', 2.7);
+  after(2.9, () => showIntroText('«다음 역은 아오바역. 아오바역 종착역입니다.»', '속도가 줄어들며 바깥 불빛이 느려진다...', 2.4));
+  after(INTRO.BRAKE, () => audio.play('brake', { volume: 0.6 }));
+  after(INTRO.STOP, () => {
+    audio.stopTrainRumble();
+    audio.play('chime', { volume: 0.8 });
+    showIntroText('아오바역 青葉駅 — 00:17 AM', '최종 열차가 막 도착했다. 문이 열리고 있다...', 1.9);
+  });
+  after(INTRO.DOOR, () => {
     world.trainDoor.setOpen(1);
     world.doorCollider.enabled = false;
     audio.play('train_door', { volume: 0.95 });
-    glitchFx = 0.35;
-    showIntroText('문이 열렸다 — 승강장으로 내려가라', '출구 1~5 중 괴물이 없는 2곳을 찾아 탈출하라', 4.0);
-    player.introSway = 0;
+    glitchFx = 0.22;
+    if (lb) lb.classList.remove('on');
+    showIntroText('문이 열렸다 — 승강장으로 내려가라', '출구 1~5 중 괴물이 없는 2곳을 찾아 탈출하라', 4.2);
   });
 }
 
@@ -280,13 +347,11 @@ function showIntroText(main, sub, dur) {
   if (!m) return;
   m.textContent = main; s.textContent = sub || '';
   box.classList.add('on');
-  const myToastCount = toastCount;
   after(dur || 3, () => { if (box.classList.contains('on')) box.classList.remove('on'); });
 }
 function hideIntroText() { const b = $('intro-text'); if (b) b.classList.remove('on'); }
 
 function startPlayingFromTitleDebug() {
-  // direct start in playing state (used for quick tests / skip intro)
   audio.unlock();
   resetHUD(); resetRunState(false); resetExits(); spawnMonsters();
   state = 'playing';
@@ -295,6 +360,10 @@ function startPlayingFromTitleDebug() {
   world.trainDoor.open = 1; world.trainDoor.target = 1; world.trainDoor.openAmount = 1;
   world.trainDoor.left.position.x = -0.475 - 0.95; world.trainDoor.right.position.x = 0.475 + 0.95;
   blackFade = 0;
+  if (world.tunnel) {
+    world.tunnel.mat.color.setScalar(0.18);
+    for (const m of (world.tunnel.doorMats || [])) m.color.setScalar(0.18);
+  }
   $('title').classList.remove('on'); $('hud').classList.add('on');
   if (isTouch) $('touch-ui').classList.add('on');
 }
@@ -310,11 +379,17 @@ function restartRun() {
   world.doorCollider.enabled = false;
   world.trainDoor.open = 1; world.trainDoor.target = 1; world.trainDoor.openAmount = 1;
   world.trainDoor.left.position.x = -0.475 - 0.95; world.trainDoor.right.position.x = 0.475 + 0.95;
+  if (world.tunnel) {
+    world.tunnel.mat.color.setScalar(0.18);
+    for (const m of (world.tunnel.doorMats || [])) m.color.setScalar(0.18);
+  }
   blackFade = 0.8;
+  stats.startTime = time;
   $('hud').classList.add('on');
   if (isTouch) $('touch-ui').classList.add('on');
   requestLock();
-  toast('다시 도전! 출구는 1~5번 — 괴물이 없는 2곳을 찾아라', 4);
+  setObjective('출구 1~5 중 괴물이 없는 2곳을 찾아 탈출하라');
+  toast('다시 도전 — 출구 1~5 중 괴물이 없는 2곳을 찾아라', 4);
 }
 
 function setPaused(p) {
@@ -323,40 +398,176 @@ function setPaused(p) {
   $('pause').classList.toggle('on', p);
 }
 
-function die(cause) {
-  if (state !== 'playing') return;
+/* ---------------- death (with jumpscare cut) ---------------- */
+function die(cause, monster) {
+  if (state !== 'playing' && state !== 'intro') return;
   state = 'dead';
   player.deadT = 0;
-  glitchFx = 1; player.dmgFlash = 1;
+  $('hud').classList.remove('on');
+  glitchFx = 0.6; player.dmgFlash = 1;
+  audio.play('jumpscare', { volume: 1.0 });
+  audio.play('power_down', { volume: 0.55 });
   try { document.exitPointerLock && document.exitPointerLock(); } catch (e) {}
-  const secs = Math.floor(time - stats.startTime);
-  $('stats-death').textContent = `생존 시간 ${Math.floor(secs / 60)}분 ${secs % 60}초 · 발견한 봉쇄 출구 ${stats.blockedFound}곳`;
+  const secs = time - (stats.startTime || time);
+  renderStats('stats-death', [
+    ['생존 시간', fmtTime(secs)],
+    ['발견한 봉쇄 출구', `${stats.blockedFound}곳`],
+    ['자판기 사용', `${stats.vendUses}회`],
+  ]);
+  jumpscare = { active: false, monster: null, t: 0 };
+  if (monster && monster.mesh) {
+    // pull the creature right in front of the lens and freeze it in a full scare pose
+    const dx = player.x - monster.x, dz = player.z - monster.z;
+    const d = Math.hypot(dx, dz) || 1;
+    const nx = dx / d, nz = dz / d;
+    const dist0 = 1.22 * (monster.guardian ? 1.16 : 1.0);
+    monster.x = player.x - nx * dist0; monster.z = player.z - nz * dist0;
+    monster.y = player.y; // stand level with the player
+    monster.yaw = Math.atan2(nx, nz);
+    monster.mesh.position.set(monster.x, monster.y, monster.z);
+    monster.mesh.rotation.y = monster.yaw;
+    // look straight at the creature's face (camera forward = (-sin yaw, -cos yaw))
+    const headFwd = monster.guardian ? 0.56 : 0.42;
+    const headY = monster.y + (monster.guardian ? 2.2 : 1.86);
+    const hx = monster.x - nx * headFwd, hz = monster.z - nz * headFwd;
+    const ex = hx - player.x, ez = hz - player.z;
+    const distH = Math.hypot(ex, ez) || 0.3;
+    player.deadYaw = Math.atan2(-ex, -ez);
+    player.deadPitch = Math.atan2(headY - (player.y + EYE_HEIGHT), distH);
+    monster.scare();
+    jumpscare = { active: true, monster, t: 0 };
+  } else {
+    player.deadYaw = player.yaw; player.deadPitch = player.pitch;
+  }
   $('death').classList.remove('on');
 }
 
+function updateDead(dt) {
+  player.deadT += dt;
+  const jc = jumpscare;
+  if (jc.active && jc.monster) {
+    jc.t += dt;
+    const m = jc.monster;
+    // drag the creature even closer during the scare
+    const k = clamp(jc.t / 0.5, 0, 1);
+    const dx = player.x - m.x, dz = player.z - m.z;
+    const d = Math.hypot(dx, dz) || 1;
+    const nx = dx / d, nz = dz / d;
+    if (jc.t < 1.05) {
+      m.x += nx * dt * 0.35; m.z += nz * dt * 0.35;
+      m.mesh.position.set(m.x, m.y, m.z);
+      m.mesh.rotation.y = Math.atan2(nx, nz);
+      // make sure it stays on the player's eye line (guardian is taller & hunched forward)
+      const headFwd = m.guardian ? 0.56 : 0.42;
+      const headY = m.y + (m.guardian ? 2.2 : 1.86);
+      const hx = m.x + nx * headFwd, hz = m.z + nz * headFwd;
+      const ex = hx - player.x, ez = hz - player.z;
+      const distH = Math.hypot(ex, ez) || 0.3;
+      player.deadYaw = Math.atan2(-ex, -ez);
+      player.deadPitch = Math.atan2(headY - (player.y + EYE_HEIGHT), distH);
+      m.yaw = Math.atan2(-ex, -ez);
+      m.update(dt, { player: { x: player.x, y: player.y, z: player.z }, cb: {} });
+      m.mesh.position.set(m.x, m.y, m.z);
+      m.mesh.rotation.y = Math.atan2(nx, nz);
+      glitchFx = Math.max(glitchFx, 0.55 + 0.35 * Math.sin(jc.t * 31));
+      player.dmgFlash = Math.max(player.dmgFlash, jc.t < 0.14 ? 1 : 0.25 + 0.2 * Math.sin(jc.t * 27));
+    } else {
+      m.mesh.visible = false;
+    }
+  }
+  // camera: locked on the creature with violent shake, then slumps
+  const camY = player.y + EYE_HEIGHT - Math.min(1.25, Math.max(0, player.deadT - 1.0) * 1.9);
+  let shakeX = 0, shakeY = 0, roll = 0;
+  if (jumpscare.active && jumpscare.t < 1.1) {
+    const s = 1 - Math.max(0, jumpscare.t - 0.7) / 0.4;
+    shakeX = (Math.random() - 0.5) * 0.16 * s;
+    shakeY = (Math.random() - 0.5) * 0.14 * s;
+    roll = (Math.random() - 0.5) * 0.12 * s;
+    const zoom = clamp(jumpscare.t * 7, 0, 1);
+    camera.fov = BASE_FOV - 16 * zoom;
+  } else {
+    camera.fov = BASE_FOV;
+  }
+  camera.updateProjectionMatrix();
+  camera.position.set(player.x + shakeX, camY + shakeY, player.z);
+  camera.rotation.set(player.deadPitch, player.deadYaw + (jumpscare.active && jumpscare.t < 1.1 ? (Math.random() - 0.5) * 0.08 : 0), roll);
+  if (player.deadT > 1.55 && !$('death').classList.contains('on')) $('death').classList.add('on');
+}
+
+/* ---------------- win (escape cinematic) ---------------- */
 function win(exitId) {
   if (state !== 'playing') return;
   state = 'win';
   player.winT = 0;
-  glitchFx = 0.5;
+  $('hud').classList.remove('on');
+  glitchFx = 0.25;
   try { document.exitPointerLock && document.exitPointerLock(); } catch (e) {}
-  audio.play('chime', { volume: 0.9 });
-  audio.play('metal_creak', { volume: 0.28, rate: 1.4 });
-  const secs = Math.floor(time - stats.startTime);
-  $('stats-win').textContent = `탈출한 출구: ${exitId}번 출구 · 탈출 시간 ${Math.floor(secs / 60)}분 ${secs % 60}초 · 피한 봉쇄 출구 ${stats.blockedFound}곳`;
+  const ex = exitMap[exitId];
+  stats.escapeTime = time - (stats.startTime || time);
+  stats.escapeExit = exitId;
+  stats.escapeHp = Math.ceil(player.hp);
+  stats.escapeMaxHp = Math.round(player.maxHp);
+  const sx = ex.cx + (ex.axis === 'x' ? ex.dir * 1.0 : 0);
+  const sz = ex.cz + (ex.axis === 'z' ? ex.dir * 1.0 : 0);
+  winSeq = { active: true, exit: ex, fromX: sx, fromY: 5, fromZ: sz, yaw: player.yaw, dirX: ex.axis === 'x' ? ex.dir : 0, dirZ: ex.axis === 'z' ? ex.dir : 0 };
+  audio.play('chime', { volume: 0.85 });
+  audio.play('metal_creak', { volume: 0.22, rate: 1.45 });
+  audio.startWind();
+  // face down the stairs: camera forward = (-sin yaw, -cos yaw) should equal (dirX, dirZ)
+  player.yaw = Math.atan2(-winSeq.dirX, -winSeq.dirZ);
+  winSeq.yaw = player.yaw;
+  player.pitch = 0.1;
+  renderStats('stats-win', [
+    ['탈출 시간', fmtTime(stats.escapeTime)],
+    ['탈출한 출구', `${exitId}번 출구`],
+    ['자판기 사용', `${stats.vendUses}회`],
+    ['남은 체력', `${stats.escapeHp} / ${stats.escapeMaxHp}`],
+    ['발견한 봉쇄 출구', `${stats.blockedFound}곳`],
+  ]);
   $('win').classList.remove('on');
 }
 
+function updateWin(dt) {
+  player.winT += dt;
+  const t = player.winT;
+  const ex = winSeq.exit;
+  if (winSeq.active && ex) {
+    const k = easeOutCubic(clamp(t / 2.1, 0, 1));
+    // climb the first steps while staying under the corridor ceiling, gazing up toward the night air
+    const travel = 1.55 * k;
+    const rise = Math.min(5, travel / 7 * 5);
+    const camX = winSeq.fromX + winSeq.dirX * travel;
+    const camZ = winSeq.fromZ + winSeq.dirZ * travel;
+    const bob = Math.sin(t * 13.5) * 0.035 * (1 - 0.5 * k);
+    camera.position.set(camX, 5 + EYE_HEIGHT + rise + bob, camZ);
+    camera.rotation.set(0.06 + 0.30 * k + Math.sin(t * 2.2) * 0.025, winSeq.yaw, Math.sin(t * 7.5) * 0.018 * (1 - k));
+    camera.fov = BASE_FOV + 9 * k;
+    camera.updateProjectionMatrix();
+    if (t < 2.1 && Math.floor((t - dt) / 0.3) !== Math.floor(t / 0.3)) {
+      audio.play('footsteps', { volume: 0.42, rate: rand(0.88, 1.04) });
+    }
+    if (t > 1.3 && Math.floor((t - dt) * 3.5) !== Math.floor(t * 3.5)) audio.play('chime', { volume: 0.14, rate: 1.5 });
+  }
+  if (t > 2.35 && !$('win').classList.contains('on')) $('win').classList.add('on');
+}
+
 /* ------------------------------------------------------------------ */
-/* power / blackout                                                    */
+/* power / blackout (flicker synced to ballast & relay sounds)         */
 /* ------------------------------------------------------------------ */
 function triggerOutage() {
   if (power.mode !== 'on') return;
   power.mode = 'flicker';
-  power.flickerT = 1.35;
-  power.flickerTick = 0;
-  audio.play('flicker', { volume: 0.9 });
-  audio.play('flicker_on', { volume: 0.5 });
+  // build a deterministic on/off sequence (~1.5s) so light & sound stay in sync
+  const seq = []; let total = 0; let guard = 0;
+  while (total < 1.5 && guard++ < 30) {
+    const on = rand(0.035, 0.13) + (seq.length > 4 ? 0.02 : 0.05);
+    const off = rand(0.045, 0.16) + (seq.length > 8 ? 0.08 : 0);
+    seq.push({ on: true, d: on }, { on: false, d: off });
+    total += on + off;
+  }
+  power.flickerSeq = seq; power.flickerIdx = 0; power.flickerTimer = seq[0].d; power.flickerOn = true;
+  audio.play('flicker_on', { volume: 0.55 });
+  audio.play('flicker', { volume: 0.8 });
   toast('형광등이 깜빡인다...', 1.6, 'warn');
 }
 
@@ -366,33 +577,50 @@ function updatePower(dt) {
     if (power.mode === 'on') {
       if (state === 'playing' && time > power.nextOutage) triggerOutage();
     } else if (power.mode === 'flicker') {
-      power.flickerT -= dt;
-      power.flickerTick -= dt;
-      if (power.flickerTick <= 0) {
-        power.flickerTick = rand(0.08, 0.22);
-        audio.play('flicker', { volume: rand(0.35, 0.7), rate: rand(0.9, 1.3) });
-      }
-      if (power.flickerT <= 0) {
-        power.mode = 'off';
-        power.offT = rand(8.5, 13.5);
-        power.flickerTick = 0;
-        audio.play('power_cut', { volume: 1.0 });
-        audio.play('power_down', { volume: 0.65 });
-        glitchFx = 0.55;
-        toast('⚠ 정전 — 손전등으로 버텨라!', 3.2, 'danger');
+      power.flickerTimer -= dt;
+      if (power.flickerTimer <= 0) {
+        power.flickerIdx++;
+        if (power.flickerIdx >= power.flickerSeq.length) {
+          power.mode = 'off';
+          power.offT = rand(8.5, 13.5);
+          power.flickerOn = false;
+          audio.play('power_cut', { volume: 1.0 });
+          audio.play('power_down', { volume: 0.65 });
+          glitchFx = 0.4;
+          toast('정전 — 손전등으로 버텨라!', 3.2, 'danger');
+        } else {
+          const st = power.flickerSeq[power.flickerIdx];
+          power.flickerOn = st.on;
+          power.flickerTimer = st.d;
+          if (st.on) audio.play('switch_click', { volume: rand(0.32, 0.52), rate: rand(0.86, 1.15) });
+          else audio.play('flicker', { volume: rand(0.42, 0.78), rate: rand(0.9, 1.3) });
+          glitchFx = Math.max(glitchFx, 0.08);
+        }
       }
     } else if (power.mode === 'off') {
       power.offT -= dt;
       if (power.offT <= 0) {
         power.mode = 'restore';
         power.restoreT = 0;
-        power.restoreDur = 2.4;
+        power.restoreDur = 2.7;
+        power.restoreTick = 0;
         power.lampRestoreDelay = new Map();
-        for (const lamp of world.lamps) power.lampRestoreDelay.set(lamp, rand(0, 1.7));
+        for (const lamp of world.lamps) power.lampRestoreDelay.set(lamp, rand(0, 1.9));
         audio.play('flicker_on', { volume: 0.7 });
       }
     } else if (power.mode === 'restore') {
       power.restoreT += dt;
+      power.restoreTick -= dt;
+      if (power.restoreTick <= 0) {
+        power.restoreTick = 0.16;
+        // relay ticks as lamp groups come back online
+        let up = 0;
+        for (const lamp of world.lamps) {
+          const dly = power.lampRestoreDelay.get(lamp) ?? 0.5;
+          if (power.restoreT >= dly && power.restoreT < dly + 0.18) up++;
+        }
+        if (up > 0 && Math.random() < 0.8) audio.play('switch_click', { volume: 0.28, rate: rand(0.9, 1.1) });
+      }
       if (power.restoreT > power.restoreDur) {
         power.mode = 'on';
         power.nextOutage = time + rand(20, 36);
@@ -404,28 +632,32 @@ function updatePower(dt) {
   if (power.mode === 'off') {
     gf.platform = gf.concourse = gf.restroom = gf.stair = gf.booth = 0;
   } else if (power.mode === 'flicker') {
-    const on = Math.random() > 0.48 ? 1 : 0.04;
+    const on = power.flickerOn ? 1 : 0.012;
     gf.platform = gf.concourse = gf.restroom = gf.stair = gf.booth = on;
   } else if (power.mode === 'restore') {
     gf.platform = gf.concourse = gf.restroom = gf.stair = gf.booth = 0;
   } else {
     gf.platform = gf.concourse = gf.restroom = gf.stair = gf.booth = 1;
   }
-  gf.train = 1; // train keeps its own power
-  power.factor = gf;
+  gf.train = 1;
+  gf.emergency = 1;
 
   // apply to lamps
   for (const lamp of world.lamps) {
     let f;
-    if (power.mode === 'restore') {
+    if (lamp.group === 'emergency') {
+      f = power.mode === 'flicker' ? (power.flickerOn ? 1 : 0.35) : 1;
+    } else if (lamp.group === 'train') {
+      f = 1;
+    } else if (power.mode === 'restore') {
       const delay = power.lampRestoreDelay.get(lamp) ?? 0.5;
       if (power.restoreT < delay) f = 0;
       else f = (Math.sin(time * 83 + delay * 31) > 0.15 || power.restoreT > delay + 0.55) ? 1 : 0.08;
-    } else if (power.mode === 'flicker' && lamp.group !== 'train') {
-      f = (Math.sin(time * 61 + (lamp.name.length * 3.7)) > 0.05 ? gf[lamp.group] : Math.min(0.1, gf[lamp.group]));
-      if (Math.random() > 0.75) f *= 0.15;
-    } else if (lamp.group === 'train') {
-      f = 1;
+    } else if (power.mode === 'flicker') {
+      f = power.flickerOn ? 1 : 0.012;
+      if (f > 0.5 && Math.random() < 0.05) f *= 0.35; // tiny per-tube stutter
+      // restarting tubes blink at slightly different phases
+      if (power.flickerOn && Math.sin(time * 47 + lamp.name.length * 2.3) < -0.86) f = 0.25;
     } else {
       f = gf[lamp.group] ?? 1;
     }
@@ -433,9 +665,9 @@ function updatePower(dt) {
     if (lamp.localFlicker > 0) {
       lamp.localFlicker -= dt;
       if (Math.random() > 0.55) f *= 0.15;
-    } else if (power.mode === 'on' && lamp.flickerProne && Math.random() < dt * 0.35) {
+    } else if (power.mode === 'on' && lamp.flickerProne && Math.random() < dt * 0.32) {
       lamp.localFlicker = rand(0.15, 0.5);
-      audio.play3d('flicker', { x: 0, y: 0, z: 0 }, { volume: 0.25 });
+      audio.play3d('switch_click', { x: 0, y: 0, z: 0 }, { volume: 0.16, range: 18 });
     }
     if (lamp.light) lamp.light.intensity = lamp.baseIntensity * f;
     lamp.mat.emissiveIntensity = Math.max(0.03, lamp.baseEmissive * f);
@@ -445,57 +677,130 @@ function updatePower(dt) {
     if (ex.blocked) {
       ex.lampMat.emissive.setHex(0xff3a20);
       ex.lampMat.emissiveIntensity = 1.6 + (power.mode === 'off' ? -0.4 : 0);
+      if (ex.portalMat) ex.portalMat.color.setHex(0x7a2118);
     } else {
-      ex.lampMat.emissiveIntensity = ex.lampBaseEmissive * Math.max(0.06, gf.concourse);
+      ex.lampMat.emissiveIntensity = ex.lampBaseEmissive * Math.max(0.08, gf.concourse);
+      if (ex.portalMat) ex.portalMat.color.setHex(0xcfe0f2);
     }
   }
-  // darkest factor for fx
+  // emergency point lights (dim normally, brighter in blackout)
   const darkTarget = (power.mode === 'off') ? 1 : (power.mode === 'flicker' ? 0.55 : (power.mode === 'restore' ? Math.max(0, 0.6 - power.restoreT * 0.35) : 0));
   power.blackoutSmoothed = damp(power.blackoutSmoothed, darkTarget, 8, dt);
-  // flashlight gets a bit stronger in blackout
   const blackout = power.blackoutSmoothed;
-  flashlight.intensity = 46 + blackout * 34;
+  for (const el of (world.emergencyLights || [])) {
+    let f = 0.3 + blackout * 1.0;
+    if (power.mode === 'flicker') f *= (power.flickerOn ? 1 : 0.45);
+    el.light.intensity = el.base * f;
+  }
+  // flashlight gets stronger in blackout
+  flashlight.intensity = 30 + blackout * 20;
+  fillLight.intensity = 0.6 + blackout * 0.3;
+}
+
+/* ------------------------------------------------------------------ */
+/* intro ride update                                                   */
+/* ------------------------------------------------------------------ */
+function updateIntro(dt) {
+  if (state !== 'intro') return;
+  const t = player.introT;
+  let v;
+  if (t < INTRO.BRAKE) v = 27;
+  else if (t < INTRO.STOP) { const k = 1 - (t - INTRO.BRAKE) / (INTRO.STOP - INTRO.BRAKE); v = 27 * k * k; }
+  else v = 0;
+  const tun = world.tunnel;
+  const DBG = window.__SE_DBG__ || {};
+  if (!DBG.noAudio) audio.setTrainSpeed(v / 27);
+  if (tun && !DBG.noScroll) {
+    tun.tex.offset.x = (tun.tex.offset.x + v * dt * 0.052) % 1;
+  }
+  if (tun && !DBG.noColor) {
+    const targetBright = t < INTRO.STOP ? (0.72 + 0.28 * Math.min(1, v / 27)) : 0.17;
+    tun.bright = damp(tun.bright === undefined ? targetBright : tun.bright, targetBright, 4, dt);
+    tun.mat.color.setScalar(tun.bright);
+    for (const m of (tun.doorMats || [])) m.color.setScalar(tun.bright);
+  }
+  // train interior strip light flicker during the ride
+  if (DBG.noLamp) return;
+  for (const l of world.lamps) {
+    if (l.group !== 'train') continue;
+    let f = 1;
+    if (t < INTRO.STOP) {
+      f = 0.78 + 0.22 * Math.sin(time * 31) * Math.sin(time * 7.3);
+      if (Math.random() < dt * 2.4) f = 0.18;
+      if (t > INTRO.BRAKE + 0.3 && t < INTRO.STOP) f *= (Math.random() > 0.45 ? 1 : 0.28);
+    } else if (t < INTRO.DOOR + 0.8) {
+      f = 0.9 + 0.1 * Math.sin(time * 9);
+    }
+    l.mat.emissiveIntensity = l.baseEmissive * Math.max(0.1, f);
+    if (world.trainLight) world.trainLight.intensity = (state === 'intro' ? 5.0 : 4.2) * (0.6 + 0.4 * f);
+  }
 }
 
 /* ------------------------------------------------------------------ */
 /* vending machines                                                    */
 /* ------------------------------------------------------------------ */
 let nearbyMachine = null;
+let lastVendMachine = null;
+
 function updateMachines(dt) {
-  // glow pulse & can drop animation
+  const powerOff = power.mode === 'off' || (power.mode === 'flicker' && !power.flickerOn) || (power.mode === 'restore' && power.restoreT < 1.0);
   for (const v of world.vending) {
-    if (v.dispenseAnim > 0) {
-      v.dispenseAnim -= dt;
-      const t = clamp(1 - v.dispenseAnim / 0.75, 0, 1); // 0..1
-      if (v.dispenseAnim > 0.35) {
-        const f = clamp((0.75 - v.dispenseAnim) / 0.4, 0, 1);
-        v.can.position.y = 0.92 - (0.92 - 0.265) * (f * f);
-      } else {
-        const bt = clamp((0.35 - v.dispenseAnim) / 0.35, 0, 1);
-        v.can.position.y = 0.265 + Math.sin(bt * Math.PI) * 0.045;
-      }
-      if (v.dispenseAnim <= 0) { v.dispenseAnim = 0; }
-      else if (v.dispenseAnim < 0.3) {
-        v.can.visible = false; v.dispenseAnim = 0;
-        // can disappears into tray (kept subtle)
-      }
-    }
     const buff = time < player.buffUntil;
-    v.frontMat.emissiveIntensity = (power.mode === 'off' ? 0.5 : 0.42) + (buff ? 0.1 * Math.sin(time * 7) : 0);
-    v.glowMat.opacity = (power.mode === 'off' ? 0.62 : 0.5) + (buff ? 0.12 : 0) + Math.sin(time * 2.3 + v.x) * 0.04;
+    // showcase glow pulse
+    if (v.showcaseLight) v.showcaseLight.intensity = (powerOff ? 0.9 : 2.3) + Math.sin(time * 2.1 + v.x) * 0.16 + (buff ? 0.35 * Math.sin(time * 7) : 0);
+    if (v.lightPanelMat) v.lightPanelMat.color.setScalar(powerOff ? 0.28 : 0.66);
+    if (v.topMat) v.topMat.emissiveIntensity = (powerOff ? 0.9 : 2.0) + (buff ? 0.4 * Math.sin(time * 9) : 0);
+    if (v.glowMat) v.glowMat.opacity = (powerOff ? 0.26 : 0.40) + (buff ? 0.14 * Math.sin(time * 7) : 0) + Math.sin(time * 2.3 + v.x) * 0.04;
+    if (v.frontMat) v.frontMat.emissiveIntensity = powerOff ? 0.05 : 0.16;
+    // can drop animation (2.7s total)
+    if (v.dispenseAnim > 0) {
+      v.dispenseAnim = Math.max(0, v.dispenseAnim - dt);
+      const et = 2.7 - v.dispenseAnim; // elapsed since use
+      if (et >= 0.38) {
+        v.can.visible = true;
+        if (et < 0.80) {
+          const f = (et - 0.38) / 0.42;
+          v.can.position.set(0, 0.80 - 0.52 * f * f, 0.40);
+          v.can.rotation.set(f * 0.25, 0, Math.sin(et * 42) * 0.07);
+        } else if (et < 1.08) {
+          const bt = (et - 0.80) / 0.28;
+          v.can.position.set(0, 0.285 + Math.sin(bt * Math.PI) * 0.048, 0.425);
+          v.can.rotation.set(0.15 * Math.sin(bt * Math.PI) * (1 - bt), 0, 0.2 * (1 - bt));
+        } else {
+          v.can.position.set(0, 0.285, 0.435);
+          v.can.rotation.set(0, 0, 0.16);
+        }
+      }
+      // tray flap lifts while the can drops
+      if (v.flap) {
+        const open = clamp(1 - Math.abs(et - 0.62) / 0.36, 0, 1);
+        v.flap.rotation.x = open * 1.15;
+      }
+      if (v.dispenseAnim <= 0) {
+        v.can.visible = false;
+        if (v.flap) v.flap.rotation.x = 0;
+      }
+    } else if (v.flap && v.flap.rotation.x !== 0) {
+      v.flap.rotation.x = 0;
+    }
   }
   // find nearby interactable machine (playing only)
   nearbyMachine = null;
-  if (state !== 'playing' || !player.onGround) return;
+  if (state !== 'playing' || !player.onGround) {
+    $('prompt').classList.remove('on');
+    const useBtn0 = $('btn-use'); if (useBtn0) useBtn0.classList.remove('ready');
+    updateVendBar();
+    return;
+  }
   const fwdX = -Math.sin(player.yaw), fwdZ = -Math.cos(player.yaw);
-  let best = null, bestD = 2.5;
+  let best = null, bestD = 2.7;
   for (const v of world.vending) {
     if (Math.abs(player.y - v.y) > 1.2) continue;
     const dx = v.frontX - player.x, dz = v.frontZ - player.z;
     const d = Math.hypot(dx, dz);
     if (d < bestD) {
       const dot = (dx / (d || 1)) * fwdX + (dz / (d || 1)) * fwdZ;
-      if (dot > 0.25 || d < 1.1) { best = v; bestD = d; }
+      if (dot > 0.2 || d < 1.15) { best = v; bestD = d; }
     }
   }
   nearbyMachine = best;
@@ -504,10 +809,10 @@ function updateMachines(dt) {
     const cd = best.cooldownUntil - time;
     prompt.classList.add('on');
     if (cd > 0) {
-      prompt.innerHTML = `🧃 자판기 쿨타임 <b>${Math.ceil(cd)}초</b>`;
+      prompt.innerHTML = `자판기 재충전 중 · <b>${Math.ceil(cd)}초</b><span class="cdwrap"><i style="width:${clamp(cd / VEND_COOLDOWN * 100, 0, 100)}%"></i></span>`;
       prompt.classList.remove('ready');
     } else {
-      prompt.innerHTML = `<kbd>E</kbd> 자판기에서 음료 뽑기 <span class="hint">${best.variant === 'red' ? 'つめた〜い' : 'DRINK'}</span>`;
+      prompt.innerHTML = `<kbd>E</kbd> 자판기에서 음료 뽑기 <span class="hint">${best.variant === 'red' ? 'つめた〜い' : 'DRINK'} · ¥130</span>`;
       prompt.classList.add('ready');
     }
     const useBtn = $('btn-use');
@@ -516,6 +821,19 @@ function updateMachines(dt) {
     prompt.classList.remove('on');
     const useBtn = $('btn-use'); if (useBtn) useBtn.classList.remove('ready');
   }
+  updateVendBar();
+}
+
+function updateVendBar() {
+  const bar = $('vend-bar'); if (!bar) return;
+  // show nearest machine's cooldown, otherwise the last used machine's cooldown
+  const cand = nearbyMachine || lastVendMachine;
+  const rem = cand ? cand.cooldownUntil - time : 0;
+  if (rem > 0) {
+    bar.classList.add('on');
+    $('vend-fill').style.width = clamp(rem / VEND_COOLDOWN * 100, 0, 100) + '%';
+    $('vend-text').textContent = `${Math.ceil(rem)}s`;
+  } else bar.classList.remove('on');
 }
 
 function tryInteract() {
@@ -524,20 +842,22 @@ function tryInteract() {
   const v = nearbyMachine;
   if (time < v.cooldownUntil) {
     audio.uiBeep(180, 0.14, 0.18);
-    toast(`자판기 쿨타임 ${Math.ceil(v.cooldownUntil - time)}초 남음`, 1.4);
+    toast(`자판기 재충전까지 ${Math.ceil(v.cooldownUntil - time)}초 남음`, 1.4);
     return;
   }
   v.cooldownUntil = time + VEND_COOLDOWN;
+  lastVendMachine = v;
+  stats.vendUses++;
   const pos = { x: v.frontX, y: v.y + 1.2, z: v.frontZ };
   audio.play3d('vend_coin', pos, { volume: 0.95, range: 14 });
   audio.uiBeep(980, 0.07, 0.12);
-  after(0.35, () => audio.play3d('vend_coins', pos, { volume: 0.5, range: 14, rate: 1.2 }));
-  after(0.8, () => {
-    audio.play3d('vending_drop', pos, { volume: 1.0, range: 18 });
-    glitchFx = Math.max(glitchFx, 0.12);
-  });
-  after(1.02, () => audio.play3d('thud_low', pos, { volume: 0.7, range: 12 }));
-  after(0.85, () => { v.can.visible = true; v.can.position.y = 0.92; v.dispenseAnim = 1.15; });
+  after(0.32, () => audio.play3d('vend_coins', pos, { volume: 0.5, range: 14, rate: 1.2 }));
+  after(0.58, () => audio.play3d('switch_click', pos, { volume: 0.5, range: 10, rate: 0.8 }));
+  after(0.72, () => { audio.play3d('vending_drop', pos, { volume: 1.0, range: 18 }); glitchFx = Math.max(glitchFx, 0.1); });
+  after(1.02, () => audio.play3d('thud_low', pos, { volume: 0.78, range: 12 }));
+  // start 3D can drop animation (can falls at elapsed 0.38..0.80, hits the tray right on the "clank")
+  v.can.visible = true; v.can.position.set(0, 0.80, 0.375); v.can.rotation.set(0, 0, 0);
+  v.dispenseAnim = 2.7;
   // buff
   player.buffUntil = time + VEND_BUFF_TIME;
   player.maxHp = HP_MAX * BUFF_MULT;
@@ -546,7 +866,7 @@ function tryInteract() {
   player.stamina = player.maxStamina;
   player.exhausted = false;
   player.exhaustFx = 0;
-  toast('🥤 에너지 드링크 획득! 10초간 체력·스프린트·회복 1.5배', 3.2, 'buff');
+  toast('에너지 드링크 획득 — 10초간 체력·스프린트·회복 ×1.5', 3.2, 'buff');
   audio.uiBeep(1320, 0.16, 0.14);
   after(0.12, () => audio.uiBeep(1760, 0.2, 0.14));
 }
@@ -554,25 +874,26 @@ function tryInteract() {
 /* ------------------------------------------------------------------ */
 /* monster callbacks & player damage                                   */
 /* ------------------------------------------------------------------ */
-function applyDamage(dmg, dirx, dirz, kind) {
-  if (state !== 'playing') return;
+function applyDamage(dmg, dirx, dirz, kind, monster) {
+  if (state !== 'playing' || invincible) return;
   player.hp -= dmg;
   player.lastDamageT = time;
   player.dmgFlash = 1;
   player.shake = 1;
-  glitchFx = 1;
-  player.exhaustFx = Math.max(player.exhaustFx, 0.8);
+  glitchFx = Math.max(glitchFx, 0.36);
+  player.exhaustFx = Math.max(player.exhaustFx, 0.7);
   const kb = kind === 'guardian' ? 9.5 : 6.2;
   player.vx = dirx * kb; player.vz = dirz * kb;
   if (player.onGround) { player.vy = 2.4; player.onGround = false; }
-  audio.play(kind === 'guardian' ? 'jumpscare' : 'gate_hit', { volume: 1.0 });
-  audio.play('thud_low', { volume: 0.9 });
-  if (player.hp <= 0) { player.hp = 0; die(kind); }
+  audio.play(kind === 'guardian' ? 'gate_hit' : 'thud_low', { volume: 1.0 });
+  audio.play('thud_low', { volume: 0.85 });
+  if (player.hp <= 0) { player.hp = 0; die(kind, monster); }
 }
 
 function monsterAttack(dmg, dirx, dirz, kind, monster) {
-  applyDamage(dmg, dirx, dirz, kind);
-  if (kind === 'guardian') toast(`⚠ ${monster.exit.id}번 출구는 괴물이 막고 있다!`, 2.6, 'danger');
+  applyDamage(dmg, dirx, dirz, kind, monster);
+  if (state !== 'playing') return;
+  if (kind === 'guardian') toast(`${monster.exit.id}번 출구는 괴물이 막고 있다!`, 2.6, 'danger');
   else toast('괴물의 공격을 받았다!', 2.2, 'danger');
 }
 
@@ -582,10 +903,10 @@ function monsterBlocked(exit) {
   exit.signMat.map = exit.texRed; exit.signMat.needsUpdate = true;
   exit.lampMat.emissive.setHex(0xff3a20); exit.lampMat.emissiveIntensity = 1.8;
   const chip = $('exit-chip-' + exit.id);
-  if (chip) { chip.classList.add('blocked'); chip.textContent = exit.id + ' ✕'; }
+  if (chip) { chip.classList.add('blocked'); chip.textContent = exit.id + '✕'; }
   stats.blockedFound++;
-  glitchFx = 0.6;
-  toast(`⚠ ${exit.id}번 출구 봉쇄 — 괴물이 출구를 막고 있다!`, 3.4, 'danger');
+  glitchFx = Math.max(glitchFx, 0.3);
+  toast(`${exit.id}번 출구 봉쇄 — 괴물이 출구를 막고 있다!`, 3.4, 'danger');
 }
 
 function monsterGrowl(monster, isLong) {
@@ -596,7 +917,7 @@ function monsterGrowl(monster, isLong) {
     const name = ['monster_growl', 'monster_growl2', 'monster_growl3'][Math.floor(Math.random() * 3)];
     audio.play3d(name, { x: monster.x, y: monster.y + 1.6, z: monster.z }, { volume: 0.85, range: 22, rate: rand(0.85, 1.1) });
   }
-  if (dist < 9) glitchFx = Math.max(glitchFx, isLong ? 0.5 : 0.22);
+  if (dist < 9) glitchFx = Math.max(glitchFx, isLong ? 0.3 : 0.14);
 }
 
 function monsterFootstep(monster) {
@@ -615,12 +936,10 @@ let nextAmbient = 8;
 let nextMonsterBreath = 4;
 function updateAmbientEvents(dt) {
   if (state !== 'playing') return;
-  // random creepy ambient sounds
   nextAmbient -= dt;
   if (nextAmbient <= 0) {
     nextAmbient = rand(7, 15);
     const kind = ['creak', 'knock', 'bang', 'dada'][Math.floor(Math.random() * 4)];
-    // position somewhere 8..22m from player on station
     const ang = Math.random() * Math.PI * 2;
     const dist = rand(8, 20);
     const rx = player.x + Math.cos(ang) * dist, rz = player.z + Math.sin(ang) * dist;
@@ -630,9 +949,7 @@ function updateAmbientEvents(dt) {
       const n = ['metal_creak', 'metal_creak2', 'metal_scrape'][Math.floor(Math.random() * 3)];
       audio.play3d(n, pos, { volume: 0.95, range: 28, rate: rand(0.8, 1.15) });
     } else if (kind === 'knock') {
-      for (let i = 0; i < 3; i++) {
-        after(i * 0.26, () => audio.play3d('thud_knock', pos, { volume: 1.0, range: 30, rate: rand(0.75, 0.95) }));
-      }
+      for (let i = 0; i < 3; i++) after(i * 0.26, () => audio.play3d('thud_knock', pos, { volume: 1.0, range: 30, rate: rand(0.75, 0.95) }));
       after(0.02, () => audio.play3d('pipe_thud', pos, { volume: 0.55, range: 26, rate: rand(0.7, 0.9) }));
     } else if (kind === 'bang') {
       const n = ['metal_bang', 'door_bang', 'bang_echo', 'gate_hit'][Math.floor(Math.random() * 4)];
@@ -641,16 +958,14 @@ function updateAmbientEvents(dt) {
       const n = ['flicker', 'flicker_on'][Math.floor(Math.random() * 2)];
       audio.play3d(n, pos, { volume: 0.9, range: 24, rate: rand(0.9, 1.3) });
       after(0.3, () => audio.play3d('fluorescent_hum', pos, { volume: 0.4, range: 20 }));
-      // nearby lamp stutter
       for (const lamp of world.lamps) {
-        if (lamp.group === 'train') continue;
+        if (lamp.group === 'train' || lamp.group === 'emergency') continue;
         if (Math.hypot(lamp.light ? lamp.light.position.x - player.x : 999, lamp.light ? lamp.light.position.z - player.z : 999) < 12 && Math.random() < 0.6) {
           lamp.localFlicker = rand(0.4, 1.1);
         }
       }
     }
   }
-  // breathing of close monsters
   nextMonsterBreath -= dt;
   if (nextMonsterBreath <= 0) {
     nextMonsterBreath = rand(2.5, 5.5);
@@ -668,7 +983,7 @@ function updateAmbientEvents(dt) {
 /* ------------------------------------------------------------------ */
 let footstepToggle = false;
 function controlEnabled() {
-  return state === 'playing' || (state === 'intro' && player.introT > 4.7);
+  return state === 'playing' || (state === 'intro' && player.introT > INTRO.UNLOCK);
 }
 
 function updatePlayer(dt) {
@@ -688,6 +1003,7 @@ function updatePlayer(dt) {
   const mult = buff ? BUFF_MULT : 1;
   player.maxStamina = STAMINA_MAX * mult;
   player.maxHp = HP_MAX * mult;
+  if (player.hp > player.maxHp) player.hp = player.maxHp;
 
   // ---- stamina / exhaustion ----
   if (player.exhausted && player.stamina >= player.maxStamina - 0.01) {
@@ -702,12 +1018,11 @@ function updatePlayer(dt) {
       player.exhausted = true;
       player.sprinting = false;
       player.exhaustFx = 1;
-      glitchFx = Math.max(glitchFx, 0.65);
+      glitchFx = Math.max(glitchFx, 0.55);
       audio.play('breath_panic', { volume: 0.9 });
-      toast('😵 탈진! — 완전히 회복될 때까지 달릴 수 없다', 2.6, 'danger');
+      toast('탈진 — 완전히 회복될 때까지 달릴 수 없다', 2.6, 'danger');
     }
   } else {
-    // stopping mid-sprint recovers immediately (no regen delay)
     player.stamina = Math.min(player.maxStamina, player.stamina + STAMINA_REGEN * mult * dt);
   }
   player.stamina = clamp(player.stamina, 0, player.maxStamina);
@@ -728,7 +1043,6 @@ function updatePlayer(dt) {
   const accel = player.onGround ? 13 : 3.5;
   player.vx = damp(player.vx, dxDir * speedTarget, accel, dt);
   player.vz = damp(player.vz, dzDir * speedTarget, accel, dt);
-  // knockback velocity decays naturally because desired is 0 when no input; add friction when no input
   if (dLen < 0.01 && player.onGround) {
     player.vx = damp(player.vx, 0, 6, dt);
     player.vz = damp(player.vz, 0, 6, dt);
@@ -752,7 +1066,6 @@ function updatePlayer(dt) {
       if (impact > 5) { audio.play('thud_low', { volume: 0.35 }); player.shake = Math.max(player.shake, 0.2); }
     }
   } else {
-    // snap to stairs / floor
     const fyNow = floorY(world, player.x, player.z);
     if (Math.abs(fyNow - player.y) < 1.2) player.y = fyNow;
   }
@@ -790,13 +1103,23 @@ function updatePlayer(dt) {
     const badge = $('safe-badge'); if (badge) badge.classList.remove('on');
   }
 
-  // ---- intro end ----
+  // ---- intro: ride cinematic lock + end ----
   if (state === 'intro') {
     player.introT += dt;
-    if (player.introT > 4.7 && (player.z > 1.5 || player.introT > 16)) {
+    if (player.introT < INTRO.UNLOCK) {
+      // gently pull the view toward the doors while the train rides in
+      if (!(window.__SE_DBG__ || {}).noLock) {
+        player.yaw = damp(player.yaw, Math.PI, 2.2, dt);
+        player.pitch = damp(player.pitch, 0.02, 2.2, dt);
+      }
+    }
+    if (player.introT > INTRO.UNLOCK && (player.z > 1.6 || player.introT > INTRO.TIMEOUT)) {
       state = 'playing';
       stats.startTime = time;
       hideIntroText();
+      if (player.z <= 1.6) { // timed out before stepping off — nudge onto the platform
+        player.z = 2.2; player.x = 0; player.y = 0;
+      }
       setObjective('출구 1~5 중 괴물이 없는 2곳을 찾아 탈출하라');
       toast('출구는 1~5번 · 괴물이 있는 출구는 막혀 있다 · 자판기(E)로 능력 강화', 4.6);
     }
@@ -815,29 +1138,51 @@ function updatePlayer(dt) {
   let camY = player.y + EYE_HEIGHT + bobY;
   let roll = -ms * 0.012 - (player.sprinting ? Math.sin(player.bob) * 0.004 : 0);
 
-  // intro train sway
-  if (state === 'intro' && player.introT < 4.7) {
-    const decay = clamp(1 - player.introT / 4.7, 0, 1);
-    player.introSway = decay;
-    camX += Math.sin(time * 21) * 0.007 * decay;
-    camY += Math.sin(time * 16.5) * 0.012 * decay;
-    roll += Math.sin(time * 12.3) * 0.008 * decay;
+  // intro train ride rattle & lurch
+  if (state === 'intro' && !(window.__SE_DBG__ || {}).noRattle) {
+    const t = player.introT;
+    const ride = t < INTRO.STOP ? 1 - Math.pow(clamp((t - INTRO.BRAKE) / (INTRO.STOP - INTRO.BRAKE), 0, 1), 1.7) : 0;
+    const settle = t >= INTRO.STOP ? Math.max(0, 1 - (t - INTRO.STOP) / 1.3) : 0;
+    camX += Math.sin(time * 41) * 0.010 * ride + (Math.random() - 0.5) * 0.007 * ride + Math.sin(time * 2.1) * 0.014 * settle;
+    camY += Math.sin(time * 33.5) * 0.015 * ride + Math.sin(time * 2.8) * 0.02 * settle;
+    roll += Math.sin(time * 19.3) * 0.011 * ride + Math.sin(time * 3.3) * 0.006 * settle;
+  }
+  // monster proximity tremble
+  if (state === 'playing' && dangerSmoothed > 0.12) {
+    const dk = dangerSmoothed;
+    camX += Math.sin(time * 23.7) * 0.007 * dk + (Math.random() - 0.5) * 0.004 * dk;
+    camY += Math.sin(time * 19.3) * 0.006 * dk;
+    roll += Math.sin(time * 14.1) * 0.005 * dk;
   }
   // damage shake
   if (player.shake > 0) {
-    player.shake = Math.max(0, player.shake - dt * 2.4);
+    player.shake = Math.max(0, player.shake - dt * 2.8);
     const s = player.shake * player.shake;
-    camX += (Math.random() - 0.5) * 0.14 * s;
-    camY += (Math.random() - 0.5) * 0.12 * s;
-    roll += (Math.random() - 0.5) * 0.06 * s;
+    camX += (Math.random() - 0.5) * 0.13 * s;
+    camY += (Math.random() - 0.5) * 0.11 * s;
+    roll += (Math.random() - 0.5) * 0.055 * s;
   }
-  // death slump
-  if (state === 'dead') camY -= Math.min(1.3, player.deadT * 1.6);
   camera.position.set(camX, camY, camZ);
   camera.rotation.set(player.pitch, player.yaw, roll);
 
+  // FOV: slight sprint kick
+  const fovTarget = BASE_FOV + (player.sprinting ? 3.5 : 0);
+  if (Math.abs(camera.fov - fovTarget) > 0.05) { camera.fov = damp(camera.fov, fovTarget, 6, dt); camera.updateProjectionMatrix(); }
+
   // flashlight slight lag/sway
-  flashlight.target.position.set(Math.sin(player.bob) * 0.08, -0.08 + Math.sin(time * 1.3) * 0.03, -6);
+  flashlight.target.position.set(Math.sin(player.bob) * 0.08, -0.1 + Math.sin(time * 1.3) * 0.03, -6);
+
+  // player body proxy (seen only in the restroom mirror)
+  if (world.proxy) {
+    const pr = world.proxy;
+    pr.group.position.set(player.x, player.y, player.z);
+    pr.group.rotation.y = player.yaw + Math.PI; // model faces its local +Z; camera forward is (-sin yaw, -cos yaw)
+    pr.armL.rotation.x = Math.sin(player.bob) * 0.35 * player.bobAmt;
+    pr.armR.rotation.x = -Math.sin(player.bob) * 0.12 * player.bobAmt;
+    pr.head.rotation.x = player.pitch * 0.6;
+    pr.torso.rotation.x = player.sprinting ? 0.12 : 0.03 + Math.sin(player.bob * 2) * 0.02 * player.bobAmt;
+    pr.group.visible = !player.inSafe;
+  }
 }
 
 function wrapAngle(a) {
@@ -857,9 +1202,7 @@ function updateTrainDoor(dt) {
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* exit checks & monsters                                              */
-/* ------------------------------------------------------------------ */
+/* ---------------- exit checks & monsters ---------------- */
 function updateExits(dt) {
   if (state !== 'playing') return;
   for (const ex of world.exits) {
@@ -868,7 +1211,6 @@ function updateExits(dt) {
       if (ex.hasMonster) {
         const g = ex.guardian;
         if (g && g.lungeCd <= 0 && g.attackCd <= 0.5) {
-          // force lunge
           g.alerted = true;
           monsterBlocked(ex);
           if (g.state !== 'lunge') { g.state = 'lunge'; g.lungeT = 1.2; g.lungeCd = 2.4; g.lungeAnim = 1.0; }
@@ -880,13 +1222,12 @@ function updateExits(dt) {
   }
 }
 
-let roamers = () => monsters.filter((m) => !m.guardian);
-
 function updateMonsters(dt) {
-  if (state !== 'playing' && !(state === 'intro' && player.introT > 4.7)) return;
+  if (state !== 'playing' && !(state === 'intro' && player.introT > INTRO.UNLOCK)) return;
   if (paused) return;
   const ctx = {
     player: { x: player.x, y: player.y, z: player.z, sprinting: player.sprinting, exhausted: player.exhausted },
+    dark: power.blackoutSmoothed,
     cb: {
       onAttack: monsterAttack, onBlocked: monsterBlocked, onGrowl: monsterGrowl,
       onFootstep: monsterFootstep, onBang: monsterBang,
@@ -910,7 +1251,7 @@ function nearestMonsterDist() {
 let loAmb = null, loHeart = null, loBreath = null;
 
 function initLoops() {
-  loAmb = audio.makeLoop('ambience_station', { volume: 0.34 });
+  loAmb = audio.makeLoop('ambience_station', { volume: 0.3 });
   loHeart = audio.makeLoop('heartbeat', { volume: 0 });
   loBreath = audio.makeLoop('breath_panic', { volume: 0 });
   loAmb.start(); loHeart.start(); loBreath.start();
@@ -921,6 +1262,8 @@ function updateBeds(dt) {
   let danger = clamp(1 - (nd - 1.8) / 11.5, 0, 1);
   if (player.inSafe) danger *= 0.12;
   if (state === 'title') danger = 0;
+  const chasing = monsters.some((m) => !m.guardian && m.state === 'chase' && !player.inSafe);
+  if (chasing) danger = Math.max(danger, 0.75);
   dangerSmoothed = damp(dangerSmoothed, danger, 3.5, dt);
 
   const ex = player.exhausted ? 1 : clamp((1 - player.stamina / player.maxStamina) * 0.7, 0, 0.55);
@@ -928,16 +1271,16 @@ function updateBeds(dt) {
 
   // heartbeat
   const lowHp = clamp(1 - player.hp / (player.maxHp * 0.45), 0, 1);
-  const hbVol = state === 'playing' ? clamp(Math.max(dangerSmoothed * 0.95, (player.exhausted ? 0.85 : 0), lowHp * 0.65), 0, 1) : 0;
+  const hbVol = state === 'playing' ? clamp(Math.max(dangerSmoothed * 1.0, (player.exhausted ? 0.85 : 0), lowHp * 0.65), 0, 1) : 0;
   loHeart.setVolume(hbVol);
   loHeart.setRate(0.85 + dangerSmoothed * 0.75 + (player.exhausted ? 0.35 : 0));
-  // exhausted breathing
-  const brVol = state === 'playing' ? (player.exhausted ? 1.0 : (player.stamina < player.maxStamina * 0.4 ? 0.42 : 0)) : 0;
+  // exhausted / terrified breathing
+  const brVol = state === 'playing' ? (player.exhausted ? 1.0 : (player.stamina < player.maxStamina * 0.4 ? 0.42 : (dangerSmoothed > 0.6 ? 0.35 : 0))) : 0;
   loBreath.setVolume(brVol);
   loBreath.setRate(0.95 + (player.exhausted ? 0.2 : 0));
   // station ambience
   if (loAmb) {
-    loAmb.setVolume(power.mode === 'off' ? 0.5 : 0.34);
+    loAmb.setVolume(power.mode === 'off' ? 0.5 : 0.3);
     loAmb.setRate(power.mode === 'off' ? 0.86 : 1);
   }
 }
@@ -953,7 +1296,6 @@ function updateHUD(dt) {
   hudAcc += dt;
   if (hudAcc < 0.05) return;
   hudAcc = 0;
-  const secs = Math.max(0, time - (stats.startTime || 0));
   // VHS timestamp 2004.08.17 00:17:xx
   const fakeSec = 17 * 60 + Math.floor(state === 'title' ? 0 : (time % 3600));
   const hh = String(Math.floor(fakeSec / 3600) % 24).padStart(2, '0');
@@ -963,7 +1305,7 @@ function updateHUD(dt) {
 
   const hpPct = clamp(player.hp / player.maxHp * 100, 0, 100);
   const stPct = clamp(player.stamina / player.maxStamina * 100, 0, 100);
-  const hpFill = $('hp-fill'); if (hpFill) { hpFill.style.width = hpPct + '%'; }
+  const hpFill = $('hp-fill'); if (hpFill) hpFill.style.width = hpPct + '%';
   const hpText = $('hp-text'); if (hpText) hpText.textContent = `${Math.ceil(player.hp)} / ${Math.round(player.maxHp)}`;
   const stFill = $('st-fill'); if (stFill) { stFill.style.width = stPct + '%'; stFill.classList.toggle('low', player.exhausted || stPct < 25); stFill.classList.toggle('buff', time < player.buffUntil); }
   const stText = $('st-text');
@@ -976,7 +1318,7 @@ function updateHUD(dt) {
     if (rem > 0) {
       buffBar.classList.add('on');
       $('buff-fill').style.width = clamp(rem / VEND_BUFF_TIME * 100, 0, 100) + '%';
-      $('buff-text').textContent = `⚡ ENERGY ×1.5  ${rem.toFixed(1)}s`;
+      $('buff-text').textContent = `${rem.toFixed(1)}s`;
     } else buffBar.classList.remove('on');
   }
   // danger indicator
@@ -984,7 +1326,19 @@ function updateHUD(dt) {
   if (di) {
     const chasing = monsters.some((m) => !m.guardian && m.state === 'chase' && !player.inSafe);
     di.classList.toggle('on', (dangerSmoothed > 0.5 || chasing) && state === 'playing');
-    di.textContent = chasing ? '⚠ 괴물이 당신을 쫓고 있다!' : '⚠ 괴물이 가깝다 — 서둘러라';
+    di.textContent = chasing ? '▲ 괴물이 당신을 쫓고 있다!' : '▲ 괴물이 가깝다 — 서둘러라';
+  }
+  // exit chip nearest highlight
+  if (state === 'playing') {
+    let nearId = 0, nd = 999;
+    for (const ex of world.exits) {
+      const d = Math.hypot(ex.cx - player.x, ex.cz - player.z);
+      if (d < nd) { nd = d; nearId = ex.id; }
+    }
+    for (let i = 1; i <= 5; i++) {
+      const chip = $('exit-chip-' + i);
+      if (chip) chip.classList.toggle('near', i === nearId && nd < 9 && !chip.classList.contains('blocked'));
+    }
   }
   // crosshair hide during intro/title
   const ch = $('crosshair'); if (ch) ch.classList.toggle('on', state === 'playing');
@@ -995,37 +1349,37 @@ function updateHUD(dt) {
 /* ------------------------------------------------------------------ */
 function updateFX(dt) {
   const buff = time < player.buffUntil;
-  // exhaustion chromatic aberration (strong)
+  // exhaustion chromatic aberration (controlled but unmistakable)
   const exh = fx.exhaust;
   const exhPulse = player.exhausted ? 1 : clamp(player.exhaustFx, 0, 1);
-  const chromaTarget = exhPulse * (0.0165 + 0.0065 * Math.sin(time * 9.5)) + (player.exhaustFx > 0 ? player.exhaustFx * 0.012 : 0);
+  const chromaTarget = exhPulse * (0.0062 + 0.0026 * Math.sin(time * 9.5)) + (player.exhaustFx > 0 ? player.exhaustFx * 0.0045 : 0);
   fx.chroma = damp(fx.chroma, Math.max(chromaTarget, 0), 10, dt);
   player.exhaustFx = Math.max(0, player.exhaustFx - dt * 0.9);
 
   // motion blur from camera rotation + movement
   const angSpeed = Math.hypot(player.yawVel, player.pitchVel);
-  const blurTX = clamp(-player.yawVel * 0.0085, -0.055, 0.055);
-  const blurTY = clamp(player.pitchVel * 0.0085, -0.045, 0.045);
+  const blurTX = clamp(-player.yawVel * 0.0075, -0.05, 0.05);
+  const blurTY = clamp(player.pitchVel * 0.0075, -0.04, 0.04);
   fx.blurX = damp(fx.blurX, blurTX, 14, dt);
   fx.blurY = damp(fx.blurY, blurTY, 14, dt);
   const sp = player.speedCur || 0;
-  const radialTarget = clamp((player.sprinting ? (sp - 2) * 0.0055 : Math.max(0, (sp - 1.5) * 0.0035)), 0, 0.038);
+  const radialTarget = clamp((player.sprinting ? (sp - 2) * 0.005 : Math.max(0, (sp - 1.5) * 0.003)), 0, 0.032);
   fx.radial = damp(fx.radial, Math.max(0, radialTarget), 10, dt);
-  const trailTarget = clamp(angSpeed * 0.055 + (player.sprinting ? 0.14 : Math.max(0, sp - 2) * 0.03), 0, 0.52);
+  const trailTarget = clamp(angSpeed * 0.05 + (player.sprinting ? 0.12 : Math.max(0, sp - 2) * 0.028), 0, 0.46);
   fx.trail = damp(fx.trail, trailTarget, trailTarget > fx.trail ? 18 : 7, dt);
 
   // glitch & flashes
-  glitchFx = Math.max(0, glitchFx - dt * 1.4);
+  glitchFx = Math.max(0, glitchFx - dt * 1.8);
   let chaseGlitch = 0;
   for (const m of monsters) {
     if (!m.guardian && m.state === 'chase' && !player.inSafe) {
       const d = Math.hypot(m.x - player.x, m.z - player.z);
-      if (d < 7) chaseGlitch = Math.max(chaseGlitch, (1 - d / 7) * 0.3);
+      if (d < 7) chaseGlitch = Math.max(chaseGlitch, (1 - d / 7) * 0.16);
     }
   }
-  fx.glitch = clamp(glitchFx + chaseGlitch + (power.mode === 'flicker' ? 0.25 * Math.random() : 0), 0, 1);
-  player.dmgFlash = Math.max(0, player.dmgFlash - dt * 2.6);
-  fx.flash = damp(fx.flash, player.dmgFlash, 18, dt);
+  fx.glitch = clamp(glitchFx + chaseGlitch + (power.mode === 'flicker' ? 0.10 * Math.random() : 0), 0, 1);
+  player.dmgFlash = Math.max(0, player.dmgFlash - dt * 3.6);
+  fx.flash = damp(fx.flash, player.dmgFlash, 20, dt);
   fx.buff = damp(fx.buff, buff ? 0.75 : 0, 6, dt);
   fx.danger = dangerSmoothed;
   fx.power = power.blackoutSmoothed;
@@ -1034,14 +1388,14 @@ function updateFX(dt) {
   // black / white fades
   let blackTarget = 0, whiteTarget = 0;
   if (state === 'title') { blackTarget = 0; }
-  else if (state === 'intro') { blackTarget = player.introT < 0.9 ? 1 - player.introT / 0.9 : 0; }
-  else if (state === 'dead') { blackTarget = clamp(player.deadT * 1.2, 0, 0.78); }
-  else if (state === 'win') { whiteTarget = clamp((player.winT - 0.4) * 1.2, 0, 1); }
-  blackFade = damp(blackFade, blackTarget, state === 'dead' ? 8 : 10, dt);
+  else if (state === 'intro') { blackTarget = (window.__SE_DBG__ || {}).noBlack ? 0 : (player.introT < 1.0 ? 1 - player.introT / 1.0 : 0); }
+  else if (state === 'dead') { blackTarget = clamp((player.deadT - 1.15) * 1.1, 0, 0.82); }
+  else if (state === 'win') { whiteTarget = clamp((player.winT - 0.95) / 1.0, 0, 1); }
+  blackFade = damp(blackFade, blackTarget, state === 'dead' ? 9 : 10, dt);
   whiteFade = damp(whiteFade, whiteTarget, 5, dt);
   fx.black = blackFade;
   fx.white = whiteFade;
-  fx.exposure = 1.16 + fx.power * 0.06;
+  fx.exposure = 1.05 + fx.power * 0.05;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1049,7 +1403,6 @@ function updateFX(dt) {
 /* ------------------------------------------------------------------ */
 function setupTouch() {
   isTouch = (('ontouchstart' in window) || navigator.maxTouchPoints > 0) && window.matchMedia('(pointer: coarse)').matches;
-  // Some desktop touchscreens → coarse false; also allow touchstart detection
   window.addEventListener('touchstart', () => { if (!isTouch && state !== 'loading') { isTouch = true; $('touch-ui').classList.add('on'); } }, { once: true, passive: true });
 
   const joyZone = $('joy-zone'), joyKnob = $('joy-knob'), joyBase = $('joy-base');
@@ -1070,7 +1423,7 @@ function setupTouch() {
     let dx = t.clientX - jcx, dy = t.clientY - jcy;
     const max = 46; const len = Math.hypot(dx, dy);
     if (len > max) { dx = dx / len * max; dy = dy / len * max; }
-    joy.x = dx / max; joy.y = dy / max; // y up = negative
+    joy.x = dx / max; joy.y = dy / max;
     joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
     e.preventDefault && e.preventDefault();
   };
@@ -1086,7 +1439,6 @@ function setupTouch() {
   joyZone.addEventListener('touchend', joyEnd);
   joyZone.addEventListener('touchcancel', joyEnd);
 
-  // look zone
   const look = $('look-zone');
   let lookId = null, lx = 0, ly = 0;
   look.addEventListener('touchstart', (e) => {
@@ -1096,7 +1448,7 @@ function setupTouch() {
     let t = null; for (const tt of e.changedTouches) if (tt.identifier === lookId) t = tt;
     if (!t) return;
     const dx = t.clientX - lx, dy = t.clientY - ly; lx = t.clientX; ly = t.clientY;
-    if (state === 'playing' || state === 'intro') {
+    if (state === 'playing' || (state === 'intro' && player.introT > INTRO.UNLOCK)) {
       player.yaw -= dx * 0.0046; player.pitch -= dy * 0.0042;
       player.pitch = clamp(player.pitch, -1.45, 1.45);
     }
@@ -1124,7 +1476,7 @@ function frame() {
   const now = performance.now() / 1000;
   let d = now - lastFrame; lastFrame = now;
   if (d > 0.08) d = 0.08;
-  dt = d; time += dt;
+  dt = d; if (!paused) time += dt; // pause freezes game time so timers / intro / buffs never drift
 
   // process timers
   if (gameTimers.length) {
@@ -1139,23 +1491,29 @@ function frame() {
         if (state !== 'dead' && state !== 'win') {
           updatePower(dt);
           updateTrainDoor(dt);
+          updateIntro(dt);
           updatePlayer(dt);
           updateMonsters(dt);
           updateExits(dt);
           updateMachines(dt);
           updateAmbientEvents(dt);
         } else {
-          // dead/win: slow-mo ambient
-          if (state === 'dead') player.deadT += dt;
-          if (state === 'win') { player.winT += dt; if (player.winT > 1.8 && !$('win').classList.contains('on')) $('win').classList.add('on'); }
-          if (state === 'dead' && player.deadT > 1.4 && !$('death').classList.contains('on')) $('death').classList.add('on');
           updatePower(dt);
+          if (state === 'dead') updateDead(dt);
+          if (state === 'win') updateWin(dt);
         }
       }
       updateBeds(dt);
       audio.update(dt);
       updateFX(dt);
       updateHUD(dt);
+      // region-gated reflectors (keeps frame rate healthy; never nest two Reflector passes)
+      if (world.mirror) world.mirror.visible = (player.x < -17.5 && player.z > 28 && player.z < 45);
+      if (world.wetFloor) {
+        world.wetFloor.visible = player.z > 7.0 && !(player.x < -19 && player.z > 28.5);
+        world.wetFloor.material.uniforms.uTime.value = time;
+      }
+      if (world.mirror) world.mirror.material.uniforms.uTime.value = time;
       postfx.render(scene, camera, fx);
     }
   }
@@ -1167,22 +1525,48 @@ function frame() {
 window.__SE__ = {
   get state() { return state; },
   get paused() { return paused; },
-  player, power, fx,
+  player, power, fx, stats,
   get world() { return world; },
   get monsters() { return monsters; },
   get exitMonsterIds() { return exitMonsterIds; },
   get audio() { return audio; },
   get time() { return time; },
+  get jumpscare() { return jumpscare; },
+  get winSeq() { return winSeq; },
   startDebug: () => startPlayingFromTitleDebug(),
   startTitleFlow: () => { $('title').classList.remove('on'); startFromTitle(); },
   teleport: (x, y, z, yaw, pitch = 0) => { player.x = x; player.y = y; player.z = z; if (yaw !== undefined) { player.yaw = yaw; player.prevYaw = yaw; } player.pitch = pitch; player.vx = player.vz = player.vy = 0; },
   triggerOutage: () => { power.nextOutage = 0; triggerOutage(); },
-  setPowerMode: (mode) => { power.mode = mode; if (mode === 'off') power.offT = 999; },
+  setPowerMode: (mode) => { power.mode = mode; if (mode === 'off') power.offT = 999; if (mode === 'on') power.flickerOn = true; },
+  setPaused: (p, silent) => { paused = !!p; if (!silent) $('pause').classList.toggle('on', !!p); },
+  setState: (s) => { state = s; },
+  setIntroT: (t) => { player.introT = t; },
+  setInvincible: (v) => { invincible = !!v; },
   win: (id) => win(id || 1),
-  die: () => die('debug'),
+  die: () => die('debug', null),
   restart: () => restartRun(),
   interact: () => tryInteract(),
-  spawnAt: (x, z) => { const m = new Monster(scene, world, { kind: 'roamer', startNode: 20 }); m.x = x; m.z = z; m.y = floorY(world, x, z); m.mesh.position.set(m.x, m.y, m.z); monsters.push(m); return m; },
+  clearMonsters: () => { for (const m of monsters) scene.remove(m.mesh); monsters = []; },
+  spawnAt: (x, z, opts = {}) => {
+    const m = new Monster(scene, world, opts.kind === 'guardian' ? { kind: 'guardian', exit: world.exits[0] } : { kind: 'roamer', startNode: 20 });
+    m.x = x; m.z = z; m.y = floorY(world, x, z); m.mesh.position.set(m.x, m.y, m.z);
+    if (opts.yaw !== undefined) { m.yaw = opts.yaw; m.mesh.rotation.y = m.yaw; }
+    if (opts.state) m.state = opts.state;
+    if (opts.speed !== undefined) m.speed = opts.speed;
+    if (opts.jaw !== undefined) { m.jawCur = opts.jaw; }
+    if (opts.alerted !== undefined) m.alerted = opts.alerted;
+    if (opts.scare) m.scare();
+    if (opts.freeze) { m.frozen = true; }
+    monsters.push(m); return m;
+  },
+  pose: (m, opts = {}) => {
+    if (opts.x !== undefined) m.x = opts.x; if (opts.z !== undefined) m.z = opts.z;
+    m.y = floorY(world, m.x, m.z); if (opts.yaw !== undefined) m.yaw = opts.yaw;
+    if (opts.state) m.state = opts.state; if (opts.speed !== undefined) m.speed = opts.speed;
+    if (opts.jaw !== undefined) m.jawCur = opts.jaw; if (opts.alerted !== undefined) m.alerted = opts.alerted;
+    if (opts.scare) m.scare();
+    m.mesh.position.set(m.x, m.y, m.z); m.mesh.rotation.y = m.yaw;
+  },
 };
 
 /* ------------------------------------------------------------------ */
@@ -1191,22 +1575,62 @@ window.__SE__ = {
 function boot() {
   setupTouch();
   initLoops();
-  const bar = $('loading-bar'), ltext = $('loading-text');
+  const bar = $('loading-bar'), ltext = $('loading-text'), pct = $('loading-pct');
   let texDone = 0, sndDone = 0;
   const totalEst = 35 + 38;
   const prog = () => {
     const p = Math.min(100, Math.round((texDone + sndDone) / totalEst * 100));
     if (bar) bar.style.width = p + '%';
-    if (ltext) ltext.textContent = `아오바역 데이터 불러오는 중... ${p}%`;
+    if (pct) pct.textContent = p + '%';
+    if (ltext) ltext.textContent = p < 100 ? '아오바역 데이터 불러오는 중...' : '아오바역 진입 준비 완료';
   };
   const texP = bank.init((d, t) => { texDone = t * (d / t); prog(); });
   const sndP = audio.preload((d) => { sndDone = Math.round(d / 38 * 38); prog(); });
-  Promise.all([texP, sndP]).then(() => {
+  Promise.all([texP, sndP]).then(async () => {
     try {
+      if (ltext) ltext.textContent = '아오바역 구조물 생성 중...';
+      await new Promise((r) => setTimeout(r, 30));
       world = buildWorld(scene, bank);
       for (const ex of world.exits) exitMap[ex.id] = ex;
-      // start screen: inside train looking at doors
+      // the restroom mirror should also see the layer-1 player body proxy
+      if (world.mirror && world.mirror.camera) world.mirror.camera.layers.enable(1);
+      // Pre-compile every shader program and warm up textures during loading so the intro never hitches.
+      if (ltext) ltext.textContent = '조명 · 셰이더 준비 중...';
+      await new Promise((r) => setTimeout(r, 30));
       resize();
+      // temporarily spawn the creatures so their materials are compiled during the warm-up as well
+      try {
+        resetExits(); spawnMonsters();
+        if (monsters[0]) { monsters[0].x = -0.9; monsters[0].z = 28.5; monsters[0].y = 5; monsters[0].mesh.position.set(-0.9, 5, 28.5); monsters[0].mesh.rotation.y = 0; }
+        if (monsters[3]) { monsters[3].x = 1.1; monsters[3].z = 30.5; monsters[3].y = 5; monsters[3].mesh.position.set(1.1, 5, 30.5); monsters[3].mesh.rotation.y = 0; }
+      } catch (e) { /* ignore */ }
+      try {
+        camera.position.set(0, 5.4, 13.5); camera.lookAt(0, 5.5, 44);
+        if (typeof renderer.compileAsync === 'function') await renderer.compileAsync(scene, camera);
+        else renderer.compile(scene, camera);
+      } catch (e) { /* ignore compile warm-up errors */ }
+      // warm-up renders (hidden under the loading screen) — binds textures & compiles every material in view
+      try {
+        const warmFx = { time: 0, chroma: 0, blurX: 0, blurY: 0, radial: 0, trail: 0, danger: 0, exhaust: 0, flash: 0, buff: 0, glitch: 0, white: 0, black: 1, power: 0, exposure: 1.0 };
+        const warmViews = [
+          [[0, 5.4, 13.5], [0, 5.4, 44], true, false],   // concourse looking south (exits)
+          [[0, 5.4, 37], [0, 5.2, 16], true, false],     // concourse looking north (booth, north wall, ticket machines)
+          [[0, 1.65, 2.2], [0, 1.5, 8], false, false],   // platform looking at south wall / stairs / vending
+          [[-8, 1.65, 4], [-28, 1.2, 7], false, false],  // platform looking west
+          [[-24.5, 6.65, 36.5], [-29.8, 6.5, 36.5], false, true], // restroom + mirror
+          [[0, 6.4, 24], [0.5, 6.6, 30.5], true, false],           // monsters (temporary warm-up copies)
+        ];
+        for (const [pos, look, floorOn, mirrorOn] of warmViews) {
+          if (world.wetFloor) world.wetFloor.visible = floorOn;
+          if (world.mirror) world.mirror.visible = mirrorOn;
+          camera.position.set(pos[0], pos[1], pos[2]); camera.lookAt(look[0], look[1], look[2]);
+          postfx.render(scene, camera, warmFx);
+        }
+        if (world.wetFloor) world.wetFloor.visible = true;
+        if (world.mirror) world.mirror.visible = false;
+        for (const m of monsters) scene.remove(m.mesh);
+        monsters = [];
+      } catch (e) { /* ignore warm-up errors */ }
       postfx.resetHistory();
       enterTitle();
     } catch (err) {
@@ -1215,7 +1639,6 @@ function boot() {
       window.__SE_ERROR__ = String(err && err.stack || err);
     }
   });
-  // buttons
   $('btn-start')?.addEventListener('click', () => { startFromTitle(); });
   $('btn-retry')?.addEventListener('click', () => { restartRun(); });
   $('btn-again')?.addEventListener('click', () => { restartRun(); });
