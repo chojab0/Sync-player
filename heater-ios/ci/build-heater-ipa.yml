@@ -1,0 +1,116 @@
+# 포켓 손난로 (PocketHeater) — 서명 없는 iOS .ipa 빌드
+#
+# 이 파일은 `.github/workflows/build-heater-ipa.yml` 로 올려서 쓰는 정의입니다.
+# (연결된 GitHub App 토큰에는 워크플로우 파일을 만들 권한이 없어서, 같은 내용을
+#  저장소 안 heater-ios/ci/ 에도 함께 두었습니다.)
+#
+# GitHub 웹에서 `.github/workflows/build-heater-ipa.yml` 을 새 파일로 만들고
+# 이 내용을 그대로 붙여넣으면, 그 커밋(push)이 곧바로 빌드를 시작합니다.
+# 결과는 Actions 아티팩트 + Releases 의 `heater-latest` 릴리스에 올라갑니다.
+# (기존 Sync 앱의 `app-latest` 릴리스는 건드리지 않습니다.)
+
+name: Build Pocket Heater IPA
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'heater-ios/**'
+      - '.github/workflows/build-heater-ipa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-pocket-heater-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: iOS IPA (unsigned, SideStore)
+    runs-on: macos-26
+    defaults:
+      run:
+        working-directory: heater-ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Show project schemes
+        run: xcodebuild -list -project PocketHeater.xcodeproj
+
+      - name: Build unsigned .app
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project PocketHeater.xcodeproj \
+            -scheme PocketHeater \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CONFIGURATION_BUILD_DIR="$PWD/build/Release-iphoneos" \
+            build
+
+      - name: Package as .ipa (Payload/PocketHeater.app)
+        run: |
+          set -euo pipefail
+          APP_PATH="build/Release-iphoneos/PocketHeater.app"
+          test -d "$APP_PATH" || { echo "PocketHeater.app 이 없습니다"; ls -R build || true; exit 1; }
+          rm -rf artifacts
+          mkdir -p artifacts/Payload
+          cp -R "$APP_PATH" artifacts/Payload/
+          cd artifacts
+          zip -qry PocketHeater.ipa Payload
+          rm -rf Payload
+          ls -lh PocketHeater.ipa
+          unzip -l PocketHeater.ipa | head -8
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PocketHeater-ipa
+          path: heater-ios/artifacts/PocketHeater.ipa
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish to the 'heater-latest' release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          read -r -d '' NOTES <<'EOF' || true
+          포켓 손난로 — 네이티브 발열 앱 (서명 없는 빌드)
+
+          **iPhone (SideStore)**
+          1. `PocketHeater.ipa` 를 내려받습니다.
+          2. SideStore 앱에서 + → 이 ipa 선택 → 본인 Apple ID 로 서명
+          3. 홈 화면의 "포켓 손난로" 실행
+
+          - 4단계: 약하게 / 보통 / 최대 / 극한(⚠️ 확인 창)
+          - 하드웨어 토글: 화면 밝기 최대 · 플래시(손전등) · 카메라 ISP 가열 · 화면 꺼짐 방지
+          - 과열(위험) 상태가 되면 자동으로 멈춥니다.
+          EOF
+          if gh release view heater-latest >/dev/null 2>&1; then
+            gh release edit heater-latest --title "포켓 손난로 최신 빌드" --notes "$NOTES"
+          else
+            gh release create heater-latest --title "포켓 손난로 최신 빌드" --notes "$NOTES" --target "$GITHUB_SHA" --latest=false
+          fi
+          gh release upload heater-latest artifacts/PocketHeater.ipa --clobber
+          gh release view heater-latest --json url,assets --jq '.url, (.assets[] | "  \(.name)  \(.size) bytes")'
