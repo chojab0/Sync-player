@@ -1,0 +1,77 @@
+name: Build clock EXE
+
+# clock/ (웹 시계) 를 Windows 데스크톱 앱으로 묶어 단일 실행 파일(.exe)을 만든다.
+# 결과물은 Releases 의 'clock-exe-latest' 태그에 올라간다(설치 없이 실행하는 portable).
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'clock/**'
+      - 'clock-desktop/**'
+      - '.github/workflows/build-clock-exe.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-clock-exe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows portable EXE
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: clock-desktop
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: clock-desktop/package-lock.json
+
+      - name: Install packages
+        run: npm ci --no-audit --no-fund
+
+      - name: Build portable exe
+        run: npx electron-builder --win portable --x64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Show output
+        shell: pwsh
+        run: |
+          Get-ChildItem dist | Select-Object Name, Length | Format-Table | Out-String | Write-Host
+          $exe = Get-ChildItem dist\*.exe | Select-Object -First 1
+          "- 파일: $($exe.Name) / $([math]::Round($exe.Length/1MB,1)) MB" |
+            Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Smoke test (실행 · 페이지 응답 · 창 닫아도 유지)
+        shell: pwsh
+        timeout-minutes: 6
+        continue-on-error: true
+        run: ./scripts/smoke-test.ps1
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sync-clock-windows-portable
+          path: clock-desktop/dist/*.exe
+          if-no-files-found: error
+
+      - name: Publish to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: clock-exe-latest
+          name: 시계 EXE (Windows · 최신)
+          prerelease: false
+          make_latest: false
+          fail_on_unmatched_files: true
+          body_path: clock-desktop/release-notes.md
+          files: clock-desktop/dist/*.exe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
