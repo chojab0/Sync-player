@@ -1,0 +1,94 @@
+# Project Zero — Web 빌드 출처와 라이선스 (CREDITS)
+
+> **저작권 안내**: 이 프로젝트의 어떤 음원에도 **라이엇 게임즈 / 발로란트의 원본 음성·효과음·음악은 포함되지 않았습니다.**
+> 모든 효과음은 **Freesound**의 **Creative Commons 0 (CC0, 퍼블릭 도메인)** 실제 녹음/제작 음원을 v0.4에서 내려받아(공개 HQ 미리듣기 MP3) `ffmpeg`로 다듬은 것을, 이 웹 빌드에서 **MP3(192 kbps SFX · 160 kbps 아나운서/BGM)**로 다시 인코딩해 포함했습니다.
+> 아나운서 음성과 로비 BGM은 v0.4에서 이 프로젝트를 위해 **새로 생성한 오리지널**입니다.
+
+---
+
+## 1. 무기 · 피드백 · 스파이크 효과음 17종 (`audio/sfx_*.mp3`)
+
+원본 작업: `downloads/project-zero-unity/Assets/_Project/Audio/sfx_*.wav`
+(44.1 kHz · 16-bit PCM · 모노 → 앞뒤 무음 정리 → 피크 정규화 → 25 Hz 하이패스 → 페이드 인 2~20 ms / 페이드 아웃 40~350 ms)
+이 웹 빌드: 동일 원본을 `ffmpeg -c:a libmp3lame -b:a 192k`로 변환. 변환 후 17종 모두 끝 5 ms 피크가 사실상 0(테일 페이드 유지)임을 디코딩 측정으로 확인했습니다.
+
+| 게임 파일 | Freesound 제목 | 작성자 | 라이선스 | 원본 길이 | Freesound URL |
+|---|---|---|---|---|---|
+| `sfx_gun_vandal.mp3` | An automatic rifle being shot once // punchy sounding | serøutōnin--deprivəd | CC0 1.0 | 0.78 s | https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/855654/ |
+| `sfx_gun_phantom.mp3` | Silenced Gunshot.wav | morganpurkis | CC0 1.0 | 0.66 s | https://freesound.org/people/morganpurkis/sounds/369781/ |
+| `sfx_gun_operator.mp3` | Sniper Shot Echoey | qubodup | CC0 1.0 | 1.55 s | https://freesound.org/people/qubodup/sounds/815476/ |
+| `sfx_gun_sheriff.mp3` | 357 Magnum Revolver Gunshot with Tail | Shark_Anthony | CC0 1.0 | 2.78 s | https://freesound.org/people/Shark_Anthony/sounds/683175/ |
+| `sfx_gun_classic.mp3` | 9mm pistol shot | michorvath | CC0 1.0 | 1.66 s (1.20 s로 정리) | https://freesound.org/people/michorvath/sounds/427592/ |
+| `sfx_knife_swing.mp3` | Small Knife Whoosh.wav | Shamewap | CC0 1.0 | 1.32 s (0.70 s로 정리) | https://freesound.org/people/Shamewap/sounds/389690/ |
+| `sfx_reload.mp3` | AK-47 Assault Rifle being unloaded and reloaded | serøutōnin--deprivəd | CC0 1.0 | 1.57 s | https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/674742/ |
+| `sfx_dryfire.mp3` | A rifle being dry fired once | serøutōnin--deprivəd | CC0 1.0 | 0.52 s | https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/725402/ |
+| `sfx_footstep.mp3` | concrete footstep 1 | Yoyodaman234 | CC0 1.0 | 0.53 s | https://freesound.org/people/Yoyodaman234/sounds/166509/ |
+| `sfx_land.mp3` | Human Impact on Ground | alegemaate | CC0 1.0 | 0.80 s | https://freesound.org/people/alegemaate/sounds/364690/ |
+| `sfx_spike_explode.mp3` | BOOMING PUNCHY EXPLOSION - close, big SCHOEPS MK41.wav | misosound | CC0 1.0 | 2.99 s (2.83 s로 정리) | https://freesound.org/people/misosound/sounds/251759/ |
+| `sfx_hitmarker.mp3` | Metal tick 1 | kubawolanin | CC0 1.0 | 0.15 s | https://freesound.org/people/kubawolanin/sounds/185611/ |
+| `sfx_headshot.mp3` | Click Metal Ting | GameAudio | CC0 1.0 | 0.50 s | https://freesound.org/people/GameAudio/sounds/220179/ |
+| `sfx_kill.mp3` | Triple_Ping_Notification_Sound_Mobile_Optimized | PiesHelpfulOven | CC0 1.0 | 0.97 s | https://freesound.org/people/PiesHelpfulOven/sounds/842513/ |
+| `sfx_spike_beep.mp3` | Setting Electronic Timer 1 Beep | Rudmer_Rotteveel | CC0 1.0 | 0.21 s (0.15 s로 정리) | https://freesound.org/people/Rudmer_Rotteveel/sounds/536422/ |
+| `sfx_spike_plant.mp3` | Digital Notification Blips | Qvantor | CC0 1.0 | 0.77 s | https://freesound.org/people/Qvantor/sounds/879788/ |
+| `sfx_spike_defuse.mp3` | XP Gain | Qvantor | CC0 1.0 | 1.37 s | https://freesound.org/people/Qvantor/sounds/878620/ |
+
+정직한 구분:
+- 총·리볼버·소음기·저격총·권총·장전·공이치기·발소리·착지·폭발·칼 휘두름·금속 타격음은 **실제 화기/사물 녹음**(또는 실제 녹음을 가공한 제작자 설명이 붙은 음원)입니다.
+- `sfx_kill`, `sfx_spike_plant`, `sfx_spike_defuse`, `sfx_spike_beep`는 Freesound에서 만든 **디자인된 알림/전자음**(합성·가공된 CC0)입니다. `sfx_kill`은 3음 상승(980 → 1180 → 1560 Hz) 핑입니다.
+- CC0는 저작자 표시가 필수는 아니지만, 출처를 투명하게 남기기 위해 기록합니다.
+
+---
+
+## 2. 한국어 아나운서 10줄 (`audio/announcer/announcer_XX_*.mp3`)
+
+- **오리지널 생성 음성**: v0.4에서 Pickle `speech` TTS(한국어 남성 `ko-kr-assistant-5`)로 생성, 70 Hz 하이패스 · 210 Hz / 3.3 kHz EQ · 경량 컴프레서 · 피크 -3 dBFS · 페이드 아웃 80 ms 처리.
+- 이 웹 빌드: 160 kbps MP3로 변환. 10줄 모두 끝 5 ms 피크 ≈ 0 확인.
+- **라이엇/발로란트 원본 음성 아님.** 파일만 교체하면 실제 성우 녹음으로 바꿔 끼울 수 있습니다(`js/audio.js`의 `ANNOUNCER_CUES` 순서 유지).
+
+| 인덱스 | 파일 | 자막 | 대사 |
+|---|---|---|---|
+| 0 | `announcer_00_round_start.mp3` | 라운드 시작 | 라운드 시작. |
+| 1 | `announcer_01_combat_start.mp3` | 전투 시작 | 전투 시작. |
+| 2 | `announcer_02_thirty_seconds.mp3` | 30초 남았습니다 | 30초 남았습니다. |
+| 3 | `announcer_03_ten_seconds.mp3` | 10초 남았습니다 | 10초 남았습니다. |
+| 4 | `announcer_04_bomb_planted.mp3` | 폭탄 설치됨 | 폭탄이 설치되었습니다. |
+| 5 | `announcer_05_bomb_defused.mp3` | 폭탄 해체 완료 | 폭탄 해체 완료. |
+| 6 | `announcer_06_last_standing.mp3` | 마지막 생존자입니다 | 마지막 생존자입니다. |
+| 7 | `announcer_07_on_fire.mp3` | **미쳐 날뛰고 있습니다!** | 미쳐 날뛰고 있습니다. |
+| 8 | `announcer_08_attackers_win.mp3` | 공격팀 승리 | 공격팀 승리. |
+| 9 | `announcer_09_defenders_win.mp3` | 수비팀 승리 | 수비팀 승리. |
+
+---
+
+## 3. 로비 BGM (`audio/bgm_lobby.mp3`)
+
+- **오리지널 생성 인스트루멘탈**: v0.4에서 Pickle `music` 생성(보컬 없음, 다크 전술 신스 루프, 약 80초) → 60초 루프로 편집. 44.1 kHz · 16-bit 스테레오 WAV, 2.5초 등파워 크로스페이드로 끝→처음이 이어지는 **심리스 루프**, 피크 -2 dBFS.
+- 이 웹 빌드: 160 kbps MP3로 변환. `AudioBufferSourceNode.loop = true`로 재생하며, 로비 진입 시 1.8초 페이드 인 / `시작` 시 0.45초 페이드 아웃.
+- **라이엇/발로란트 음악 아님.**
+
+---
+
+## 4. 텍스처 · 3D 모델 · 폰트
+
+- **PBR 텍스처 8종** (`textures/tex_*_albedo.png`, `*_normal.png`): v0.4에서 numpy + Pillow로 이 프로젝트용으로 직접 절차적으로 생성한 오리지널 1024×1024 타일러블 알베도/노멀 맵(샌드스톤 타일 바닥, 석회 플라스터 벽, 브러시드 다크 메탈, 목재 크레이트). 이 웹 빌드에서 그대로 사용.
+- **OBJ 모델 30종** (`models/*.obj`): v0.4에서 Python으로 생성한 오리지널 절차적 메쉬. 웹 빌드에서 `js/utils.js`의 자체 경량 OBJ 파서로 로드해 다음에 재사용합니다.
+  - 무기 6종 몸체/트림과 손: `rifle_vandal_*`, `rifle_phantom_*`, `sniper_operator_*`, `pistol_classic_*`, `revolver_sheriff_*`, `knife_*`, `hand_knife`, `hand_rifle_left/right`, `hand_pistol`
+  - 타깃 봇: `dummy_head`, `dummy_visor`, `dummy_torso`, `dummy_arm`, `dummy_leg`
+  - 맵 소품: `crate_beveled`, `cover_angled`, `arch_4m`, `truss_6m`, `booth_counter`, `stair_2m`, `signboard_frame`, `spike_case`, `spike_core` (일부는 예비 에셋으로 포함)
+- **폰트**: `Pretendard` (SIL OFL 1.1, `fonts/Pretendard-LICENSE.txt`) / `Barlow Condensed` (SIL OFL 1.1, `fonts/BarlowCondensed-OFL.txt`). v0.4의 TTF를 그대로 내장해 오프라인·네트워크 없이 동일하게 표시됩니다.
+- **3D 엔진**: Three.js r160 (`vendor/three.module.min.js`, MIT License, Copyright 2010-2023 Three.js Authors). 웹 빌드에서 새로 내려받아 로컬에 포함했습니다.
+- **UI·3D 월드·효과 코드**: 이번 웹 빌드에서 새로 작성한 오리지널 코드.
+
+---
+
+## 5. 저작권 요약
+
+| 구분 | 포함 여부 |
+|---|---|
+| 라이엇 게임즈 / 발로란트 원본 효과음·아나운서·음악 | **미포함 (0건)** |
+| 라이엇 게임즈 아트·모델·UI 이미지 | **미포함** (UI는 CSS/HTML로 새로 작성) |
+| Freesound CC0 효과음 17종 | 포함 (MP3 변환) |
+| 오리지널 생성 아나운서 10줄 · 로비 BGM 1곡 | 포함 (MP3 변환) |
+| Pretendard · Barlow Condensed | 포함 (SIL OFL 1.1, 라이선스 원문 동봉) |
+| Three.js | 포함 (MIT) |
+| 절차적 텍스처 8종 · OBJ 메쉬 30종 | 포함 (v0.4 오리지널 생성물 재사용) |
