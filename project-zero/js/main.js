@@ -4,7 +4,7 @@ import {
   DEFUSE_CHECKPOINT, ROUND_RESET_DELAY, SITES
 } from './config.js';
 import {
-  clamp, damp, lerp, rand, easeInOutQuad, formatTime, loadOBJ, makeMuzzleTexture
+  clamp, damp, lerp, rand, easeOutCubic, easeInOutQuad, formatTime, loadOBJ, makeMuzzleTexture
 } from './utils.js';
 import { loadWorldTextures, buildWorld, makeEnvTexture } from './world.js';
 import { AudioEngine, ANNOUNCER_CUES } from './audio.js';
@@ -12,6 +12,7 @@ import { FxManager } from './fx.js';
 import { BotManager } from './bots.js';
 import { SpikeManager } from './spike.js';
 import { WeaponSystem } from './weapons.js';
+import { TouchControls } from './touch.js';
 
 const $ = id => document.getElementById(id);
 
@@ -98,7 +99,7 @@ function applyCrosshair() {
 // Globals
 // ---------------------------------------------------------------------------
 let renderer, scene, camera, viewScene, viewCamera;
-let audio, world, fx, bots, spike, weapons;
+let audio, world, fx, bots, spike, weapons, touch;
 let state = 'boot'; // boot | intro | lobby | loading | game | pause
 let assetsReady = false, introDone = false;
 let introTimers = [];
@@ -225,6 +226,14 @@ function maybeOpenLobby() {
   openLobby();
 }
 
+function playLobbyReveal() {
+  // Restart the ~0.9s reveal animation cleanly on every lobby entry (intro finish / skip / leave game).
+  const lobby = dom.lobby;
+  lobby.classList.remove('reveal');
+  void lobby.offsetWidth;
+  lobby.classList.add('visible', 'reveal');
+}
+
 function openLobby() {
   state = 'lobby';
   if (!dom.intro.classList.contains('hidden')) {
@@ -237,7 +246,7 @@ function openLobby() {
   dom.modal.classList.add('hidden');
   dom.lobby.classList.remove('hidden');
   document.body.classList.remove('is-game', 'is-locked', 'is-scope', 'is-paused');
-  requestAnimationFrame(() => dom.lobby.classList.add('visible'));
+  requestAnimationFrame(() => playLobbyReveal());
   ambientT = 0;
   setNavActive('play');
   audio.startLobbyBgm();
@@ -258,7 +267,12 @@ function hideTransientUi() {
 // ---------------------------------------------------------------------------
 // Loading → game
 // ---------------------------------------------------------------------------
+function touchActive() {
+  return !!(touch && touch.enabled);
+}
+
 function tryLock() {
+  if (touchActive()) return; // touch layout never uses Pointer Lock
   try {
     if (document.pointerLockElement === dom.canvas) return;
     const p = dom.canvas.requestPointerLock && dom.canvas.requestPointerLock();
@@ -283,6 +297,7 @@ function startLoading() {
   // new training session: fresh scores, spawn, HUD
   round.number = 0; round.scores.attack = 0; round.scores.defense = 0;
   hideTransientUi();
+  if (touch) touch.reset();
   resetPlayerToSpawn();
   snapCameraToSpawn();
 }
@@ -328,6 +343,7 @@ function enterGame() {
   dom.hud.classList.remove('hidden');
   dom.loading.classList.add('hidden');
   hideTransientUi();
+  if (touch) touch.reset();
   audio.unlock();
   round.number = 0;
   startRound(true);
@@ -544,12 +560,20 @@ function moveAxis(axis, delta) {
 
 function updatePlayerMovement(dt) {
   const w = weapons.current;
-  const wantCrouch = !!(keys['ControlLeft'] || keys['ControlRight']);
+  const ts = touch ? touch.state : null;
+  const wantCrouch = !!(keys['ControlLeft'] || keys['ControlRight'] || (ts && ts.crouch));
   player.height = damp(player.height, wantCrouch ? 1.18 : 1.76, 16, dt);
   player.eye = damp(player.eye, wantCrouch ? 1.1 : 1.68, 16, dt);
 
-  const f = (keys['KeyW'] ? 1 : 0) - (keys['KeyS'] ? 1 : 0);
-  const r = (keys['KeyD'] ? 1 : 0) - (keys['KeyA'] ? 1 : 0);
+  let f = (keys['KeyW'] ? 1 : 0) - (keys['KeyS'] ? 1 : 0);
+  let r = (keys['KeyD'] ? 1 : 0) - (keys['KeyA'] ? 1 : 0);
+  let touchMoving = false, touchMag = 0;
+  if (ts && ts.moving && ts.mag > 0.001) {
+    // Virtual stick: unit direction + analog magnitude (slight push = walk, full push = run).
+    touchMoving = true; touchMag = ts.mag;
+    f += ts.y / ts.mag;
+    r += ts.x / ts.mag;
+  }
   const fwdX = -Math.sin(yaw), fwdZ = -Math.cos(yaw);
   const rgtX = Math.cos(yaw), rgtZ = -Math.sin(yaw);
   let wx = f * fwdX + r * rgtX, wz = f * fwdZ + r * rgtZ;
@@ -558,6 +582,11 @@ function updatePlayerMovement(dt) {
 
   let maxSpeed = w.move;
   if (keys['ShiftLeft'] || keys['ShiftRight']) maxSpeed *= 0.55;
+  else if (ts && ts.walk) maxSpeed *= 0.55;
+  else if (touchMoving && touchMag < 0.85) {
+    // walk band below the run threshold (full push >= 0.85)
+    maxSpeed *= 0.55 * clamp((touchMag - 0.10) / 0.32, 0.3, 1);
+  }
   if (wantCrouch) maxSpeed *= 0.5;
   if (weapons.adsT > 0) maxSpeed *= lerp(1, 0.76, weapons.adsT);
   if (plantState.active || (spike.planted && spike.defusing)) maxSpeed = 0;
@@ -640,10 +669,13 @@ function updateAmbientCamera(dt) {
   ambientT += dt;
   camera.fov = damp(camera.fov, 58, 2.4, dt);
   camera.updateProjectionMatrix();
+  // ~1.15s dolly-in when the lobby opens, then the slow ambient sway stays alive.
+  const reveal = easeOutCubic(clamp(ambientT / 1.15, 0, 1));
+  const dolly = (1 - reveal) * 1.3;
   camera.position.set(
-    4.8 + Math.sin(ambientT * 0.055) * 2.0,
-    3.0 + Math.sin(ambientT * 0.1) * 0.16,
-    7.85 + Math.cos(ambientT * 0.045) * 1.1
+    4.8 + Math.sin(ambientT * 0.055) * 2.0 + dolly * 0.35,
+    3.0 + Math.sin(ambientT * 0.1) * 0.16 + dolly * 0.22,
+    7.85 + Math.cos(ambientT * 0.045) * 1.1 + dolly
   );
   camera.lookAt(-0.4 + Math.sin(ambientT * 0.045) * 1.2, 1.95, -9.2);
 }
@@ -851,6 +883,8 @@ function updateHud(dt) {
     dom.flash.style.opacity = String(Math.min(1, flashT) * 0.95);
     if (flashT <= 0) dom.flash.style.opacity = '0';
   }
+
+  if (touch) touch.sync(getTouchUiState());
 }
 
 // ---------------------------------------------------------------------------
@@ -878,6 +912,58 @@ function updateGame(dt, time) {
 }
 
 // ---------------------------------------------------------------------------
+// Touch controls bridge (mobile no-skill HUD)
+// ---------------------------------------------------------------------------
+const TOUCH_LOOK_SENS = 0.0040;
+
+function touchAim(dx, dy) {
+  if (state !== 'game' || !weapons) return;
+  const cdx = clamp(dx, -180, 180), cdy = clamp(dy, -180, 180);
+  const adsScale = lerp(1, 0.72, weapons.adsT);
+  const sens = TOUCH_LOOK_SENS * settings.sensitivity * adsScale;
+  yaw -= cdx * sens;
+  pitch = clamp(pitch - cdy * sens, -1.45, 1.45);
+  weapons.addLook(cdx * 0.9, cdy * 0.9);
+}
+
+function touchAltToggle() {
+  if (state !== 'game' || !weapons) return;
+  const w = weapons.current;
+  if (w.type === 'spike') return;
+  if (w.altBurst || w.type === 'melee') {
+    weapons.altDown();
+    weapons.altUp();
+    return;
+  }
+  if (weapons.aiming) weapons.altUp(); else weapons.altDown();
+}
+
+function getTouchUiState() {
+  if (!weapons) return null;
+  const w = weapons.current, st = weapons.slots[weapons.currentIndex];
+  let eReady = false, eActive = false, eSub = '홀드';
+  if (state === 'game' && round.active && spike) {
+    if (!spike.planted) {
+      eSub = '설치';
+      if (w.id === 'spike' && nearestSite(player.pos)) {
+        eReady = true;
+        eActive = plantState.active;
+      }
+    } else if (!spike.defused && !spike.exploded) {
+      eSub = '해체';
+      // Objective live: keep the E button highlighted; stronger while defusing in range.
+      eReady = true;
+      const near = spike.distanceToPlayer(player.pos) < 2.35 && player.pos.y < 1.6;
+      eActive = near && !!spike.defusing;
+    }
+  }
+  return {
+    weapon: w, aiming: !!weapons.aiming, adsT: weapons.adsT, reloading: !!weapons.reloading,
+    ammo: st.ammo, mag: w.mag, eReady, eActive, eSub
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Pause / modal / info
 // ---------------------------------------------------------------------------
 function enterPause() {
@@ -887,6 +973,13 @@ function enterPause() {
   dom.pause.classList.remove('hidden');
   weapons.triggerHeld = false; weapons.aiming = false;
   keys = {};
+  if (touch) touch.reset();
+  const pauseTip = document.getElementById('pause-tip');
+  if (pauseTip) {
+    pauseTip.innerHTML = touchActive()
+      ? '터치 버튼은 다시 들어오면 그대로 나타납니다. <b>계속하기</b>를 눌러 복귀하세요.'
+      : '다시 들어오면 마우스 시점을 위해 <b>화면 클릭</b>이 필요할 수 있습니다.';
+  }
 }
 
 function resumeGame() {
@@ -896,7 +989,7 @@ function resumeGame() {
   document.body.classList.remove('is-paused');
   state = 'game';
   keys = {};
-  tryLock();
+  if (!touchActive()) tryLock();
   lastFrame = performance.now();
 }
 
@@ -910,13 +1003,14 @@ function leaveToLobby() {
   if (document.pointerLockElement === dom.canvas) { try { document.exitPointerLock(); } catch (e) {} }
   weapons.triggerHeld = false; weapons.aiming = false;
   keys = {};
+  if (touch) touch.reset();
   audio.resetQueue();
   audio.startLobbyBgm();
   spike.reset();
   bots.respawnAll();
   hideTransientUi();
   dom.lobby.classList.remove('hidden');
-  requestAnimationFrame(() => dom.lobby.classList.add('visible'));
+  requestAnimationFrame(() => playLobbyReveal());
   setNavActive('play');
   ambientT = 0;
 }
@@ -942,7 +1036,7 @@ function renderSettingsModal() {
       <input id="set-vol" type="range" min="0" max="100" step="1" value="${Math.round(settings.volume * 100)}">
     </div>
     <div class="setting-row">
-      <label for="set-sens"><span>마우스 감도</span><em id="set-sens-val">${settings.sensitivity.toFixed(2)}</em></label>
+      <label for="set-sens"><span>${touchActive() ? '시점 감도 (마우스 · 터치)' : '마우스 감도'}</span><em id="set-sens-val">${settings.sensitivity.toFixed(2)}</em></label>
       <input id="set-sens" type="range" min="0.20" max="3.00" step="0.05" value="${settings.sensitivity.toFixed(2)}">
     </div>
     <div class="setting-row">
@@ -1037,23 +1131,9 @@ function setupUi() {
   dom.intro.addEventListener('pointerdown', () => { if (state === 'intro') skipIntro(); });
 
   $('btn-start').addEventListener('click', () => {
-    const coarse = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
-    if (coarse) {
-      openModal();
-      renderInfoModal({
-        eyebrow: 'INPUT / KEYBOARD + MOUSE',
-        title: 'PC에서 플레이해 주세요',
-        lead: 'Project Zero는 <b>키보드와 마우스</b>(Pointer Lock)를 쓰는 1인칭 사격 훈련장입니다. 터치 조작은 아직 지원하지 않습니다.',
-        items: [
-          '<b>필요한 입력</b> — WASD 이동, 마우스 시점, 좌클릭 사격, 우클릭 ADS·3점사·강공격, E 홀드 설치·해체.',
-          '<b>데스크톱에서 열기</b> — PC 브라우저(Chrome / Edge / Firefox)에서 이 주소를 열면 브라우저 설치 없이 바로 실행됩니다.',
-          '<b>현재 화면</b> — 로비와 디자인은 확인할 수 있지만, 아래 <b>시작</b> 버튼으로 훈련장에 들어가는 것은 키보드·마우스 환경에서만 열립니다.'
-        ]
-      });
-      return;
-    }
+    // Touch devices enter straight into the range — no blocking modal, no Pointer Lock.
     audio.unlock();
-    tryLock();
+    if (!touchActive()) tryLock();
     startLoading();
   });
 
@@ -1119,8 +1199,12 @@ function setupUi() {
   dom.modal.addEventListener('pointerdown', e => { if (e.target === dom.modal) closeModal(); });
 
   // global first gesture unlocks WebAudio (and starts pending lobby BGM)
+  // iOS Safari needs resume() inside a real touch/click gesture — listen to all of them.
   const unlockAudio = () => { if (audio) audio.unlock(); };
   window.addEventListener('pointerdown', unlockAudio, { capture: true, passive: true });
+  window.addEventListener('touchstart', unlockAudio, { capture: true, passive: true });
+  window.addEventListener('touchend', unlockAudio, { capture: true, passive: true });
+  window.addEventListener('click', unlockAudio, { capture: true, passive: true });
   window.addEventListener('keydown', unlockAudio, { capture: true });
 }
 
@@ -1165,13 +1249,14 @@ function setupInput() {
   window.addEventListener('blur', () => { keys = {}; if (weapons) { weapons.triggerHeld = false; weapons.aiming = false; } });
 
   dom.canvas.addEventListener('mousedown', e => {
+    if (touchActive()) return; // touch controls own all input on touch devices
     if (state !== 'game') return;
     if (document.pointerLockElement !== dom.canvas) { tryLock(); return; }
     if (e.button === 0) weapons.triggerDown();
     else if (e.button === 2) weapons.altDown();
   });
   window.addEventListener('mouseup', e => {
-    if (!weapons) return;
+    if (!weapons || touchActive()) return;
     if (e.button === 0) weapons.triggerUp();
     else if (e.button === 2) weapons.altUp();
   });
@@ -1179,6 +1264,7 @@ function setupInput() {
     if (state === 'game' || state === 'pause') e.preventDefault();
   });
   window.addEventListener('mousemove', e => {
+    if (touchActive()) return;
     if (state === 'game' && document.pointerLockElement === dom.canvas) {
       const dx = clamp(e.movementX || 0, -170, 170);
       const dy = clamp(e.movementY || 0, -170, 170);
@@ -1192,7 +1278,7 @@ function setupInput() {
   document.addEventListener('pointerlockchange', () => {
     const locked = document.pointerLockElement === dom.canvas;
     document.body.classList.toggle('is-locked', locked);
-    if (!locked && state === 'game') enterPause();
+    if (!locked && state === 'game' && !touchActive()) enterPause();
   });
   document.addEventListener('pointerlockerror', () => {
     document.body.classList.remove('is-locked');
@@ -1222,6 +1308,23 @@ async function boot() {
     if (state === 'game') showSubtitle(text, duration);
   };
   setupUi();
+
+  touch = new TouchControls({
+    root: $('touch-hud'),
+    weaponRail: dom.weaponRail,
+    actions: {
+      isPlaying: () => state === 'game',
+      fireDown: () => { if (state === 'game' && weapons) weapons.triggerDown(); },
+      fireUp: () => { if (weapons) weapons.triggerUp(); },
+      altToggle: touchAltToggle,
+      reload: () => { if (state === 'game' && weapons) weapons.startReload(); },
+      jump: down => { if (down) { if (state === 'game') keys['Space'] = true; } else keys['Space'] = false; },
+      actionHold: down => { if (down) { if (state === 'game') keys['KeyE'] = true; } else keys['KeyE'] = false; },
+      pause: () => { if (state === 'game') enterPause(); },
+      switchWeapon: idx => { if (state === 'game' && weapons) weapons.switchTo(idx); },
+      aim: touchAim
+    }
+  });
 
   // Start the intro while assets load behind it.
   runIntro();
@@ -1321,12 +1424,16 @@ window.__PZ = {
       ammo: weapons ? { ...weapons.slots[weapons.currentIndex] } : null,
       reloading: weapons ? weapons.reloading : false,
       adsT: weapons ? weapons.adsT : 0,
-      player: { x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw, pitch, grounded: player.grounded },
+      player: { x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw, pitch, grounded: player.grounded, speed: currentSpeed },
       round: { number: round.number, active: round.active, time: round.time, planted: round.planted, nextIn: round.nextIn, scores: { ...round.scores } },
       spike: spike ? { planted: spike.planted, timeLeft: spike.timeLeft, defusing: spike.defusing, defuseProgress: spike.defuseProgress, checkpoint: spike.checkpoint, defused: spike.defused, exploded: spike.exploded, site: spike.site ? spike.site.id : null, sphereVisible: spike.sphere.visible } : null,
       bots: bots ? bots.bots.map(b => ({ id: b.id, alive: b.alive, hp: Math.round(b.hp * 100) / 100, armor: Math.round(b.armor * 100) / 100, x: b.x, z: b.z })) : [],
       stats: { ...stats }, streak,
       missingAudio: audio ? audio.missing : [],
+      touch: touch ? {
+        enabled: touch.enabled, moving: touch.state.moving, x: touch.state.x, y: touch.state.y, mag: touch.state.mag,
+        walk: touch.state.walk, crouch: touch.state.crouch, firePointers: touch.firePointers.size, aimPointers: touch.aimPointers.size
+      } : null,
       subtitle: dom.subtitle.textContent,
       loading: { active: state === 'loading', progress: loadT }
     };
@@ -1404,7 +1511,7 @@ window.__PZ = {
     return this.snapshot();
   },
   renderNow() { if (state === 'game' || state === 'pause') render(true); else render(false); },
-  get webs() { return { weapons, bots, spike, world, audio, camera }; }
+  get webs() { return { weapons, bots, spike, world, audio, camera, touch }; }
 };
 
 boot();
