@@ -29,6 +29,7 @@ const OBJ_NAMES = [
 // DOM refs
 // ---------------------------------------------------------------------------
 const dom = {
+  app: $('app'),
   canvas: $('game-canvas'),
   intro: $('intro'),
   lobby: $('lobby'),
@@ -157,10 +158,47 @@ let lockHintDismissed = false;
 // ---------------------------------------------------------------------------
 // Renderer / scene
 // ---------------------------------------------------------------------------
+const MAX_DPR = 1.75;
+const sizeTmp = new THREE.Vector2();
+
+// v0.6.1 (iOS Safari half-canvas fix): the drawing buffer has to match the CSS box the bitmap is
+// stretched onto. #app is `position:fixed; inset:0` and #game-canvas is `width:100%; height:100%`,
+// so the canvas' own client size is the ground truth — never a stale inline style from setSize().
+function getViewportSize() {
+  const canvasEl = dom.canvas, appEl = dom.app;
+  let w = canvasEl ? Math.round(canvasEl.clientWidth || 0) : 0;
+  let h = canvasEl ? Math.round(canvasEl.clientHeight || 0) : 0;
+  if (!(w >= 1) || !(h >= 1)) {
+    const rect = appEl ? appEl.getBoundingClientRect() : null;
+    w = rect ? Math.round(rect.width) : 0;
+    h = rect ? Math.round(rect.height) : 0;
+  }
+  // iOS Safari can keep the layout box in the old orientation for a few frames after rotating —
+  // if the visual viewport already flipped orientation, follow it immediately.
+  const vv = window.visualViewport;
+  if (vv && vv.width >= 1 && vv.height >= 1 && w >= 1 && h >= 1) {
+    const vw = Math.round(vv.width), vh = Math.round(vv.height);
+    if ((w > h) !== (vw > vh)) { w = vw; h = vh; }
+  }
+  if (!(w >= 1)) w = Math.round(window.innerWidth || 0);
+  if (!(h >= 1)) h = Math.round(window.innerHeight || 0);
+  return { w: Math.max(1, w), h: Math.max(1, h) };
+}
+
+function currentDpr() {
+  return Math.min(window.devicePixelRatio || 1, MAX_DPR);
+}
+
 function setupRenderer() {
   renderer = new THREE.WebGLRenderer({ canvas: dom.canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  const { w, h } = getViewportSize();
+  renderer.setPixelRatio(currentDpr());
+  // updateStyle = false: Three.js must never write inline width/height onto the canvas. Inline px
+  // sizing used to beat CSS `width:100%; height:100%` and froze the canvas at the old portrait
+  // width (~440px) when iOS Safari rotated to landscape — the right half stayed #0F1923.
+  renderer.setSize(w, h, false);
+  dom.canvas.style.width = '';
+  dom.canvas.style.height = '';
   renderer.autoClear = false;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -170,21 +208,42 @@ function setupRenderer() {
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0F1923);
-  camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.045, 180);
+  camera = new THREE.PerspectiveCamera(75, w / h, 0.045, 180);
   camera.rotation.order = 'YXZ';
 
   viewScene = new THREE.Scene();
-  viewCamera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.01, 12);
+  viewCamera = new THREE.PerspectiveCamera(55, w / h, 0.01, 12);
 
+  // v0.6.1: iOS Safari drops or delays `resize` on rotation / address-bar collapse / app switch,
+  // so re-measure from several signals and again after the rotation settles.
+  const onRotate = () => { onResize(); setTimeout(onResize, 120); setTimeout(onResize, 350); };
   window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', onRotate);
+  window.addEventListener('pageshow', onResize);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) onResize(); });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
+  if (window.screen && window.screen.orientation && window.screen.orientation.addEventListener) {
+    window.screen.orientation.addEventListener('change', onRotate);
+  }
 }
 
 function onResize() {
-  const w = window.innerWidth, h = window.innerHeight;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-  renderer.setSize(w, h);
+  if (!renderer || !camera || !viewCamera) return;
+  const { w, h } = getViewportSize();
+  renderer.setPixelRatio(currentDpr());
+  renderer.setSize(w, h, false); // CSS 100% stays in charge — no inline style (iOS half-canvas fix)
+  renderer.setViewport(0, 0, w, h);
+  renderer.setScissorTest(false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
   viewCamera.aspect = w / h; viewCamera.updateProjectionMatrix();
+}
+
+// True when the drawing buffer no longer matches the container (rotation, toolbar, DPR change).
+function viewportStale() {
+  const { w, h } = getViewportSize();
+  renderer.getSize(sizeTmp);
+  if (Math.round(sizeTmp.x) !== w || Math.round(sizeTmp.y) !== h) return true;
+  return Math.abs(renderer.getPixelRatio() - currentDpr()) > 0.001;
 }
 
 function render(withView) {
@@ -247,18 +306,33 @@ function maybeOpenLobby() {
 }
 
 function playLobbyReveal() {
-  // Restart the ~0.9s reveal animation cleanly on every lobby entry (intro finish / skip / leave game).
+  // Restart the ~0.8s reveal animation cleanly on every lobby entry (intro finish / skip / leave game).
   const lobby = dom.lobby;
   lobby.classList.remove('reveal');
   void lobby.offsetWidth;
   lobby.classList.add('visible', 'reveal');
 }
 
+// v0.6.1: the reveal is held back a beat while the intro fades out (0.18s CSS) so the diagonal
+// shutters and block cuts actually play in plain sight instead of finishing behind the intro.
+let lobbyRevealTimer = 0;
+function scheduleLobbyReveal(delayMs) {
+  if (lobbyRevealTimer) { clearTimeout(lobbyRevealTimer); lobbyRevealTimer = 0; }
+  if (delayMs > 0) {
+    lobbyRevealTimer = setTimeout(() => { lobbyRevealTimer = 0; if (state === 'lobby') playLobbyReveal(); }, delayMs);
+  } else {
+    requestAnimationFrame(() => { if (state === 'lobby') playLobbyReveal(); });
+  }
+}
+
 function openLobby() {
   state = 'lobby';
+  onResize();
+  let introFading = false;
   if (!dom.intro.classList.contains('hidden')) {
+    introFading = true;
     dom.intro.classList.add('fade-out');
-    setTimeout(() => { if (state !== 'intro') dom.intro.classList.add('hidden'); }, 520);
+    setTimeout(() => { if (state !== 'intro') dom.intro.classList.add('hidden'); }, 260);
   }
   dom.loading.classList.add('hidden');
   dom.hud.classList.add('hidden');
@@ -266,7 +340,7 @@ function openLobby() {
   dom.modal.classList.add('hidden');
   dom.lobby.classList.remove('hidden');
   document.body.classList.remove('is-game', 'is-locked', 'is-scope', 'is-hex', 'is-paused');
-  requestAnimationFrame(() => playLobbyReveal());
+  scheduleLobbyReveal(introFading ? 150 : 0);
   ambientT = 0;
   setNavActive('play');
   setFriendsOpen(false);
@@ -304,6 +378,7 @@ function tryLock() {
 
 function startLoading() {
   if (state !== 'lobby') return;
+  onResize();
   closeModal(true);
   state = 'loading';
   dom.lobby.classList.remove('visible');
@@ -360,6 +435,7 @@ function snapCameraToSpawn() {
 }
 
 function enterGame() {
+  onResize();
   state = 'game';
   document.body.classList.add('is-game');
   document.body.classList.remove('is-paused', 'is-scope');
@@ -713,11 +789,11 @@ function updatePlayerMovement(dt) {
 // ---------------------------------------------------------------------------
 function updateAmbientCamera(dt) {
   ambientT += dt;
-  // v0.6: quick tactical lock-focus (0.24s) instead of a slow dolly-in.
-  camera.fov = damp(camera.fov, 58, 18, dt);
+  // v0.6.1: tactical lock-focus over 0.65s so the 3D range settles in as the lobby shutters split.
+  camera.fov = damp(camera.fov, 58, 8, dt);
   camera.updateProjectionMatrix();
-  const reveal = easeOutCubic(clamp(ambientT / 0.24, 0, 1));
-  const dolly = (1 - reveal) * 0.45;
+  const reveal = easeOutCubic(clamp(ambientT / 0.65, 0, 1));
+  const dolly = (1 - reveal) * 0.55;
   const sway = 1 - reveal * 0.85;
   camera.position.set(
     4.8 + Math.sin(ambientT * 0.055) * 2.0 * sway + dolly * 0.3,
@@ -1093,7 +1169,8 @@ function leaveToLobby() {
   bots.respawnAll();
   hideTransientUi();
   dom.lobby.classList.remove('hidden');
-  requestAnimationFrame(() => playLobbyReveal());
+  onResize();
+  scheduleLobbyReveal(0);
   setNavActive('play');
   ambientT = 0;
 }
@@ -1623,6 +1700,9 @@ async function boot() {
 // ---------------------------------------------------------------------------
 function frame(now) {
   requestAnimationFrame(frame);
+  // v0.6.1: last line of defence — if the container changed size behind iOS Safari's back
+  // (rotation, fullscreen, address bar), re-fit the buffer before drawing this frame.
+  if (renderer && viewportStale()) onResize();
   let rawDt = (now - lastFrame) / 1000;
   lastFrame = now;
   if (!isFinite(rawDt) || rawDt <= 0) rawDt = 1 / 60;
@@ -1763,6 +1843,20 @@ window.__PZ = {
   },
   renderNow() { if (state === 'game' || state === 'pause') render(true); else render(false); },
   freeze(v) { simFrozen = !!v; },
+  // v0.6.1 QA: viewport / canvas sizing snapshot + manual re-fit
+  viewport() {
+    const v = getViewportSize();
+    renderer.getSize(sizeTmp);
+    return {
+      w: v.w, h: v.h, sizeW: sizeTmp.x, sizeH: sizeTmp.y, dpr: renderer.getPixelRatio(),
+      bufferW: dom.canvas.width, bufferH: dom.canvas.height,
+      cssW: dom.canvas.clientWidth, cssH: dom.canvas.clientHeight,
+      rectW: dom.canvas.getBoundingClientRect().width, rectH: dom.canvas.getBoundingClientRect().height,
+      inlineW: dom.canvas.style.width, inlineH: dom.canvas.style.height,
+      aspect: camera.aspect, viewAspect: viewCamera.aspect
+    };
+  },
+  resizeNow: onResize,
   get webs() { return { weapons, bots, spike, world, audio, camera, touch }; }
 };
 
