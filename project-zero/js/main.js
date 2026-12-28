@@ -13,15 +13,15 @@ import { BotManager } from './bots.js';
 import { SpikeManager } from './spike.js';
 import { WeaponSystem } from './weapons.js';
 import { TouchControls } from './touch.js';
+import { Minimap } from './minimap.js';
 
 const $ = id => document.getElementById(id);
 
 const OBJ_NAMES = [
-  'rifle_vandal_body', 'rifle_vandal_trim', 'rifle_phantom_body', 'rifle_phantom_trim',
-  'sniper_operator_body', 'sniper_operator_trim', 'pistol_classic_body', 'pistol_classic_trim',
-  'revolver_sheriff_body', 'revolver_sheriff_trim', 'hand_knife', 'knife_handle', 'knife_blade',
-  'hand_rifle_right', 'hand_rifle_left', 'hand_pistol', 'dummy_head', 'dummy_visor', 'dummy_torso',
-  'dummy_arm', 'dummy_leg', 'spike_case', 'spike_core', 'crate_beveled', 'arch_4m', 'truss_6m',
+  'v6_vandal_body', 'v6_vandal_trim', 'v6_phantom_body', 'v6_phantom_trim',
+  'v6_operator_body', 'v6_operator_trim', 'v6_classic_body', 'v6_classic_trim',
+  'v6_sheriff_body', 'v6_sheriff_trim', 'hand_knife', 'knife_handle', 'knife_blade',
+  'spike_case', 'spike_core', 'crate_beveled', 'arch_4m', 'truss_6m',
   'booth_counter', 'cover_angled', 'stair_2m', 'signboard_frame'
 ];
 
@@ -65,7 +65,14 @@ const dom = {
   ammoWeapon: $('ammo-weapon'),
   ammoMode: $('ammo-mode'),
   weaponRail: $('weapon-rail'),
-  flash: $('flash-overlay')
+  flash: $('flash-overlay'),
+  minimapCanvas: $('minimap'),
+  socialRail: $('social-rail'),
+  friendsTab: $('friends-tab'),
+  friendsList: $('friends-list'),
+  friendMenu: $('friend-menu'),
+  partyInvites: $('party-invites'),
+  friendsCount: $('friends-count')
 };
 
 // ---------------------------------------------------------------------------
@@ -99,12 +106,25 @@ function applyCrosshair() {
 // Globals
 // ---------------------------------------------------------------------------
 let renderer, scene, camera, viewScene, viewCamera;
-let audio, world, fx, bots, spike, weapons, touch;
+let audio, world, fx, bots, spike, weapons, touch, minimap;
+
+// v0.6 recoil recovery pool (aim returns toward the pre-spray point when the trigger rests)
+let recoilPoolPitch = 0, recoilPoolYaw = 0;
+// v0.6 footstep state (phase-locked to the viewmodel bob)
+let footstepsPlayed = 0, footstepsSilent = 0, lastFootstepClip = -1, lastFootstepTime = -10, lastFootstepPhase = null;
+// v0.6 friends drawer state
+let friendsOpen = false;
+let selectedFriendId = null;
+let friendsList = [
+  { id: 'dongjun', name: 'dongjun', letter: 'D', online: true, activity: '온라인 · 사격장', role: '듀얼리스트', level: 14, added: false }
+];
+let partyInvites = [];
 let state = 'boot'; // boot | intro | lobby | loading | game | pause
 let assetsReady = false, introDone = false;
 let introTimers = [];
 let ambientT = 0;
 let lastFrame = performance.now();
+let simFrozen = false;   // QA hook: freeze simulation while still rendering frames
 
 let keys = {};
 let yaw = SPAWN.yaw, pitch = SPAWN.pitch;
@@ -114,7 +134,7 @@ const player = {
   grounded: true, radius: 0.34, eye: 1.68, height: 1.76,
   jumpLatch: false
 };
-let currentSpeed = 0, stepTimer = 0, camBobPhase = 0;
+let currentSpeed = 0, camBobPhase = 0, playerWalking = false, playerCrouching = false;
 let viewKickPitch = 0, viewKickYaw = 0;
 let shakeT = 0;
 
@@ -145,7 +165,7 @@ function setupRenderer() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.06;
+  renderer.toneMappingExposure = 1.16;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   scene = new THREE.Scene();
@@ -245,10 +265,12 @@ function openLobby() {
   dom.pause.classList.add('hidden');
   dom.modal.classList.add('hidden');
   dom.lobby.classList.remove('hidden');
-  document.body.classList.remove('is-game', 'is-locked', 'is-scope', 'is-paused');
+  document.body.classList.remove('is-game', 'is-locked', 'is-scope', 'is-hex', 'is-paused');
   requestAnimationFrame(() => playLobbyReveal());
   ambientT = 0;
   setNavActive('play');
+  setFriendsOpen(false);
+  renderFriends();
   audio.startLobbyBgm();
   hideTransientUi();
 }
@@ -326,8 +348,9 @@ function resetPlayerToSpawn() {
   player.grounded = true; player.eye = 1.68; player.height = 1.76; player.jumpLatch = false;
   yaw = SPAWN.yaw; pitch = SPAWN.pitch;
   keys = {};
-  currentSpeed = 0; stepTimer = 0; camBobPhase = 0;
+  currentSpeed = 0; camBobPhase = 0; playerWalking = false; playerCrouching = false;
   viewKickPitch = 0; viewKickYaw = 0; shakeT = 0;
+  recoilPoolPitch = 0; recoilPoolYaw = 0;
 }
 
 function snapCameraToSpawn() {
@@ -366,6 +389,8 @@ function startRound(first) {
   if (weapons.current.id === 'spike') weapons.switchTo(0, true);
   else weapons.switchTo(weapons.currentIndex, true);
   weapons.triggerHeld = false; weapons.aiming = false;
+  weapons.bloom = 0; weapons.burstRemaining = 0; weapons.fireQueued = false;
+  recoilPoolPitch = 0; recoilPoolYaw = 0;
   dom.roundBanner.classList.remove('show');
   roundBannerT = 0;
   audio.announce('round_start');
@@ -434,6 +459,28 @@ function handleBotHit(info) {
   showHitmarker(info.killed, info.head || false);
   if (info.head) audio.playSfx('headshot', { volume: 0.8, rate: info.killed ? 1.05 : 1.0 });
   else audio.playSfx('hitmarker', { volume: info.killed ? 0.65 : 0.55, rate: rand(0.95, 1.06) });
+}
+
+// ---------------------------------------------------------------------------
+// v0.6 footsteps — triggered from WeaponSystem at the viewmodel bob's lowest point
+// ---------------------------------------------------------------------------
+function handleFootstep({ speed, walking, crouching, phase }) {
+  if (state !== 'game') return;
+  lastFootstepPhase = phase;
+  if (walking) {
+    // Shift / touch 걷기 = 완전 무음
+    footstepsSilent++;
+    lastFootstepTime = performance.now();
+    return;
+  }
+  // 4 distinct CC0 concrete steps — never repeat the same clip twice in a row
+  let idx = Math.floor(Math.random() * 4);
+  if (idx === lastFootstepClip) idx = (idx + 1 + Math.floor(Math.random() * 3)) % 4;
+  lastFootstepClip = idx;
+  const vol = clamp(speed / 5.5, 0.28, 1) * (crouching ? 0.22 : 0.42);
+  audio.playSfx(`footstep_0${idx + 1}`, { volume: vol, rate: rand(0.94, 1.06) });
+  footstepsPlayed++;
+  lastFootstepTime = performance.now();
 }
 
 function handleBotKill(bot, meta = {}) {
@@ -581,12 +628,16 @@ function updatePlayerMovement(dt) {
   if (wl > 0) { wx /= wl; wz /= wl; }
 
   let maxSpeed = w.move;
-  if (keys['ShiftLeft'] || keys['ShiftRight']) maxSpeed *= 0.55;
-  else if (ts && ts.walk) maxSpeed *= 0.55;
+  const shiftWalk = !!(keys['ShiftLeft'] || keys['ShiftRight']);
+  playerWalking = false;
+  if (shiftWalk) { maxSpeed *= 0.55; playerWalking = true; }
+  else if (ts && ts.walk) { maxSpeed *= 0.55; playerWalking = true; }
   else if (touchMoving && touchMag < 0.85) {
     // walk band below the run threshold (full push >= 0.85)
     maxSpeed *= 0.55 * clamp((touchMag - 0.10) / 0.32, 0.3, 1);
+    playerWalking = true;
   }
+  playerCrouching = !!wantCrouch;
   if (wantCrouch) maxSpeed *= 0.5;
   if (weapons.adsT > 0) maxSpeed *= lerp(1, 0.76, weapons.adsT);
   if (plantState.active || (spike.planted && spike.defusing)) maxSpeed = 0;
@@ -650,15 +701,10 @@ function updatePlayerMovement(dt) {
   player.pos.y = newY;
 
   currentSpeed = Math.hypot(player.vel.x, player.vel.z);
-  if (player.grounded && currentSpeed > 0.7) {
+  // v0.6: footsteps are no longer timed here — they are phase-locked to the viewmodel
+  // bob inside WeaponSystem (callbacks.onFootstep -> handleFootstep).
+  if (player.grounded && currentSpeed > 0.7 && !playerWalking && !playerCrouching) {
     camBobPhase += dt * (7.4 + currentSpeed * 0.8);
-    stepTimer -= dt;
-    if (stepTimer <= 0) {
-      audio.playSfx('footstep', { volume: clamp(currentSpeed / 5.5, 0.3, 1) * 0.34, rate: rand(0.88, 1.12) });
-      stepTimer = clamp(0.55 - currentSpeed * 0.04, 0.28, 0.5);
-    }
-  } else {
-    stepTimer = Math.min(stepTimer, 0.08);
   }
 }
 
@@ -667,17 +713,18 @@ function updatePlayerMovement(dt) {
 // ---------------------------------------------------------------------------
 function updateAmbientCamera(dt) {
   ambientT += dt;
-  camera.fov = damp(camera.fov, 58, 2.4, dt);
+  // v0.6: quick tactical lock-focus (0.24s) instead of a slow dolly-in.
+  camera.fov = damp(camera.fov, 58, 18, dt);
   camera.updateProjectionMatrix();
-  // ~1.15s dolly-in when the lobby opens, then the slow ambient sway stays alive.
-  const reveal = easeOutCubic(clamp(ambientT / 1.15, 0, 1));
-  const dolly = (1 - reveal) * 1.3;
+  const reveal = easeOutCubic(clamp(ambientT / 0.24, 0, 1));
+  const dolly = (1 - reveal) * 0.45;
+  const sway = 1 - reveal * 0.85;
   camera.position.set(
-    4.8 + Math.sin(ambientT * 0.055) * 2.0 + dolly * 0.35,
-    3.0 + Math.sin(ambientT * 0.1) * 0.16 + dolly * 0.22,
-    7.85 + Math.cos(ambientT * 0.045) * 1.1 + dolly
+    4.8 + Math.sin(ambientT * 0.055) * 2.0 * sway + dolly * 0.3,
+    3.0 + Math.sin(ambientT * 0.1) * 0.16 * sway + dolly * 0.18,
+    7.85 + Math.cos(ambientT * 0.045) * 1.1 * sway + dolly
   );
-  camera.lookAt(-0.4 + Math.sin(ambientT * 0.045) * 1.2, 1.95, -9.2);
+  camera.lookAt(-0.4 + Math.sin(ambientT * 0.045) * 1.2 * sway, 1.95, -9.2);
 }
 
 function updateGameCamera(dt) {
@@ -689,9 +736,11 @@ function updateGameCamera(dt) {
 
   const scoped = w.type === 'sniper' && weapons.adsT > 0.55;
   document.body.classList.toggle('is-scope', scoped);
+  // v0.6: Phantom ADS yellow hexagon holo frame
+  document.body.classList.toggle('is-hex', w.id === 'phantom' && weapons.adsT > 0.6 && !weapons.reloading);
 
   const sp = clamp(currentSpeed / 5.5, 0, 1);
-  const bob = player.grounded ? Math.sin(camBobPhase) * 0.014 * sp * (1 - weapons.adsT * 0.7) : 0;
+  const bob = player.grounded ? Math.sin(weapons ? weapons.bobPhase : camBobPhase) * 0.014 * sp * (1 - weapons.adsT * 0.7) : 0;
   camera.position.set(player.pos.x, player.pos.y + player.eye + bob, player.pos.z);
 
   let rx = pitch + viewKickPitch;
@@ -841,6 +890,9 @@ function updateHud(dt) {
   setText(dom.roundPhase, plantedActive
     ? `SPIKE ${spike.site ? spike.site.id : ''}`
     : `ROUND ${String(Math.max(1, round.number)).padStart(2, '0')}`);
+  if (world && world.setScoreboard) {
+    world.setScoreboard(String(bots.aliveCount()).padStart(2, '0'), String(Math.max(0, Math.ceil(displayTime))));
+  }
 
   const hasAmmo = w.mag > 0;
   setText(dom.ammoMag, hasAmmo ? String(st.ammo) : '—');
@@ -856,7 +908,7 @@ function updateHud(dt) {
   dom.ammoBlock.classList.toggle('is-empty', hasAmmo && st.ammo === 0 && !weapons.reloading);
   dom.ammoBlock.classList.toggle('is-reloading', weapons.reloading);
 
-  const spread = clamp(weapons.getSpreadPx() - 2, 0, 22);
+  const spread = clamp(weapons.getSpreadPx(), 0, 46);
   dom.crosshair.style.setProperty('--ch-spread', `${spread.toFixed(1)}px`);
   updateActionUi();
 
@@ -885,21 +937,51 @@ function updateHud(dt) {
   }
 
   if (touch) touch.sync(getTouchUiState());
+  if (minimap) {
+    const now = performance.now();
+    minimap.draw(dtForMinimap, {
+      player: { x: player.pos.x, z: player.pos.z, yaw },
+      bots: bots ? bots.bots : [],
+      spike,
+      time: now / 1000,
+      footstep: {
+        running: state === 'game' && player.grounded && currentSpeed > 1.2 && !playerWalking,
+        silent: playerWalking,
+        age: (now - lastFootstepTime) / 1000
+      }
+    });
+  }
 }
+
+let dtForMinimap = 1 / 60;
 
 // ---------------------------------------------------------------------------
 // Game update
 // ---------------------------------------------------------------------------
 function updateGame(dt, time) {
+  dtForMinimap = dt;
   if (!keys['KeyE']) eDefuseArmed = true;
 
   updateRoundState(dt);
   updatePlantDefuse(dt);
   updatePlayerMovement(dt);
-  weapons.notifyPlayer({ moveSpeed: currentSpeed, grounded: player.grounded, landing: 0 });
+  weapons.notifyPlayer({ moveSpeed: currentSpeed, grounded: player.grounded, landing: 0, walking: playerWalking, crouching: playerCrouching });
   weapons.update(dt, time);
+
+  // v0.6 recoil recovery: once the trigger rests, the muzzle climbs back down toward the pre-spray point
+  if (weapons.timeSinceFire > 0.105 && recoilPoolPitch > 0) {
+    const step = Math.min(recoilPoolPitch, Math.max(1.6, 3.2 + recoilPoolPitch * 26) * dt);
+    pitch = clamp(pitch - step, -1.45, 1.45);
+    recoilPoolPitch -= step;
+    if (Math.abs(recoilPoolYaw) > 0.00001) {
+      const sgn = Math.sign(recoilPoolYaw);
+      const yawStep = Math.min(Math.abs(recoilPoolYaw), 2.2 * dt);
+      yaw -= sgn * yawStep;
+      recoilPoolYaw -= sgn * yawStep;
+    }
+  }
   spike.update(dt, time, player.pos, !!keys['KeyE'] && eDefuseArmed);
-  bots.update(dt);
+  bots.update(dt, time);
   fx.update(dt);
   world.update(dt);
 
@@ -930,6 +1012,7 @@ function touchAltToggle() {
   if (state !== 'game' || !weapons) return;
   const w = weapons.current;
   if (w.type === 'spike') return;
+  if (w.type === 'sniper') { weapons.altDown(); return; }   // v0.6: single toggle per tap
   if (w.altBurst || w.type === 'melee') {
     weapons.altDown();
     weapons.altUp();
@@ -999,7 +1082,7 @@ function leaveToLobby() {
   closeModal(true);
   dom.pause.classList.add('hidden');
   dom.hud.classList.add('hidden');
-  document.body.classList.remove('is-game', 'is-paused', 'is-locked', 'is-scope');
+  document.body.classList.remove('is-game', 'is-paused', 'is-locked', 'is-scope', 'is-hex');
   if (document.pointerLockElement === dom.canvas) { try { document.exitPointerLock(); } catch (e) {} }
   weapons.triggerHeld = false; weapons.aiming = false;
   keys = {};
@@ -1123,9 +1206,157 @@ function renderInfoModal({ eyebrow, title, lead, items = [], actionLabel = '확�
 }
 
 // ---------------------------------------------------------------------------
+// v0.6 Friends drawer (closed by default, hover-peek + click-open on PC, tap toggle on mobile)
+// ---------------------------------------------------------------------------
+let friendMenuMode = null; // null | 'add'
+
+function setFriendsOpen(open) {
+  friendsOpen = !!open;
+  if (!dom.socialRail) return;
+  dom.socialRail.dataset.open = friendsOpen ? 'true' : 'false';
+  if (dom.lobby) dom.lobby.classList.toggle('friends-open', friendsOpen);
+  if (dom.friendsTab) dom.friendsTab.setAttribute('aria-expanded', friendsOpen ? 'true' : 'false');
+  if (!friendsOpen) { selectedFriendId = null; friendMenuMode = null; renderFriendMenu(); renderFriends(); }
+}
+
+function renderPartyInvites() {
+  if (!dom.partyInvites) return;
+  if (!partyInvites.length) {
+    dom.partyInvites.innerHTML = '<div class="social-empty">대기 중인 초대 없음</div>';
+    return;
+  }
+  dom.partyInvites.innerHTML = partyInvites.map(inv => `
+    <div class="invite-row"><span class="invite-dot"></span><span class="invite-copy"><strong>${inv.name}</strong><em>${inv.label}</em></span></div>`).join('');
+}
+
+function renderFriends() {
+  if (!dom.friendsList) return;
+  dom.friendsList.innerHTML = friendsList.map(f => `
+    <button class="friend-row${selectedFriendId === f.id ? ' is-selected' : ''}" type="button" data-friend-id="${f.id}" aria-expanded="${selectedFriendId === f.id}">
+      <span class="friend-avatar${f.online ? '' : ' is-offline'}"><span>${f.letter}</span></span>
+      <span class="friend-copy"><strong>${f.name}</strong><em><i></i>${f.online ? f.activity : '오프라인'}</em></span>
+      <span class="friend-chevron">${selectedFriendId === f.id ? '\u25B4' : '\u25BE'}</span>
+    </button>`).join('');
+  if (dom.friendsCount) dom.friendsCount.textContent = String(friendsList.filter(f => f.online).length);
+  const fo = $('friends-online');
+  if (fo) fo.textContent = String(friendsList.filter(f => f.online).length);
+  renderFriendMenu();
+  renderPartyInvites();
+}
+
+function renderFriendMenu() {
+  if (!dom.friendMenu) return;
+  const f = friendsList.find(x => x.id === selectedFriendId);
+  if (!f) { dom.friendMenu.innerHTML = ''; dom.friendMenu.classList.remove('is-open'); return; }
+  dom.friendMenu.classList.add('is-open');
+  const addOpen = friendMenuMode === 'add';
+  dom.friendMenu.innerHTML = `
+    <div class="friend-menu-head"><span>${f.name.toUpperCase()}</span><em>${f.online ? '온라인' : '오프라인'}</em></div>
+    <div class="friend-menu-grid">
+      <button type="button" class="friend-action" data-friend-action="record"><b>전적 보기</b><em>최근 훈련 기록</em></button>
+      <button type="button" class="friend-action" data-friend-action="invite"><b>파티 초대</b><em>파티 슬롯으로 초대</em></button>
+      <button type="button" class="friend-action" data-friend-action="duel"><b>1v1 신청</b><em>커스텀 1대1 요청</em></button>
+      <button type="button" class="friend-action${addOpen ? ' is-active' : ''}" data-friend-action="add"><b>친구 추가</b><em>닉네임으로 등록</em></button>
+    </div>
+    <form class="friend-add-form${addOpen ? ' is-open' : ''}" id="friend-add-form" autocomplete="off">
+      <label for="friend-add-input">닉네임</label>
+      <div class="friend-add-row">
+        <input id="friend-add-input" type="text" maxlength="18" placeholder="친구 닉네임 입력" aria-label="추가할 친구 닉네임">
+        <button type="submit">추가</button>
+      </div>
+      <span class="friend-add-note">프로토타입에서는 이 브라우저의 로컬 목록에만 저장됩니다.</span>
+    </form>`;
+  const form = $('friend-add-form');
+  if (form) form.addEventListener('submit', e => {
+    e.preventDefault();
+    const input = $('friend-add-input');
+    const name = (input && input.value || '').trim();
+    if (!name) { showToast('친구 닉네임을 입력해 주세요.'); return; }
+    if (friendsList.some(x => x.name.toLowerCase() === name.toLowerCase())) { showToast(`${name} 님은 이미 친구 목록에 있습니다.`); return; }
+    const nf = { id: 'u' + Date.now(), name, letter: name[0].toUpperCase(), online: false, activity: '오프라인', role: '신규', level: 1, added: true };
+    friendsList.push(nf);
+    selectedFriendId = nf.id; friendMenuMode = null;
+    renderFriends();
+    showToast(`${name} 님을 친구 목록에 추가했습니다 · 프로토타입`);
+  });
+}
+
+function renderFriendRecordModal(f) {
+  const seed = f.id === 'dongjun' ? { k: 34, hs: 12, acc: 41, streak: 5, rounds: 7, wins: 5 } : { k: 0, hs: 0, acc: 0, streak: 0, rounds: 0, wins: 0 };
+  dom.modalContent.innerHTML = `
+    <div class="modal-eyebrow">CAREER · ${f.name.toUpperCase()}</div>
+    <h2 class="modal-title" id="modal-title">전적 보기</h2>
+    <p class="modal-lead"><b>${f.name}</b> 님의 사격장 훈련 기록입니다. 현재 세션 기준 데모 데이터입니다.</p>
+    <div class="stat-grid">
+      <div class="stat-cell"><span>킬</span><strong>${seed.k}</strong></div>
+      <div class="stat-cell"><span>헤드샷</span><strong>${seed.hs}</strong></div>
+      <div class="stat-cell"><span>명중률</span><strong>${seed.acc}<small>%</small></strong></div>
+      <div class="stat-cell"><span>최고 연속 킬</span><strong>${seed.streak}</strong></div>
+      <div class="stat-cell"><span>완료 라운드</span><strong>${seed.rounds}</strong></div>
+      <div class="stat-cell"><span>라운드 승리</span><strong>${seed.wins}</strong></div>
+    </div>
+    <p class="career-foot">프로토타입 로컬 데모 — 실제 온라인 전적 서버와 연결되어 있지 않습니다.</p>`;
+}
+
+function handleFriendAction(action) {
+  const f = friendsList.find(x => x.id === selectedFriendId);
+  if (!f) return;
+  if (action === 'record') {
+    openModal();
+    renderFriendRecordModal(f);
+  } else if (action === 'invite') {
+    if (!partyInvites.some(i => i.id === f.id + ':party')) partyInvites.push({ id: f.id + ':party', name: f.name, label: '파티 초대 보냄 · 응답 대기' });
+    renderPartyInvites();
+    showToast(`${f.name} 님에게 파티 초대를 보냈습니다 · 프로토타입`);
+  } else if (action === 'duel') {
+    if (!partyInvites.some(i => i.id === f.id + ':duel')) partyInvites.push({ id: f.id + ':duel', name: f.name, label: '1v1 신청 보냄 · 응답 대기' });
+    renderPartyInvites();
+    showToast(`${f.name} 님에게 1v1를 신청했습니다 · 프로토타입 (온라인 매치 서버 미연결)`);
+  } else if (action === 'add') {
+    friendMenuMode = friendMenuMode === 'add' ? null : 'add';
+    renderFriendMenu();
+    const input = $('friend-add-input');
+    if (input && friendMenuMode === 'add') setTimeout(() => input.focus(), 30);
+  }
+}
+
+function setupFriendsUi() {
+  if (!dom.socialRail) return;
+  dom.socialRail.dataset.open = 'false';
+  renderFriends();
+  // never let clicks inside the drawer bubble out to the lobby / outside-click closer
+  dom.socialRail.addEventListener('pointerdown', e => e.stopPropagation());
+  dom.socialRail.addEventListener('click', e => e.stopPropagation());
+  if (dom.friendsTab) dom.friendsTab.addEventListener('click', e => { e.stopPropagation(); setFriendsOpen(!friendsOpen); });
+  if (dom.friendsList) dom.friendsList.addEventListener('click', e => {
+    e.stopPropagation();
+    const row = e.target.closest ? e.target.closest('[data-friend-id]') : null;
+    if (!row) return;
+    const id = row.dataset.friendId;
+    selectedFriendId = selectedFriendId === id ? null : id;
+    friendMenuMode = null;
+    renderFriends();
+  });
+  if (dom.friendMenu) dom.friendMenu.addEventListener('click', e => {
+    e.stopPropagation();
+    const btn = e.target.closest ? e.target.closest('[data-friend-action]') : null;
+    if (!btn) return;
+    handleFriendAction(btn.dataset.friendAction);
+  });
+  document.addEventListener('pointerdown', e => {
+    if (!friendsOpen || !dom.socialRail) return;
+    if (dom.socialRail.contains(e.target)) return;
+    if (dom.modal && dom.modal.contains(e.target)) return;   // modal interactions keep the friends drawer open behind the dialog
+    if (dom.friendsTab && dom.friendsTab.contains(e.target)) return;
+    setFriendsOpen(false);
+  });
+}
+
+// ---------------------------------------------------------------------------
 // UI event bindings
 // ---------------------------------------------------------------------------
 function setupUi() {
+  setupFriendsUi();
   buildWeaponRail();
 
   dom.intro.addEventListener('pointerdown', () => { if (state === 'intro') skipIntro(); });
@@ -1343,6 +1574,7 @@ async function boot() {
     world = buildWorld(scene, envTex, assets);
     viewScene.environment = envTex;
     fx = new FxManager(scene);
+    minimap = new Minimap(dom.minimapCanvas, world);
 
     bots = new BotManager(scene, assets, { onKill: handleBotKill });
     spike = new SpikeManager(scene, audio, {
@@ -1360,9 +1592,12 @@ async function boot() {
           yaw += side;
           viewKickPitch += up * 1.9;
           viewKickYaw += side * 2.1;
+          recoilPoolPitch = Math.min(0.22, recoilPoolPitch + up * 0.86);
+          recoilPoolYaw = clamp(recoilPoolYaw + side * 0.72, -0.07, 0.07);
         },
         onShot: (w) => { if (w.type !== 'melee' && w.type !== 'spike') stats.shots++; },
-        onBotHit: handleBotHit
+        onBotHit: handleBotHit,
+        onFootstep: handleFootstep
       }
     });
     weapons.switchTo(0, true);
@@ -1396,7 +1631,7 @@ function frame(now) {
   const time = now / 1000;
 
   if (state === 'game') {
-    updateGame(dt, time);
+    if (!simFrozen) updateGame(dt, time);
     render(true);
   } else if (state === 'pause') {
     render(true);
@@ -1430,6 +1665,16 @@ window.__PZ = {
       bots: bots ? bots.bots.map(b => ({ id: b.id, alive: b.alive, hp: Math.round(b.hp * 100) / 100, armor: Math.round(b.armor * 100) / 100, x: b.x, z: b.z })) : [],
       stats: { ...stats }, streak,
       missingAudio: audio ? audio.missing : [],
+      spread: weapons ? { visualDeg: weapons.spreadVisual, targetDeg: weapons.spreadTarget, px: weapons.getSpreadPx(), bloom: weapons.bloom, cssSpread: dom.crosshair.style.getPropertyValue('--ch-spread') } : null,
+      fire: weapons ? { cooldown: weapons.fireCooldown, shots: weapons.shotsFired, shotLog: [...weapons.shotLog], burst: weapons.burstRemaining } : null,
+      aim: weapons ? { aiming: weapons.aiming, adsT: weapons.adsT } : null,
+      footstep: weapons ? {
+        played: footstepsPlayed, silent: footstepsSilent, lastClip: lastFootstepClip, triggers: weapons.footstepTriggers,
+        lastPhase: lastFootstepPhase, bobPhase: weapons.bobPhase, bobWeight: weapons.bobWeight,
+        walking: playerWalking, crouching: playerCrouching
+      } : null,
+      friends: { open: friendsOpen, selected: selectedFriendId, count: friendsList.length, invites: partyInvites.length },
+      minimap: !!minimap,
       touch: touch ? {
         enabled: touch.enabled, moving: touch.state.moving, x: touch.state.x, y: touch.state.y, mag: touch.state.mag,
         walk: touch.state.walk, crouch: touch.state.crouch, firePointers: touch.firePointers.size, aimPointers: touch.aimPointers.size
@@ -1499,6 +1744,12 @@ window.__PZ = {
   openCollection: () => { openModal(); renderCollectionModal(); },
   setStateForTest(s) { state = s; },
   setTimeForTest(sec) { if (round.active && !spike.planted) round.time = sec; },
+  // v0.6 QA helpers
+  setFriendsOpen(open) { setFriendsOpen(open); },
+  clickFriend(id) { const before = selectedFriendId; selectedFriendId = selectedFriendId === id ? null : id; friendMenuMode = null; renderFriends(); return { before, after: selectedFriendId, open: friendsOpen }; },
+  friendAction(action) { handleFriendAction(action); },
+  setWalking(w) { playerWalking = !!w; },
+  getFriendsState() { return { open: friendsOpen, selected: selectedFriendId, people: friendsList.map(f => ({ id: f.id, name: f.name, online: f.online })), invites: partyInvites.map(i => i.label) }; },
   plantAt(siteId) { const s = SITES.find(x => x.id === siteId); if (s) spike.plant(new THREE.Vector3(s.x, 0, s.z), s); },
   forceDefuseComplete() { if (spike.planted) spike.completeDefuse(); },
   forceExplode() { if (spike.planted) spike.explode(); },
@@ -1511,6 +1762,7 @@ window.__PZ = {
     return this.snapshot();
   },
   renderNow() { if (state === 'game' || state === 'pause') render(true); else render(false); },
+  freeze(v) { simFrozen = !!v; },
   get webs() { return { weapons, bots, spike, world, audio, camera, touch }; }
 };
 

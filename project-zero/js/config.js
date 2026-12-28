@@ -9,12 +9,13 @@ export const WEAPONS = [
     pen: 2, penRetention: 0.65, suppressed: false, sfx: 'gun_vandal',
     bands: [{ max: Infinity, head: 160, body: 40, legs: 34 }],
     stats: { damage: 40, fire: '9.75 /s', pen: '중형 관통' },
+    spread: { base: 0.10, adsBase: 0.035, walk: 0.26, run: 1.15, air: 2.1, bloom: 0.62, adsMul: 0.32, recovery: 3.4 },
     model: {
-      body: 'rifle_vandal_body', trim: 'rifle_vandal_trim',
-      hands: ['hand_rifle_left', 'hand_rifle_right'], scale: 0.95,
-      hip: [0.225, -0.19, -0.68], hipRot: [0.012, -0.075, -0.04],
-      ads: [0.0, -0.128, -0.72], adsRot: [0, 0, 0],
-      muzzle: [0.0, 0.048, -0.56], eject: [0.05, 0.02, -0.18]
+      body: 'v6_vandal_body', trim: 'v6_vandal_trim',
+      glove: 'rifle_right', gloveLeft: 'rifle_left', scale: 1.15, mountScale: [1.15, 1.15, 0.80],
+      hip: [0.225, -0.185, -0.68], hipRot: [0.012, -0.075, -0.04],
+      ads: [0.0, -0.125, -0.70], adsRot: [0, 0, 0],
+      muzzle: [0.0, 0.024, -0.690], eject: [0.037, 0.025, -0.088]
     }
   },
   {
@@ -27,12 +28,13 @@ export const WEAPONS = [
       { max: Infinity, head: 140, body: 35, legs: 29 }
     ],
     stats: { damage: 39, fire: '11 /s', pen: '중형 관통 · 소음기' },
+    spread: { base: 0.10, adsBase: 0.03, walk: 0.24, run: 1.05, air: 1.95, bloom: 0.56, adsMul: 0.32, recovery: 3.6 },
     model: {
-      body: 'rifle_phantom_body', trim: 'rifle_phantom_trim',
-      hands: ['hand_rifle_left', 'hand_rifle_right'], scale: 0.93,
-      hip: [0.23, -0.195, -0.68], hipRot: [0.012, -0.07, -0.035],
-      ads: [0.0, -0.112, -0.72], adsRot: [0, 0, 0],
-      muzzle: [0.0, 0.043, -0.955], eject: [0.05, 0.02, -0.16]
+      body: 'v6_phantom_body', trim: 'v6_phantom_trim',
+      glove: 'rifle_right', gloveLeft: 'rifle_left', scale: 1.0, mountScale: [1.15, 1.15, 0.78],
+      hip: [0.23, -0.19, -0.68], hipRot: [0.012, -0.07, -0.035],
+      ads: [0.0, -0.112, -0.70], adsRot: [0, 0, 0],
+      muzzle: [0.0, 0.030, -0.860], eject: [0.036, 0.025, -0.094]
     }
   },
   {
@@ -42,12 +44,13 @@ export const WEAPONS = [
     pen: 3, penRetention: 0.8, suppressed: false, sfx: 'gun_operator',
     bands: [{ max: Infinity, head: 255, body: 150, legs: 120 }],
     stats: { damage: 150, fire: '0.6 /s', pen: '2.5x 스코프' },
+    spread: { base: 1.15, adsBase: 0.015, walk: 0.55, run: 2.2, air: 3.6, bloom: 1.6, adsMul: 0.08, recovery: 2.6 },
     model: {
-      body: 'sniper_operator_body', trim: 'sniper_operator_trim',
-      hands: ['hand_rifle_left', 'hand_rifle_right'], scale: 0.95,
-      hip: [0.235, -0.19, -0.70], hipRot: [0.012, -0.07, -0.035],
-      ads: [0.0, -0.145, -0.72], adsRot: [0, 0, 0],
-      muzzle: [0.0, 0.04, -0.97], eject: [0.05, 0.03, -0.16]
+      body: 'v6_operator_body', trim: 'v6_operator_trim',
+      glove: 'rifle_right', gloveLeft: 'rifle_left', scale: 1.0, mountScale: [1.15, 1.15, 0.76],
+      hip: [0.235, -0.185, -0.70], hipRot: [0.012, -0.07, -0.035],
+      ads: [0.0, -0.142, -0.70], adsRot: [0, 0, 0],
+      muzzle: [0.0, 0.026, -0.880], eject: [0.035, 0.023, -0.045]
     }
   },
   {
@@ -60,12 +63,13 @@ export const WEAPONS = [
       { max: Infinity, head: 66, body: 22, legs: 18 }
     ],
     stats: { damage: 26, fire: '6.75 /s', pen: '우클릭 3점사' },
+    spread: { base: 0.22, adsBase: 0.08, walk: 0.42, run: 1.5, air: 2.4, bloom: 0.9, adsMul: 0.45, recovery: 3.8 },
     model: {
-      body: 'pistol_classic_body', trim: 'pistol_classic_trim',
-      hands: ['hand_pistol'], scale: 1.24,
-      hip: [0.185, -0.17, -0.58], hipRot: [0.02, -0.04, 0.02],
-      ads: [0.0, -0.11, -0.6], adsRot: [0, 0, 0],
-      muzzle: [0.0, 0.038, -0.25], eject: [0.04, 0.04, -0.05]
+      body: 'v6_classic_body', trim: 'v6_classic_trim',
+      glove: 'pistol', scale: 1.25, mountScale: [1.25, 1.25, 1.25],
+      hip: [0.185, -0.165, -0.58], hipRot: [0.02, -0.04, 0.02],
+      ads: [0.0, -0.105, -0.60], adsRot: [0, 0, 0],
+      muzzle: [0.0, 0.100, -0.210], eject: [0.019, 0.100, -0.026]
     }
   },
   {
@@ -78,12 +82,13 @@ export const WEAPONS = [
       { max: Infinity, head: 145, body: 50, legs: 42 }
     ],
     stats: { damage: 55, fire: '4.0 /s', pen: '약한 관통' },
+    spread: { base: 0.55, adsBase: 0.14, walk: 0.6, run: 1.9, air: 2.8, bloom: 1.3, adsMul: 0.42, recovery: 3.0 },
     model: {
-      body: 'revolver_sheriff_body', trim: 'revolver_sheriff_trim',
-      hands: ['hand_pistol'], scale: 1.15,
-      hip: [0.188, -0.17, -0.58], hipRot: [0.02, -0.04, 0.02],
-      ads: [0.0, -0.104, -0.6], adsRot: [0, 0, 0],
-      muzzle: [0.0, 0.045, -0.39], eject: [0.04, 0.05, -0.06]
+      body: 'v6_sheriff_body', trim: 'v6_sheriff_trim',
+      glove: 'pistol', scale: 1.2, mountScale: [1.2, 1.2, 1.1],
+      hip: [0.188, -0.165, -0.58], hipRot: [0.02, -0.04, 0.02],
+      ads: [0.0, -0.100, -0.60], adsRot: [0, 0, 0],
+      muzzle: [0.0, 0.084, -0.345], eject: [0.020, 0.060, -0.022]
     }
   },
   {
@@ -94,8 +99,9 @@ export const WEAPONS = [
     light: 50, heavy: 75, backstab: 2, heavyCooldown: 1.0,
     bands: [{ max: Infinity, head: 50, body: 50, legs: 50 }],
     stats: { damage: '좌 50 / 우 75', fire: '백스탭 2배', pen: '근접' },
+    spread: { base: 0, adsBase: 0, walk: 0, run: 0, air: 0, bloom: 0, adsMul: 1, recovery: 4 },
     model: {
-      body: 'knife_blade', trim: 'knife_handle', hands: ['hand_knife'], scale: 1.38,
+      body: 'knife_blade', trim: 'knife_handle', glove: 'knife', scale: 1.38, mountScale: [1.38, 1.38, 1.38],
       hip: [0.225, -0.21, -0.58], hipRot: [0.12, 0.34, -0.34],
       ads: [0.225, -0.215, -0.57], adsRot: [0.12, 0.34, -0.34],
       muzzle: [0, 0, -0.45], eject: [0, 0, 0]

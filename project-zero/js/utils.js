@@ -57,7 +57,7 @@ export async function loadOBJ(url) {
             const [a, b, c] = idx[j];
             pos.push(v[a][0], v[a][1], v[a][2]);
             uv.push(b >= 0 ? vt[b][0] : 0, b >= 0 ? vt[b][1] : 0);
-            nor.push(c >= 0 ? vn[c][0] : 0, c >= 0 ? vn[c][1] : 1);
+            nor.push(c >= 0 ? vn[c][0] : 0, c >= 0 ? vn[c][1] : 0, c >= 0 ? vn[c][2] : 1);
           }
         }
       }
@@ -228,6 +228,31 @@ export function makeSparkTexture() {
     g.addColorStop(0.4, 'rgba(255,190,110,0.85)');
     g.addColorStop(1, 'rgba(255,120,40,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  });
+}
+
+export function makeKillTexture() {
+  return canvasTexture(256, 256, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    ctx.translate(128, 128);
+    // radial orange flash
+    const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 124);
+    g.addColorStop(0, 'rgba(255,244,214,1)');
+    g.addColorStop(0.22, 'rgba(255,178,70,0.95)');
+    g.addColorStop(0.55, 'rgba(255,110,30,0.55)');
+    g.addColorStop(1, 'rgba(255,80,10,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const a = i / 16 * Math.PI * 2;
+      const r = i % 2 === 0 ? 124 : 58;
+      const x = Math.cos(a) * r, y = Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath(); ctx.fill();
+    // thin outer ring
+    ctx.strokeStyle = 'rgba(255,190,90,0.85)'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(0, 0, 96, 0, Math.PI * 2); ctx.stroke();
   });
 }
 

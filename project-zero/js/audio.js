@@ -14,8 +14,8 @@ export const ANNOUNCER_CUES = [
 ];
 
 const SFX_FILES = [
-  'dryfire', 'footstep', 'gun_classic', 'gun_operator', 'gun_phantom', 'gun_sheriff',
-  'gun_vandal', 'headshot', 'hitmarker', 'kill', 'knife_swing', 'land', 'reload',
+  'dryfire', 'footstep_01', 'footstep_02', 'footstep_03', 'footstep_04', 'gun_classic', 'gun_operator',
+  'gun_phantom', 'gun_sheriff', 'gun_vandal', 'headshot', 'hitmarker', 'kill', 'knife_swing', 'land', 'reload',
   'spike_beep', 'spike_defuse', 'spike_explode', 'spike_plant'
 ];
 

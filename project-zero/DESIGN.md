@@ -163,3 +163,16 @@ app.whenReady().then(createWindow);
 - 스킬·궁극기·요원 아이콘 자리 만들지 않음.
 - 라이엇 원본 에셋·음원·영상 추출 금지.
 - 없는 기능(일반전, 커스텀 1v1, 온라인 매치)을 작동하는 것처럼 표시하지 않음.
+
+---
+
+## 10. v0.6 UI·3D 개편 노트
+
+- **친구 드로어**: `#friends-tab`(고정 46px 탭, right:0, z 22) + `#social-rail`(닫힘 `translateX(100%)`, PC 호버 peek `translateX(calc(100% - 84px))` = 탭 왼쪽으로 38px 노출, 열림 `translateX(0)`). 열릴 때 `#lobby.friends-open`으로 탭이 패널 왼쪽 끝(`right:306px`)으로 이동. 친구 줄·액션·폼은 이벤트 전파 차단, 바깥 `pointerdown`만 닫음(모달 내부 클릭 예외).
+- **친구 메뉴**: 인라인 카드(`#friend-menu`) — 2×2 액션(전적 보기/파티 초대/1v1 신청/친구 추가) + `친구 추가` 입력 폼. 전적 보기는 기존 모달(`#modal`) 재사용.
+- **파티 방패 배너**: `.party-slot` clip-path `polygon(0 0,100% 0,100% calc(100% - 30px),50% 100%,0 calc(100% - 30px))` + `.slot-inner` inset 1.5px, 활성 슬롯 레드 그라디언트·노란 상단 바·노란 셰브런(`.slot-tail`), 빈 슬롯 네이비+`+`.
+- **로비 전환**: `.lobby-wipe::before/::after` clip-path 슬릿(240ms) + 각 블록 `pzCutFrom*`/`pzCutSlitV/H`(220~240ms, `clip-path` inset 개폐, translate 슬라이드 없음). `.party-slot`·`.social-rail`는 고유 clip-path/자식 탭 보호를 위해 opacity 페이드(`pzFadeCut`) 사용.
+- **미니맵**: `js/minimap.js` — world.minimap(경계·충돌체 발자국·사이트)를 캔버스 2D로 매 프레임 렌더. 172px(PC) / 80px(터치 가로) / 92px(터치 세로), 아이콘 크기는 캔버스 폭 비례 스케일(`k`). 시야 콘 71°, 달리기 발소리 링 0.62s, 무음 걷기 시 숨김.
+- **Phantom ADS**: `body.is-hex`일 때 `#hex-overlay`(노란 육각 SVG, 132px) 표시 + 크로스헤어 흐려짐.
+- **무기 뷰모델 v0.6**: 슈퍼타원체 라운드박스로 생성한 매트 차콜 OBJ(`models/v6_*`), 장갑은 캡슐 조립(손등·손가락 4·엄지·너클 플레이트·커프·팔뚝), 황동 탄피 풀(14개)을 발사 시 우측 배출구에서 회전 비산.
+- **월드 v0.6**: 따뜻한 대낮 석회 플라스터·목재 빔, 좌우 창문(발광 창 + 목재 프레임 + 가산 god-ray 10개), 천장 전광판 캔버스 텍스처(좌: 생존 타깃 2자리, 우: 남은 시간, TARGETS/TIME LEFT), ±2.45m 주황 발광 레인 라인·틱·스타트 라인.

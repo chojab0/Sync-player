@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { makeSparkTexture, makeDecalTexture, rand } from './utils.js';
+import { makeSparkTexture, makeDecalTexture, makeKillTexture, rand } from './utils.js';
 
 export class FxManager {
   constructor(scene) {
@@ -14,7 +14,7 @@ export class FxManager {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
       const mat = new THREE.PointsMaterial({
-        map: this.sparkTex, size: 0.085, transparent: true, opacity: 1,
+        map: this.sparkTex, size: 0.105, transparent: true, opacity: 1,
         depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffc47a, sizeAttenuation: true
       });
       const pts = new THREE.Points(geo, mat);
@@ -56,6 +56,35 @@ export class FxManager {
     this._tmpNormal = new THREE.Vector3();
     this._q = new THREE.Quaternion();
     this._z = new THREE.Vector3(0, 0, 1);
+
+    // --- v0.6 kill burst: orange flash sprites (expanding + fading) ---
+    this.killTex = makeKillTexture();
+    this.killBursts = [];
+    for (let i = 0; i < 8; i++) {
+      const mat = new THREE.SpriteMaterial({
+        map: this.killTex, color: 0xffa033, transparent: true, opacity: 1,
+        blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true
+      });
+      const sp = new THREE.Sprite(mat);
+      sp.visible = false; sp.frustumCulled = false;
+      scene.add(sp);
+      this.killBursts.push({ sprite: sp, mat, life: 0, maxLife: 0.34, base: 0.6 });
+    }
+    this.killCursor = 0;
+  }
+
+  // v0.6: bright orange kill flash + spark ring
+  spawnKillBurst(point, normal) {
+    const b = this.killBursts[this.killCursor++ % this.killBursts.length];
+    b.sprite.position.copy(point);
+    b.sprite.visible = true;
+    b.mat.opacity = 1;
+    b.mat.rotation = rand(0, Math.PI * 2);
+    b.life = b.maxLife;
+    b.base = 0.55;
+    b.sprite.scale.setScalar(b.base);
+    this.spawnSparks(point, normal, { color: 0xffb347, count: 12, spread: 1.25, speed: 4.4 });
+    this.spawnSparks(point, normal, { color: 0xff7a1a, count: 12, spread: 1.5, speed: 2.6 });
   }
 
   spawnSparks(point, normal, { color = 0xffc47a, count = 12, spread = 1, speed = 2.4 } = {}) {
@@ -64,8 +93,8 @@ export class FxManager {
     b.pts.position.set(0, 0, 0);
     b.mat.color.setHex(color);
     b.mat.opacity = 1;
-    b.life = 0.28; b.maxLife = 0.28;
-    b.mat.size = 0.085 * spread;
+    b.life = 0.30; b.maxLife = 0.30;
+    b.mat.size = 0.1 * spread;
     const pos = b.geo.attributes.position.array;
     for (let i = 0; i < b.count; i++) {
       pos[i * 3] = point.x; pos[i * 3 + 1] = point.y; pos[i * 3 + 2] = point.z;
@@ -127,6 +156,15 @@ export class FxManager {
       t.life -= dt;
       t.mat.opacity = Math.max(0, t.life / 0.055) * 0.8;
       if (t.life <= 0) t.line.visible = false;
+    }
+    for (const b of this.killBursts) {
+      if (b.life <= 0) continue;
+      b.life -= dt;
+      if (b.life <= 0) { b.sprite.visible = false; continue; }
+      const k = 1 - b.life / b.maxLife;
+      const s = b.base * (1 + k * 2.4);
+      b.sprite.scale.set(s, s, 1);
+      b.mat.opacity = Math.max(0, 1 - k * k);
     }
   }
 }

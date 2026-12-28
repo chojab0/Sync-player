@@ -17,7 +17,7 @@
   <section id="intro" class="screen" aria-label="인트로">
     <div class="intro-grid" aria-hidden="true"></div>
     <div class="intro-frame" aria-hidden="true">
-      <span>NC STUDIO</span><span>PROJECT ZERO / PROTOTYPE 0.5</span><span>37°31'N 126°39'E</span>
+      <span>NC STUDIO</span><span>PROJECT ZERO / PROTOTYPE 0.6</span><span>37°31'N 126°39'E</span>
     </div>
     <div class="intro-center">
       <div class="nc-mark nc-mark--xl" aria-label="NC">
@@ -44,7 +44,7 @@
         <div class="nc-mark nc-mark--sm" aria-label="NC"><span class="nc-letter">N</span><span class="nc-letter nc-letter--c">C</span><i class="nc-slash"></i></div>
         <span class="brand-rule"></span>
         <span class="brand-name">PROJECT ZERO</span>
-        <span class="brand-build">KOR / P0.5</span>
+        <span class="brand-build">KOR / P0.6</span>
       </div>
       <nav class="mainnav" aria-label="주 메뉴">
         <button class="nav-item active" data-nav="play" type="button">플레이</button>
@@ -97,17 +97,19 @@
         <div class="party-wrap">
           <div class="party-head"><span>파티</span><span class="party-count">1 / 5</span></div>
           <div class="party" role="list">
-            <div class="party-slot filled" role="listitem">
-              <div class="slot-top"><span class="slot-num">01</span><span class="slot-ready">준비됨</span></div>
-              <div class="slot-emblem"><span class="nc-letter">N</span><span class="nc-letter nc-letter--c">C</span></div>
-              <div class="slot-name">ch_jab</div>
-              <div class="slot-role">리더 · 듀얼리스트</div>
-              <div class="slot-bar"></div>
+            <div class="party-slot filled active" role="listitem" data-slot="1">
+              <div class="slot-inner">
+                <div class="slot-top"><span class="slot-num">01</span><span class="slot-ready">준비됨</span></div>
+                <div class="slot-emblem"><span class="nc-letter">N</span><span class="nc-letter nc-letter--c">C</span><i class="nc-slash"></i></div>
+                <div class="slot-name">ch_jab</div>
+                <div class="slot-role">리더 · 듀얼리스트</div>
+                <div class="slot-tail" aria-hidden="true"><i></i><i></i></div>
+              </div>
             </div>
-            <div class="party-slot empty" role="listitem"><div class="slot-top"><span class="slot-num">02</span></div><div class="slot-plus"><i></i><i></i></div><div class="slot-empty-text">빈 슬롯</div><div class="slot-bar"></div></div>
-            <div class="party-slot empty" role="listitem"><div class="slot-top"><span class="slot-num">03</span></div><div class="slot-plus"><i></i><i></i></div><div class="slot-empty-text">빈 슬롯</div><div class="slot-bar"></div></div>
-            <div class="party-slot empty" role="listitem"><div class="slot-top"><span class="slot-num">04</span></div><div class="slot-plus"><i></i><i></i></div><div class="slot-empty-text">빈 슬롯</div><div class="slot-bar"></div></div>
-            <div class="party-slot empty" role="listitem"><div class="slot-top"><span class="slot-num">05</span></div><div class="slot-plus"><i></i><i></i></div><div class="slot-empty-text">빈 슬롯</div><div class="slot-bar"></div></div>
+            <div class="party-slot empty" role="listitem" data-slot="2"><div class="slot-inner"><div class="slot-top"><span class="slot-num">02</span></div><div class="slot-plus"><i></i><i></i></div><div class="slot-empty-text">빈 슬롯</div><div class="slot-tail" aria-hidden="true"><i></i><i></i></div></div></div>
+            <div class="party-slot empty" role="listitem" data-slot="3"><div class="slot-inner"><div class="slot-top"><span class="slot-num">03</span></div><div class="slot-plus"><i></i><i></i></div><div class="slot-empty-text">빈 슬롯</div><div class="slot-tail" aria-hidden="true"><i></i><i></i></div></div></div>
+            <div class="party-slot empty" role="listitem" data-slot="4"><div class="slot-inner"><div class="slot-top"><span class="slot-num">04</span></div><div class="slot-plus"><i></i><i></i></div><div class="slot-empty-text">빈 슬롯</div><div class="slot-tail" aria-hidden="true"><i></i><i></i></div></div></div>
+            <div class="party-slot empty" role="listitem" data-slot="5"><div class="slot-inner"><div class="slot-top"><span class="slot-num">05</span></div><div class="slot-plus"><i></i><i></i></div><div class="slot-empty-text">빈 슬롯</div><div class="slot-tail" aria-hidden="true"><i></i><i></i></div></div></div>
           </div>
         </div>
 
@@ -124,28 +126,34 @@
           </button>
         </div>
         <div class="stage-footnote">
-          <span>조작 — <kbd>WASD</kbd> 이동 · <kbd>Mouse</kbd> 시점 · <kbd>LMB</kbd> 사격 · <kbd>RMB</kbd> ADS / 3점사 / 강공격</span>
+          <span>조작 — <kbd>WASD</kbd> 이동 · <kbd>Shift</kbd> 무음 걷기 · <kbd>LMB</kbd> 사격 · <kbd>RMB</kbd> ADS / 3점사 / 스코프 토글</span>
           <span class="touch-note">터치 조작 지원 · 두 엄지로 이동 · 사격</span>
         </div>
       </section>
+    </main>
 
-      <aside class="social-rail" aria-label="친구">
-        <div class="social-heading"><span>친구</span><span class="social-count">1</span></div>
-        <div class="friend-row">
-          <div class="friend-avatar"><span>D</span></div>
-          <div class="friend-copy"><strong>dongjun</strong><em><i></i> 온라인 · 사격장</em></div>
-        </div>
+    <!-- v0.6 friends drawer: closed by default, hover-peek + click-open on PC, tap toggle on mobile -->
+    <button id="friends-tab" class="friends-tab" type="button" aria-expanded="false" aria-controls="social-rail" aria-label="친구 탭 열기 또는 닫기">
+      <span class="friends-tab-label">친구</span>
+      <span class="friends-tab-count" id="friends-count">1</span>
+      <i class="friends-tab-arrow" aria-hidden="true"></i>
+    </button>
+    <aside id="social-rail" class="social-rail" data-open="false" aria-label="친구">
+      <div class="social-body">
+        <div class="social-heading"><span>친구</span><span class="social-count" id="friends-online">1</span></div>
+        <div class="friends-list" id="friends-list"></div>
+        <div class="friend-menu" id="friend-menu"></div>
         <div class="social-subheading">파티 초대</div>
-        <div class="social-empty">대기 중인 초대 없음</div>
+        <div class="party-invites" id="party-invites"><div class="social-empty">대기 중인 초대 없음</div></div>
         <div class="social-rule"></div>
         <div class="social-net"><span>NC NETWORK</span><span>ONLINE</span></div>
-      </aside>
-    </main>
+      </div>
+    </aside>
 
     <footer class="lobby-footer">
       <span>© NC STUDIO — PROTOTYPE BUILD</span>
       <span>THREE.JS / WEBGL 2 · NO SKILLS · NO ABILITIES</span>
-      <span>PROJECT ZERO 0.5.0</span>
+      <span>PROJECT ZERO 0.6.0</span>
     </footer>
   </section>
 
@@ -181,6 +189,11 @@
 
     <div id="lock-hint" class="lock-hint">화면 클릭 — 마우스 시점 활성화</div>
 
+    <div class="minimap-wrap" id="minimap-wrap" aria-label="전술 미니맵">
+      <div class="minimap-head"><span>RANGE / SITE-A</span><em>MINIMAP</em></div>
+      <canvas id="minimap" width="172" height="172"></canvas>
+    </div>
+
     <div id="rotate-banner" class="rotate-banner" role="status" aria-live="polite">
       <span class="rotate-icon" aria-hidden="true">↻</span><span>가로 화면으로 돌리면 더 편해요</span>
     </div>
@@ -204,7 +217,18 @@
         <span class="scope-tick scope-tick--l1"></span><span class="scope-tick scope-tick--l2"></span><span class="scope-tick scope-tick--r1"></span><span class="scope-tick scope-tick--r2"></span>
         <span class="scope-tick scope-tick--d1"></span><span class="scope-tick scope-tick--d2"></span>
       </div>
-      <div class="scope-label"><span>2.5×</span><em>OPERATOR</em></div>
+      <div class="scope-label"><span>2.5×</span><em>OPERATOR · 우클릭 토글</em></div>
+    </div>
+
+    <div id="hex-overlay" aria-hidden="true">
+      <div class="hex-frame">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <polygon points="60,5 109,32 109,88 60,115 11,88 11,32" fill="none" stroke="currentColor" stroke-width="3"/>
+          <polygon points="60,17 98,38 98,82 60,103 22,82 22,38" fill="none" stroke="currentColor" stroke-width="1" opacity="0.55"/>
+          <circle cx="60" cy="60" r="2.6" fill="currentColor"/>
+          <path d="M60 36v16M60 68v16M36 60h16M68 60h16" stroke="currentColor" stroke-width="2" fill="none"/>
+        </svg>
+      </div>
     </div>
 
     <div id="hitmarker" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -293,11 +317,11 @@
           <h3>조작 안내</h3>
           <ul class="controls-list controls-list--pc">
             <li><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><em>이동</em></li>
-            <li><span><kbd>Shift</kbd></span><em>걷기</em></li>
+            <li><span><kbd>Shift</kbd></span><em>무음 걷기 (발소리 0 · 약한 오차)</em></li>
             <li><span><kbd>Ctrl</kbd></span><em>앉기</em></li>
             <li><span><kbd>Space</kbd></span><em>점프</em></li>
             <li><span><kbd>LMB</kbd></span><em>사격 · 근접 공격</em></li>
-            <li><span><kbd>RMB</kbd></span><em>ADS / 2.5× 스코프 / 3점사 / 강공격</em></li>
+            <li><span><kbd>RMB</kbd></span><em>ADS(홀드) · Operator 2.5× 스코프(토글) · Classic 3점사 · 강공격</em></li>
             <li><span><kbd>R</kbd></span><em>재장전</em></li>
             <li><span><kbd>1</kbd>–<kbd>7</kbd></span><em>무기 · 스파이크 전환</em></li>
             <li><span><kbd>E</kbd> 홀드</span><em>스파이크 설치(4초) / 해체(7초)</em></li>
@@ -307,7 +331,7 @@
             <li><span>왼쪽 조이스틱</span><em>이동 · 끝까지 밀면 달리기 / 살짝 밀면 걷기</em></li>
             <li><span>오른쪽 빈 화면 드래그</span><em>시점 회전</em></li>
             <li><span>발사</span><em>누르고 있으면 연사 · 누른 채 드래그로 에임</em></li>
-            <li><span>ADS / 3점사 / 강공격</span><em>보조 공격 (탭 토글)</em></li>
+            <li><span>ADS / 3점사 / 강공격</span><em>보조 공격 (탭 토글 — Operator 스코프도 탭으로 켜고 끄기)</em></li>
             <li><span>장전 · 점프 · 앉기</span><em>재장전 · 점프 · 앉기 토글</em></li>
             <li><span>E 홀드</span><em>스파이크 설치(4초) / 해체(7초)</em></li>
             <li><span>무기 1–7</span><em>하단 무기 슬롯 탭</em></li>
