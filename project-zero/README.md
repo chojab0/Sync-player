@@ -1,4 +1,14 @@
-# PROJECT ZERO — Web 3D Tactical FPS (Prototype 0.6.2)
+# PROJECT ZERO — Web 3D Tactical FPS (Prototype 0.7.0)
+
+> **v0.7.0 — GLB 총기 6종 · 정중앙 V자 방패 로비 · 담백한 입장 애니메이션 · 12세 등급 안내 · 인트로 서브베이스 붐 · 전용 로딩 아이콘**
+> - **진짜 3D GLB 총기 6종**: Quaternius CC0 `.glb` 7개(`models/glb/` — vandal / phantom + phantom_silencer / operator / classic / sheriff / knife)를 로컬 벤더 `vendor/GLTFLoader.js`(three r160 예제, MIT · `vendor/BufferGeometryUtils.js` 동봉, CDN 0)로 비동기 로드. 원본 프레임(X 정면·Y 위·Z 오른쪽)을 바운딩 박스 기준으로 정규화해 총구가 정확히 `-Z`(카메라 정면)를 향하도록 회전·스케일(실측 길이 0.86 / 0.86+소음기 / 1.10 / 0.25 / 0.31 / 0.40 m), 그립 앵커를 저작점에 배치합니다. Phantom은 `assaultrifle2-1` 총구에 `silencer-long`을 동축(root `z=-0.869`, 라이플 대비 연장 +0.28 m, 총열 끝 0.08 raw 겹침, 스케일 0.60)으로 장착합니다. 머티리얼은 `#1B222B~#2A3440` 다크 거메탈 / 슬라이드·총열 새틴 스틸 / 그립·스톡 무광 블랙 2톤 PBR(과한 광택 없음, 스코프 렌즈는 어두운 글래스). 머즐 플래시·포인트라이트·탄피 배출 좌표는 `gunMeta`의 GLB 총구·약실 좌표에서 생성하며, ADS 조준선은 `sightY`로 시점을 정렬합니다(Operator는 스코프 시 뷰모델 숨김+2.5× 오버레이 유지, Phantom ADS 노란 육각 홀로 유지). GLB 로드 실패 시에만 기존 OBJ 경로로 폴백합니다.
+> - **발로란트식 정중앙 V자 5칸 세로 방패 로비**: 배열 `[04] [02] [01 ch_jab] [03] [05]`, 정중앙 1번이 가장 크고 앞(`scale 1.0 · z5`), 안쪽 02/03 `0.88 · z4`, 바깥 04/05 `0.76 · z3`로 V 깊이감을 주고 빈 슬롯은 `+` 버튼 + 하단 셰브런. 배너 그룹 바로 위 정중앙 `1 / 5`, 바로 아래 코랄/레드 `시작` CTA. 좌측은 컴팩트 모드 레일(사격장/일반전/커스텀 1v1), 우측 `친구` 탭은 기본 닫힘(PC 호버 시 38px peek — 패널 본문을 숨겨 세로 `친구` 글자가 잘리지 않음, 클릭/탭으로 열기).
+> - **깔끔한 로비 정리**: 로비에서 홍보·설명성 문구를 모두 제거했습니다 — 하단 조작 안내/터치 안내 줄, 거대한 `PROJECT ZERO` 타이틀·`BUY 0:00` 칩·모드 설명·모드 상태 배지·선택 모드 요약·푸터 삭제(조작키는 일시정지 메뉴에만 유지, 모달 안내 문구도 간결화).
+> - **담백한 로비 입장 연출(≈0.45s)**: 큰 셔터 막대/슬릿 와이프(`.lobby-wipe`) 삭제. 3D 카메라가 살짝 당겨진 위치에서 0.55s ease-out으로 안착 + 방패가 **정중앙 → 02/03 → 04/05** 순(0.03/0.11/0.19s, 0.24s `translateY+scale+opacity`)으로 착착 안착 + 상단 2px 레드 헤어라인이 좌→우로 0.46s 스윕(x0.22 지연).
+> - **12세 등급 안내 화면**: NC 로고 직후 노란 `12` 배지(12세 이용가) + `폭력성` 아이콘 카드 + 안내 문구. 정직한 표기 `비공식 프로토타입 자체 등급 안내 · 게임물관리위원회 정식 심의 아님` 포함. 클릭/탭/`Space`/`Esc` 언제든 스킵.
+> - **인트로 서브베이스 붐 `audio/sfx_intro_sub.mp3`**: numpy로 합성한 오리지널 2.46s 시네마틱 드롭(55→42→34 Hz 사인/트라이앵글 서브 + 2차 하모닉 + 95 Hz 로우패스 에어 + 저역 리버브 테일, 피크 −3.26 dBFS · 클리핑 0 · 끝 30ms 피크 0.000 · 192 kbps). 이미 언락 상태면 인트로/로딩 진입 시 자동 재생, 첫 클릭·터치·키 입력에서 WebAudio를 언락하고 그 자리에서 즉시 재생합니다.
+> - **우측 하단 전용 `NC / PROJECT ZERO` 로딩 아이콘**: 육각 다이아몬드·크로스헤어 SVG가 2.8s 주기로 회전하는 인디케이터를 인트로·등급 안내·로딩 화면 우측 하단에 고정 배치.
+> - 표기: `PROTOTYPE 0.7.0` · `KOR / P0.7.0` · `style.css?v=0.7.0` · `main.js?v=0.7.0` (모듈 임포트 `weapons.js?v=0.7.0`) · `PROJECT ZERO / PROTOTYPE 0.7.0`.
 
 > **v0.6.2 — 총 흔들림·발소리 템포 수정 + 마우스 휠 무기 전환**
 > - **보빙/발소리 속도 정상화**: 원인은 `weapons.js`의 `rate = (6.8 + 4.2 * moveSpeed) * (0.3 + bobWeight)`가 풀 런에서 **약 38 rad/s = 12.4 steps/sec**까지 치솟던 것. `bobPhase` 진행 속도를 `cadence = 8.6 * sp^0.32 * strideMul`(걷기 0.9 · 앉기 0.82)로 바꿔 풀 런 **8.5 rad/s ≈ 2.7 steps/sec**, 나이프(6.75 m/s)도 8.6 rad/s로 상한, `Shift` 걷기 ≈ 6.4 rad/s(2.0 steps/sec), 앉기 ≈ 5.6 rad/s(1.8 steps/sec). 멈추면 `sp → 0`에 따라 cadence가 0으로 자연 감속합니다. `stepIndex = floor((bobPhase − π/2)/π)`와 `onFootstep` 최저점 1:1 동기화는 그대로입니다(Shift는 기존대로 발소리 0회).
@@ -34,7 +44,7 @@ Three.js + WebGL2로 만든 **노스킬 정통 전술 FPS 사격장 프로토타
 
 ## 1. 바로 해보기 (Buy 0:00)
 
-1. 인트로에서 클릭 · `Space` · 터치로 넘어가면 다크 대각선 셔터 와이프와 함께 로비가 열립니다(약 0.8초 리빌, 3.4초 자동 진행).
+1. 인트로(NC 로고 → 12세 이용가·폭력성 안내)를 클릭 · `Space` · `Esc` · 터치로 넘어가면 로비가 담백한 스태거 연출(약 0.45초)로 열립니다(5.6초 자동 진행).
 2. 로비에서 `시작`을 누르면 1.3초 로딩 화면 뒤 **사격장**으로 들어갑니다. 구매 시간 없이 바로 이동·사격할 수 있습니다.
 3. 사격장에서는 6종 무기와 스파이크가 모두 열려 있습니다. 숫자키 `1`~`7`·마우스 휠(모바일은 하단 무기 슬롯 탭)로 즉시 전환합니다.
 
@@ -79,14 +89,15 @@ Three.js + WebGL2로 만든 **노스킬 정통 전술 FPS 사격장 프로토타
 ## 2. 구현된 것
 
 ### 화면 흐름
-- **인트로**: `#0F1923` + NC 로고 + 2.0초 레드 라인 차오름 → 1.4초 헤드폰 안내 → 로비. 클릭/Space 스킵.
+- **인트로(v0.7.0)**: `#0F1923` + NC 로고 + 레드 라인(1.45s) + 헤드폰 안내 → 1.7초 뒤 `12세 이용가 · 폭력성` 등급 카드 → 5.6초 자동 로비. 클릭/탭/`Space`/`Esc` 스킵. 우측 하단 전용 로딩 아이콘.
 - **로비**: 상단 슬림 네비(플레이·커리어·컬렉션·설정), 좌측 모드 레일(사격장 기본 / 일반전 준비 중 / 커스텀 1v1 안내), 중앙 5칸 **세로 방패(Chevron) 배너**(1번 활성·노란 셰브런), `-6°` 레드 `시작` 버튼, 오른쪽 `친구` 탭(기본 닫힘 드로어).
-  - **로비 리빌(v0.6.1)**: 인트로 종료·스킵 시 인트로 0.18s 페이드아웃 → 150ms 뒤 0.55s 대각선 슬릿 와이프(레드 엣지) → 각 블록이 0.38~0.48s `clip-path` 컷/페이드로 순차 안착, 파티 5칸은 0.14~0.42s 스태거(총 ~0.8초, 느린 translateY/X 슬라이드·바운스 없음).
+  - **로비 구성(v0.7.0)**: 상단 슬림 네비(플레이·커리어·컬렉션·설정) · 좌측 컴팩트 모드 레일(사격장/일반전/커스텀 1v1) · 정중앙 V자 5칸 세로 방패 `[04][02][01 ch_jab][03][05]` + 위 `1 / 5` + 아래 `시작` · 우측 `친구` 탭(기본 닫힘, PC 38px peek/클릭 열기, 모바일 탭 토글).
+  - **로비 입장 연출(v0.7.0)**: 카메라 0.55s ease-out 안착 → 방패 정중앙→안쪽→바깥 스태거(총 0.43s) → 상단 레드 헤어라인 스윕 0.46s.
   - **친구 드로어(v0.6)**: PC — 마우스를 오른쪽 `친구` 탭에 올리면 패널이 38px peek, 클릭하면 완전히 열림(외부 클릭 시 닫힘). 모바일 — 탭으로 열기/닫기 토글. 친구 줄 클릭 시 패널은 그대로 있고 `전적 보기·파티 초대·1v1 신청·친구 추가` 인라인 메뉴가 열립니다.
   - **모바일 로비**: 가로(844×390 등)는 PC와 같은 3단 풀 로비(모드 레일 + 5칸 파티 + 친구 레일)를 컴팩트하게, 세로는 모드 전환 3버튼 + 파티 1~5 슬롯 전부가 잘림 없이 보이도록 정리.
 - **설정 모달**: 마스터 볼륨, 마우스 감도, 크로스헤어 4종. `localStorage` 저장. 일시정지 메뉴에서도 열림.
 - **커리어/컬렉션 모달**: 현재 세션 통계, 6종 무기 + 스파이크 밸런스/가격표.
-- **로딩 화면**: `RANGE / SITE-A` + `37°31'N 126°39'E` + 진행 바 + 페이드.
+- **로딩 화면**: `RANGE / SITE-A` + `37°31'N 126°39'E` + 진행 바 + `NC STUDIO PROTOCOL` + 우측 하단 전용 로딩 아이콘 + 페이드.
 - **인게임 HUD**: 상단 공격/수비 점수·라운드 타이머(스파이크 설치 시 레드 전환), 하단 체력 100·방어구 50 바, 탄창/예비탄, 우측 무기 슬롯 레일 1~7, 동적 크로스헤어, 히트마커(헤드 옐로/킬 레드), 설치·해체 게이지, 킬 피드, 아나운서 자막, 라운드 결과 배너. **중앙 스킬·궁극기 칸은 없음.**
 - **일시정지 메뉴**: 조작 안내 + 계속하기 + 설정 + 사격장 나가기.
 
@@ -146,7 +157,7 @@ project-zero/
 │   ├── main.js                # 게임 루프, 상태 머신, 입력, 플레이어 물리, 라운드, HUD, QA 훅
 │   ├── config.js              # 무기 밸런스 v2, 방어구 등급, 봇 로스터, 사이트, 상수
 │   ├── world.js               # 텍스처/재질, 절차적 사격장, 조명, 관통 벽, 사이트 패드
-│   ├── weapons.js             # 멀티파트 뷰모델 7종, 발사·관통 레이캐스트, ADS, 재장전, 근접
+│   ├── weapons.js             # v0.7.0 GLB 총기 6종 뷰모델(+OBJ 폴백), 발사·관통 레이캐스트, ADS, 재장전, 근접
 │   ├── bots.js                # 타깃 봇 5기, 히트박스, 방어구 피해, 체력 바, 사망·리스폰
 │   ├── spike.js               # 스파이크 모델·설치/해체·비프·7초 흰 구체·폭발
 │   ├── fx.js                  # 스파크·탄흔·트레이서 풀
@@ -154,10 +165,11 @@ project-zero/
 │   ├── touch.js               # 모바일 터치 HUD(조이스틱·멀티터치 시점·발사·ADS·E 홀드·무기 슬롯)
 │   └── utils.js               # OBJ 파서, 캔버스 텍스처(사인·사이트·머즐·데칼), 아치 지오메트리
 ├── vendor/three.module.min.js # Three.js r160 (MIT) 로컬 내장
+├── vendor/GLTFLoader.js · BufferGeometryUtils.js # three r160 예제 GLTF 로더 (MIT, 로컬·CDN 0)
 ├── fonts/                     # Pretendard · Barlow Condensed + OFL 라이선스
 ├── textures/                  # v0.4 절차적 PBR 알베도/노멀 8장
-├── models/                    # v0.4 절차적 OBJ 30종
-├── audio/                     # sfx_*.mp3 17종, bgm_lobby.mp3, announcer/*.mp3 10종
+├── models/                    # v0.4 절차적 OBJ 30종 + v0.7.0 models/glb/*.glb 7종 (Quaternius CC0)
+├── audio/                     # sfx_*.mp3 17종 + sfx_intro_sub.mp3, bgm_lobby.mp3, announcer/*.mp3 10종
 ├── DESIGN.md                  # UI 디자인 시스템·화면 규격·무기표·Electron 가이드
 ├── CREDITS.md                 # 음원·폰트·모델·엔진 출처/라이선스 (라이엇 원본 0건 명시)
 └── README.md
@@ -211,3 +223,23 @@ project-zero/
   - 오디오 20개 파일(BGM·아나운서 10·총성 5·발소리 4) 끝 5ms 피크 최대 0.00059(BGM), 나머지 ≤ 0.00024.
 - **스크린샷**: `/workspace/tmp/project-zero-shots/v06-lobby-shields.png`, `v06-friends-menu.png`, `v06-range-phantom.png`, `v06-ads-hex.png`, `v06-bot-casing.png`(+ 모바일 `v06-mobile-lobby.png`, `v06-mobile-range.png`).
 - **미검증(정직 구분)**: 실제 아이폰 Safari 실기기에서의 오디오 재생/발열/터치감, 실제 헤드폰·스피커 청취 품질(스펙트럼·라우드니스·끝 피크 수치만 측정), TTS 아나운서의 감정 표현 한계(성우급 연기 아님 — 파일 교체 슬롯 유지).
+
+
+---
+
+## v0.7.0 검증 로그 (실제 수행 · 2026-12-29)
+
+- **구문 검사**: `node v22.14.0 --input-type=module --check`로 `js/main.js`·`js/weapons.js`·`js/audio.js`·`js/config.js` 및 `vendor/GLTFLoader.js`·`vendor/BufferGeometryUtils.js` 통과.
+- **Playwright Chromium(SwiftShader WebGL2)** 실측:
+  - HTTP 200, `pageerror` 0 · console error 0 · HTTP 4xx/404 0 · requestfailed 0. `missingAudio: []`.
+  - **GLB 6종 전부 로드·렌더**: `glbInfo()` — vandal/phantom/operator/classic/sheriff/knife 모두 `usedGlb:true · loaded:true`. 총구 로컬 좌표 `[-0.000, y, z]`로 모두 `-Z` 정면: vandal −0.589 / phantom −0.869(소음기 장착 후 끝) / operator −0.786 / classic −0.195 / sheriff −0.254 / knife −0.347. 탄피 배출 좌표는 우측(+x) 약실: vandal [0.016, 0.021, −0.110], phantom [0.020, 0.035, −0.042] 등.
+  - **소음기 정렬**: phantom 라이플 길이 0.86 m(§3.609 raw)에 silencer(`rel 0.60`, overlap 0.08 raw)를 동축(mountY = 총구 y 0.640)으로 장착 → 총구 끝 −0.869(z)로 라이플 끝보다 0.28 m 연장, 렌더 스크린샷에서 틈·엇갈림 0 확인.
+  - **발사 FX**: Vandal 1발 — 탄약 25→24, `flash.visible=true` at `[0, 0.039, −0.589]`(= GLB 총구), 탄피 1개 배출 `[0.297, −0.118, −0.663]`(우측 약실), Phantom 30→29 · flash at `[0, 0.038, −0.869]`, Classic 클릭 1회 12→11, Operator 스코프 토글 ON(adsT 1.0 · `is-scope` · 뷰모델 숨김)/OFF(adsT 0 · 해제), Phantom ADS `is-hex` 노란 육각 홀로 표시.
+  - **로비 배치**: 1440×900 — 방패 그룹 x 453..827 · 중심 **640**(= 1280/2, 1440 캡처에서도 720), 순서 `[4,2,1,3,5]`, 정중앙 1번 `ch_jab`(filled), 위 `1 / 5`, 아래 `시작`, 레일·탭과 겹침 0·화면 밖 0. 844×390 — x 285..559 중심 **422**(=844/2), 956×440 — 중심 **478**, 390×844 — x 14..376 중심 195, 5칸 전부 무잘림. 루트에 `lobby-wipe`/`lobby-footer`/`lobby-stage`/`stage-footnote`/`touch-note`/`mode-note` 없음(설명 문구 제거 확인).
+  - **입장 연출**: 계산 스타일 — 방패 `pzVLand` 0.24s 지연 0.03/0.11/0.19s(중앙→안쪽→바깥), 헤더 `pzSoftIn` 0.02s, CTA 0.24s, 헤어라인 `pzHairline` 0.46s 지연 0.22s, 탭 0.26s. `pzSlit*`/`pzCut*`/`lobby-wipe` 제거.
+  - **친구 탭**: PC 호버 peek 38px(`railX=1242` @1280, 본문 opacity 0, 세로 `친구` 라벨 scroll 13×34 vs client 12×34 — 잘림 0), 클릭 완전 열림(railX 974→열림 0), 재클릭 닫힘.
+  - **등급 안내**: 카드 `['12세 이용가','폭력성']` + `비공식 프로토타입 자체 등급 안내 · 게임물관리위원회 정식 심의 아님` 포함. 자연 진행 시 phase2(등급) 약 2.2초, 로비 약 8.2초(느린 소프트웨어 렌더 환경).
+  - **오디오 `sfx_intro_sub.mp3`**: 2.46s(본문 2.40s + MP3 링잉 패드 0.06s) · 피크 −3.26 dBFS · 클리핑 샘플 0 · 끝 30ms 피크 0.000000 · 192 kbps · 60,524 bytes. 구간별 지배 주파수 54→48→42→36→35 Hz(55→42→34 Hz 글라이드). `AudioContext` suspended 상태에서 첫 클릭 → `running` + `intro.boomPlayed=true`, 이미 언락 상태에서 로딩 진입 시 `playSfx` 로그 `['intro_sub']` 재생 확인.
+  - **회귀(v0.6.2 유지)**: 보빙 — 달리기 5.40 m/s **8.55 rad/s(2.721 steps/s)**, Shift 걷기 2.97 m/s 6.355 rad/s(2.023 steps/s · 발소리 0), 앉기 2.70 m/s 5.616 rad/s(1.788 steps/s). 휠 — 아래=다음(0→1), 위=이전(1→0), 같은 틱 4회=1칸, 2px×20 무시, deltaMode=1 3줄=1칸. 844×390 리사이즈 시 캔버스 버퍼 844×390 == CSS 844×390, 인라인 스타일 없음(가로 반쪽 잘림 핫픽스 유지). 터치(844×390 hasTouch) — `시작` 탭 → 로딩 → 게임, 터치 HUD block, 발사 탭 1발(0→1, 25→24), 레일 탭 Operator 전환, 보조(스코프) 토글 ON/OFF, 재장전·점프 동작.
+- **스크린샷**(`/workspace/tmp/project-zero-shots/`): `v07-intro-logo.png`, `v07-intro-rating.png`, `v07-lobby-desktop.png`, `v07-lobby-mobile-landscape.png`(844×390), `v07-lobby-mobile-956x440.png`, `v07-lobby-mobile-portrait.png`, `v07-lobby-friends-peek.png`, `v07-lobby-friends-open.png`, `v07-loading.png`, `v07-intro-rating-mobile.png`, `v07-range-vandal-glb.png` … `v07-range-knife-glb.png` 6종, `v07-ads-vandal.png`, `v07-ads-phantom.png`, `v07-ads-operator.png`, `v07-fire-vandal.png`.
+- **미검증 / 한계**: 실제 아이폰 Safari 실기기에서의 GLB 로드 속도·발열·터치 손맛·오디오 출력은 이 환경에서 확인하지 못했습니다(Chromium SwiftShader 에뮬레이션으로만 검증). 소프트웨어 WebGL 환경에서는 프레임률이 매우 낮아 체감 속도·애니메이션 촉감은 계산 스타일/결정론적 스텝으로 검증했습니다. `sfx_intro_sub.mp3`는 스펙(길이·주파수·피크·끝 피크) 수치로만 검증했고 실제 스피커 청취는 하지 않았습니다.

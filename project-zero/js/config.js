@@ -13,9 +13,10 @@ export const WEAPONS = [
     model: {
       body: 'v6_vandal_body', trim: 'v6_vandal_trim',
       glove: 'rifle_right', gloveLeft: 'rifle_left', scale: 1.15, mountScale: [1.15, 1.15, 0.80],
-      hip: [0.225, -0.185, -0.68], hipRot: [0.012, -0.075, -0.04],
-      ads: [0.0, -0.125, -0.70], adsRot: [0, 0, 0],
-      muzzle: [0.0, 0.024, -0.690], eject: [0.037, 0.025, -0.088]
+      hip: [0.195, -0.170, -0.56], hipRot: [0.015, -0.075, -0.035],
+      ads: [0.0, -0.0705, -0.64], adsRot: [0, 0, 0],
+      muzzle: [0.0, 0.024, -0.690], eject: [0.037, 0.025, -0.088],
+      glb: { key: 'vandal', length: 0.86, anchor: [-0.02, -0.12, 0], anchorAt: [0, -0.085, -0.02], muzzle: [3.817, 0.660, 0], eject: [0.80, 0.55, 0.10], sightY: 0.86 }
     }
   },
   {
@@ -32,9 +33,10 @@ export const WEAPONS = [
     model: {
       body: 'v6_phantom_body', trim: 'v6_phantom_trim',
       glove: 'rifle_right', gloveLeft: 'rifle_left', scale: 1.0, mountScale: [1.15, 1.15, 0.78],
-      hip: [0.23, -0.19, -0.68], hipRot: [0.012, -0.07, -0.035],
-      ads: [0.0, -0.112, -0.70], adsRot: [0, 0, 0],
-      muzzle: [0.0, 0.030, -0.860], eject: [0.036, 0.025, -0.094]
+      hip: [0.20, -0.172, -0.56], hipRot: [0.015, -0.07, -0.032],
+      ads: [0.0, -0.098, -0.64], adsRot: [0, 0, 0],
+      muzzle: [0.0, 0.030, -0.860], eject: [0.036, 0.025, -0.094],
+      glb: { key: 'phantom', length: 0.86, anchor: [-0.22, -0.10, 0], anchorAt: [0, -0.085, -0.02], muzzle: [3.609, 0.640, 0], eject: [0.15, 0.62, 0.12], sightY: 1.00, silencer: { key: 'phantomSilencer', rel: 0.60, overlap: 0.08 } }
     }
   },
   {
@@ -48,9 +50,10 @@ export const WEAPONS = [
     model: {
       body: 'v6_operator_body', trim: 'v6_operator_trim',
       glove: 'rifle_right', gloveLeft: 'rifle_left', scale: 1.0, mountScale: [1.15, 1.15, 0.76],
-      hip: [0.235, -0.185, -0.70], hipRot: [0.012, -0.07, -0.035],
-      ads: [0.0, -0.142, -0.70], adsRot: [0, 0, 0],
-      muzzle: [0.0, 0.026, -0.880], eject: [0.035, 0.023, -0.045]
+      hip: [0.205, -0.170, -0.58], hipRot: [0.015, -0.07, -0.032],
+      ads: [0.0, -0.039, -0.64], adsRot: [0, 0, 0],
+      muzzle: [0.0, 0.026, -0.880], eject: [0.035, 0.023, -0.045],
+      glb: { key: 'operator', length: 1.10, anchor: [0.00, -0.14, 0], anchorAt: [0, -0.085, -0.02], muzzle: [5.311, 0.403, 0], eject: [0.55, 0.42, 0.14], sightY: 0.675 }
     }
   },
   {
@@ -67,9 +70,10 @@ export const WEAPONS = [
     model: {
       body: 'v6_classic_body', trim: 'v6_classic_trim',
       glove: 'pistol', scale: 1.25, mountScale: [1.25, 1.25, 1.25],
-      hip: [0.185, -0.165, -0.58], hipRot: [0.02, -0.04, 0.02],
-      ads: [0.0, -0.105, -0.60], adsRot: [0, 0, 0],
-      muzzle: [0.0, 0.100, -0.210], eject: [0.019, 0.100, -0.026]
+      hip: [0.165, -0.150, -0.50], hipRot: [0.02, -0.05, 0.02],
+      ads: [0.0, -0.0528, -0.52], adsRot: [0, 0, 0],
+      muzzle: [0.0, 0.100, -0.210], eject: [0.019, 0.100, -0.026],
+      glb: { key: 'classic', length: 0.25, anchor: [-0.08, -0.15, 0], anchorAt: [0, -0.085, -0.02], muzzle: [1.505, 0.600, 0], eject: [0.35, 0.72, 0.12], sightY: 0.867 }
     }
   },
   {
@@ -86,9 +90,10 @@ export const WEAPONS = [
     model: {
       body: 'v6_sheriff_body', trim: 'v6_sheriff_trim',
       glove: 'pistol', scale: 1.2, mountScale: [1.2, 1.2, 1.1],
-      hip: [0.188, -0.165, -0.58], hipRot: [0.02, -0.04, 0.02],
-      ads: [0.0, -0.100, -0.60], adsRot: [0, 0, 0],
-      muzzle: [0.0, 0.084, -0.345], eject: [0.020, 0.060, -0.022]
+      hip: [0.170, -0.148, -0.50], hipRot: [0.02, -0.05, 0.02],
+      ads: [0.0, -0.0379, -0.52], adsRot: [0, 0, 0],
+      muzzle: [0.0, 0.084, -0.345], eject: [0.020, 0.060, -0.022],
+      glb: { key: 'sheriff', length: 0.31, anchor: [0.02, -0.14, 0], anchorAt: [0, -0.085, -0.02], muzzle: [1.772, 0.444, 0], eject: [0.42, 0.42, 0.10], sightY: 0.647 }
     }
   },
   {
@@ -102,9 +107,10 @@ export const WEAPONS = [
     spread: { base: 0, adsBase: 0, walk: 0, run: 0, air: 0, bloom: 0, adsMul: 1, recovery: 4 },
     model: {
       body: 'knife_blade', trim: 'knife_handle', glove: 'knife', scale: 1.38, mountScale: [1.38, 1.38, 1.38],
-      hip: [0.225, -0.21, -0.58], hipRot: [0.12, 0.34, -0.34],
-      ads: [0.225, -0.215, -0.57], adsRot: [0.12, 0.34, -0.34],
-      muzzle: [0, 0, -0.45], eject: [0, 0, 0]
+      hip: [0.20, -0.165, -0.47], hipRot: [0.12, 0.34, -0.34],
+      ads: [0.20, -0.17, -0.46], adsRot: [0.12, 0.34, -0.34],
+      muzzle: [0, 0, -0.45], eject: [0, 0, 0],
+      glb: { key: 'knife', length: 0.40, anchor: [0.00, -0.02, 0], anchorAt: [0, -0.085, 0.02], muzzle: [0.955, 0.004, 0], eject: null, sightY: 0.10 }
     }
   },
   {

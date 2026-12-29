@@ -11,9 +11,10 @@ import { AudioEngine, ANNOUNCER_CUES } from './audio.js';
 import { FxManager } from './fx.js';
 import { BotManager } from './bots.js';
 import { SpikeManager } from './spike.js';
-import { WeaponSystem } from './weapons.js?v=0.6.2';
+import { WeaponSystem } from './weapons.js?v=0.7.0';
 import { TouchControls } from './touch.js';
 import { Minimap } from './minimap.js';
+import { GLTFLoader } from '../vendor/GLTFLoader.js';
 
 const $ = id => document.getElementById(id);
 
@@ -24,6 +25,17 @@ const OBJ_NAMES = [
   'spike_case', 'spike_core', 'crate_beveled', 'arch_4m', 'truss_6m',
   'booth_counter', 'cover_angled', 'stair_2m', 'signboard_frame'
 ];
+
+// v0.7.0: real 3D firearm models (Quaternius CC0 1.0) served locally — no CDN
+const GLB_FILES = {
+  vandal: './models/glb/vandal.glb',
+  phantom: './models/glb/phantom.glb',
+  phantomSilencer: './models/glb/phantom_silencer.glb',
+  operator: './models/glb/operator.glb',
+  classic: './models/glb/classic.glb',
+  sheriff: './models/glb/sheriff.glb',
+  knife: './models/glb/knife.glb'
+};
 
 // ---------------------------------------------------------------------------
 // DOM refs
@@ -123,6 +135,8 @@ let partyInvites = [];
 let state = 'boot'; // boot | intro | lobby | loading | game | pause
 let assetsReady = false, introDone = false;
 let introTimers = [];
+let introBoomPlayed = false;
+let glbLoadErrors = [];
 let ambientT = 0;
 let lastFrame = performance.now();
 let simFrozen = false;   // QA hook: freeze simulation while still rendering frames
@@ -277,13 +291,28 @@ function setNavActive(name) {
 function runIntro() {
   state = 'intro';
   introDone = false;
-  dom.intro.classList.remove('hidden', 'fade-out', 'phase2');
+  introBoomPlayed = false;
+  dom.intro.classList.remove('hidden', 'fade-out', 'phase2', 'error');
   dom.intro.classList.add('run');
   // restart the line animation cleanly
   const line = dom.intro.querySelector('.intro-line i');
   if (line) { line.style.animation = 'none'; void line.offsetWidth; line.style.animation = ''; }
-  introTimers.push(setTimeout(() => { if (!introDone) dom.intro.classList.add('phase2'); }, 2000));
-  introTimers.push(setTimeout(() => finishIntro(), 3400));
+  // v0.7.0: NC logo (phase 1) → 12세 이용가 + 폭력성 rating card (phase 2) → lobby
+  introTimers.push(setTimeout(() => { if (!introDone) dom.intro.classList.add('phase2'); }, 1700));
+  introTimers.push(setTimeout(() => finishIntro(), 5600));
+  // already-unlocked audio (e.g. reloaded with autoplay allowed): play the sub-bass boom right away
+  introTimers.push(setTimeout(() => playIntroBoom(), 160));
+}
+
+// v0.7.0: "우웅—" cinematic sub-bass drop (audio/sfx_intro_sub.mp3). Silent until WebAudio is unlocked;
+// the first click/tap/key resumes the context and plays it immediately inside that gesture.
+function playIntroBoom(force = false) {
+  if (!audio || !audio.ctx) return false;
+  if (!force && introBoomPlayed) return false;
+  if (audio.ctx.state !== 'running' || !audio.buffers.has('intro_sub')) return false;
+  audio.playSfx('intro_sub', { volume: force ? 0.85 : 0.95 });
+  introBoomPlayed = true;
+  return true;
 }
 
 function finishIntro() {
@@ -332,7 +361,7 @@ function openLobby() {
   if (!dom.intro.classList.contains('hidden')) {
     introFading = true;
     dom.intro.classList.add('fade-out');
-    setTimeout(() => { if (state !== 'intro') dom.intro.classList.add('hidden'); }, 260);
+    setTimeout(() => { if (state !== 'intro') dom.intro.classList.add('hidden'); }, 220);
   }
   dom.loading.classList.add('hidden');
   dom.hud.classList.add('hidden');
@@ -340,7 +369,7 @@ function openLobby() {
   dom.modal.classList.add('hidden');
   dom.lobby.classList.remove('hidden');
   document.body.classList.remove('is-game', 'is-locked', 'is-scope', 'is-hex', 'is-paused');
-  scheduleLobbyReveal(introFading ? 150 : 0);
+  scheduleLobbyReveal(introFading ? 110 : 0);
   ambientT = 0;
   setNavActive('play');
   setFriendsOpen(false);
@@ -391,6 +420,8 @@ function startLoading() {
   document.body.classList.remove('is-game', 'is-locked', 'is-scope', 'is-paused');
   audio.stopLobbyBgm(0.45);
   audio.resetQueue();
+  // v0.7.0: loading screen entry re-plays the sub-bass boom when audio is already unlocked
+  playIntroBoom(true);
   // new training session: fresh scores, spawn, HUD
   round.number = 0; round.scores.attack = 0; round.scores.defense = 0;
   hideTransientUi();
@@ -789,15 +820,15 @@ function updatePlayerMovement(dt) {
 // ---------------------------------------------------------------------------
 function updateAmbientCamera(dt) {
   ambientT += dt;
-  // v0.6.1: tactical lock-focus over 0.65s so the 3D range settles in as the lobby shutters split.
-  camera.fov = damp(camera.fov, 58, 8, dt);
+  // v0.7.0: the 3D range camera starts slightly pulled back and settles into place in 0.55s ease-out.
+  camera.fov = damp(camera.fov, 58, 9, dt);
   camera.updateProjectionMatrix();
-  const reveal = easeOutCubic(clamp(ambientT / 0.65, 0, 1));
-  const dolly = (1 - reveal) * 0.55;
+  const reveal = easeOutCubic(clamp(ambientT / 0.55, 0, 1));
+  const dolly = (1 - reveal) * 0.78;
   const sway = 1 - reveal * 0.85;
   camera.position.set(
     4.8 + Math.sin(ambientT * 0.055) * 2.0 * sway + dolly * 0.3,
-    3.0 + Math.sin(ambientT * 0.1) * 0.16 * sway + dolly * 0.18,
+    3.0 + Math.sin(ambientT * 0.1) * 0.16 * sway + dolly * 0.22,
     7.85 + Math.cos(ambientT * 0.045) * 1.1 * sway + dolly
   );
   camera.lookAt(-0.4 + Math.sin(ambientT * 0.045) * 1.2 * sway, 1.95, -9.2);
@@ -1193,7 +1224,7 @@ function renderSettingsModal() {
   dom.modalContent.innerHTML = `
     <div class="modal-eyebrow">SETTINGS</div>
     <h2 class="modal-title" id="modal-title">환경 설정</h2>
-    <p class="modal-lead">훈련장 조작과 사운드를 조정합니다. 설정은 이 브라우저에 자동 저장됩니다.</p>
+    <p class="modal-lead">사운드와 조작 설정</p>
     <div class="setting-row">
       <label for="set-vol"><span>마스터 볼륨</span><em id="set-vol-val">${Math.round(settings.volume * 100)}</em></label>
       <input id="set-vol" type="range" min="0" max="100" step="1" value="${Math.round(settings.volume * 100)}">
@@ -1208,7 +1239,7 @@ function renderSettingsModal() {
         ${CROSSHAIRS.map((ch, i) => `<button type="button" class="ch-option${i === settings.crosshair ? ' active' : ''}" data-ch="${i}">${ch.label}</button>`).join('')}
       </div>
     </div>
-    <div class="setting-note">현재 크로스헤어 — ${c.label} · 중앙 스킬 칸 없는 노스킬 HUD가 적용됩니다.</div>
+    <div class="setting-note">크로스헤어 — ${c.label}</div>
   `;
   const vol = $('set-vol'), volVal = $('set-vol-val');
   const sens = $('set-sens'), sensVal = $('set-sens-val');
@@ -1230,7 +1261,7 @@ function renderSettingsModal() {
       saveSettings();
       dom.modalContent.querySelectorAll('.ch-option').forEach(b => b.classList.toggle('active', b === btn));
       const note = dom.modalContent.querySelector('.setting-note');
-      if (note) note.textContent = `현재 크로스헤어 — ${CROSSHAIRS[settings.crosshair].label} · 중앙 스킬 칸 없는 노스킬 HUD가 적용됩니다.`;
+      if (note) note.textContent = `크로스헤어 — ${CROSSHAIRS[settings.crosshair].label}`;
     });
   });
 }
@@ -1240,7 +1271,7 @@ function renderCareerModal() {
   dom.modalContent.innerHTML = `
     <div class="modal-eyebrow">CAREER</div>
     <h2 class="modal-title" id="modal-title">커리어</h2>
-    <p class="modal-lead">현재 세션의 사격장 훈련 기록입니다. <b>교전 시간 0:00</b>부터 바로 기록됩니다.</p>
+    <p class="modal-lead">세션 훈련 기록</p>
     <div class="stat-grid">
       <div class="stat-cell"><span>킬</span><strong>${stats.kills}</strong></div>
       <div class="stat-cell"><span>헤드샷</span><strong>${stats.headshots}</strong></div>
@@ -1249,7 +1280,7 @@ function renderCareerModal() {
       <div class="stat-cell"><span>완료 라운드</span><strong>${stats.rounds}</strong></div>
       <div class="stat-cell"><span>라운드 승리</span><strong>${stats.winsAttack + stats.winsDefense}</strong></div>
     </div>
-    <p class="career-foot">공격 승리 ${stats.winsAttack} · 수비 승리 ${stats.winsDefense} — 실제 계정 랭크나 외부 매치 기록과는 연결되지 않은 프로토타입 로컬 통계입니다.</p>
+    <p class="career-foot">공격 승리 ${stats.winsAttack} · 수비 승리 ${stats.winsDefense}</p>
   `;
 }
 
@@ -1257,7 +1288,7 @@ function renderCollectionModal() {
   dom.modalContent.innerHTML = `
     <div class="modal-eyebrow">COLLECTION</div>
     <h2 class="modal-title" id="modal-title">컬렉션</h2>
-    <p class="modal-lead">프로토타입 <b>훈련 로드아웃</b> — 6종 무기와 스파이크가 모두 개방되어 있습니다. 가격은 밸런스표 기준입니다.</p>
+    <p class="modal-lead">무기 6종 · 스파이크</p>
     <div class="collection-grid">
       ${WEAPONS.map(w => {
         const price = w.type === 'spike' ? '훈련 장비' : (w.price > 0 ? `${w.price.toLocaleString()} 크레딧` : '무료');
@@ -1269,7 +1300,7 @@ function renderCollectionModal() {
         </div>`;
       }).join('')}
     </div>
-    <p class="career-foot">모든 무기는 사격장에서 숫자키 1–7로 즉시 전환할 수 있습니다. 탄창·예비탄 수치는 상단 HUD 하단에 표시됩니다.</p>
+    
   `;
 }
 
@@ -1333,10 +1364,10 @@ function renderFriendMenu() {
   dom.friendMenu.innerHTML = `
     <div class="friend-menu-head"><span>${f.name.toUpperCase()}</span><em>${f.online ? '온라인' : '오프라인'}</em></div>
     <div class="friend-menu-grid">
-      <button type="button" class="friend-action" data-friend-action="record"><b>전적 보기</b><em>최근 훈련 기록</em></button>
-      <button type="button" class="friend-action" data-friend-action="invite"><b>파티 초대</b><em>파티 슬롯으로 초대</em></button>
-      <button type="button" class="friend-action" data-friend-action="duel"><b>1v1 신청</b><em>커스텀 1대1 요청</em></button>
-      <button type="button" class="friend-action${addOpen ? ' is-active' : ''}" data-friend-action="add"><b>친구 추가</b><em>닉네임으로 등록</em></button>
+      <button type="button" class="friend-action" data-friend-action="record"><b>전적 보기</b></button>
+      <button type="button" class="friend-action" data-friend-action="invite"><b>파티 초대</b></button>
+      <button type="button" class="friend-action" data-friend-action="duel"><b>1v1 신청</b></button>
+      <button type="button" class="friend-action${addOpen ? ' is-active' : ''}" data-friend-action="add"><b>친구 추가</b></button>
     </div>
     <form class="friend-add-form${addOpen ? ' is-open' : ''}" id="friend-add-form" autocomplete="off">
       <label for="friend-add-input">닉네임</label>
@@ -1344,7 +1375,7 @@ function renderFriendMenu() {
         <input id="friend-add-input" type="text" maxlength="18" placeholder="친구 닉네임 입력" aria-label="추가할 친구 닉네임">
         <button type="submit">추가</button>
       </div>
-      <span class="friend-add-note">프로토타입에서는 이 브라우저의 로컬 목록에만 저장됩니다.</span>
+      
     </form>`;
   const form = $('friend-add-form');
   if (form) form.addEventListener('submit', e => {
@@ -1357,7 +1388,7 @@ function renderFriendMenu() {
     friendsList.push(nf);
     selectedFriendId = nf.id; friendMenuMode = null;
     renderFriends();
-    showToast(`${name} 님을 친구 목록에 추가했습니다 · 프로토타입`);
+    showToast(`${name} 님을 친구 목록에 추가했습니다`);
   });
 }
 
@@ -1366,7 +1397,7 @@ function renderFriendRecordModal(f) {
   dom.modalContent.innerHTML = `
     <div class="modal-eyebrow">CAREER · ${f.name.toUpperCase()}</div>
     <h2 class="modal-title" id="modal-title">전적 보기</h2>
-    <p class="modal-lead"><b>${f.name}</b> 님의 사격장 훈련 기록입니다. 현재 세션 기준 데모 데이터입니다.</p>
+    <p class="modal-lead"><b>${f.name}</b> · 데모 기록</p>
     <div class="stat-grid">
       <div class="stat-cell"><span>킬</span><strong>${seed.k}</strong></div>
       <div class="stat-cell"><span>헤드샷</span><strong>${seed.hs}</strong></div>
@@ -1375,7 +1406,7 @@ function renderFriendRecordModal(f) {
       <div class="stat-cell"><span>완료 라운드</span><strong>${seed.rounds}</strong></div>
       <div class="stat-cell"><span>라운드 승리</span><strong>${seed.wins}</strong></div>
     </div>
-    <p class="career-foot">프로토타입 로컬 데모 — 실제 온라인 전적 서버와 연결되어 있지 않습니다.</p>`;
+    `;
 }
 
 function handleFriendAction(action) {
@@ -1387,11 +1418,11 @@ function handleFriendAction(action) {
   } else if (action === 'invite') {
     if (!partyInvites.some(i => i.id === f.id + ':party')) partyInvites.push({ id: f.id + ':party', name: f.name, label: '파티 초대 보냄 · 응답 대기' });
     renderPartyInvites();
-    showToast(`${f.name} 님에게 파티 초대를 보냈습니다 · 프로토타입`);
+    showToast(`${f.name} 님에게 파티 초대를 보냈습니다`);
   } else if (action === 'duel') {
     if (!partyInvites.some(i => i.id === f.id + ':duel')) partyInvites.push({ id: f.id + ':duel', name: f.name, label: '1v1 신청 보냄 · 응답 대기' });
     renderPartyInvites();
-    showToast(`${f.name} 님에게 1v1를 신청했습니다 · 프로토타입 (온라인 매치 서버 미연결)`);
+    showToast(`${f.name} 님에게 1v1를 신청했습니다`);
   } else if (action === 'add') {
     friendMenuMode = friendMenuMode === 'add' ? null : 'add';
     renderFriendMenu();
@@ -1469,34 +1500,26 @@ function setupUi() {
       const mode = card.dataset.mode;
       if (mode === 'range') {
         document.querySelectorAll('.mode-card').forEach(c => c.classList.toggle('active', c === card));
-        showToast('사격장 선택됨 — 시작 버튼으로 바로 입장하세요.');
+        showToast('사격장 선택됨');
         return;
       }
       if (mode === 'unrated') {
         openModal();
         renderInfoModal({
-          eyebrow: 'MODE 02 / NOT READY',
+          eyebrow: 'MODE 02',
           title: '일반전',
-          lead: '5 대 5 라운드제 일반전은 아직 준비 중입니다. 현재 빌드에서는 <b>사격장 훈련</b>만 플레이할 수 있습니다.',
-          items: [
-            '<b>이미 동작하는 것</b> — 6종 무기 밸런스(v2), 관통 벽, 무갑·경갑·중갑 타깃 봇, 스파이크 설치·해체, 라운드 아나운서.',
-            '<b>준비 중인 것</b> — 봇 전투 AI, 팀 단위 라운드 진행, 매치메이킹. 온라인 기능은 연결되어 있지 않습니다.',
-            '<b>지금 할 수 있는 것</b> — 사격장에서 5기 타깃을 모두 제거하거나 스파이크를 설치·해체해 라운드 승리를 테스트해 보세요.'
-          ]
+          lead: '준비 중입니다. 현재는 <b>사격장</b>만 플레이할 수 있습니다.',
+          items: ['5 대 5 라운드제 · 온라인 매치메이킹 미연결']
         });
         return;
       }
       if (mode === 'custom') {
         openModal();
         renderInfoModal({
-          eyebrow: 'MODE 03 / CUSTOM 1V1',
+          eyebrow: 'MODE 03',
           title: '커스텀 1v1',
-          lead: '친구와 코드로 방에 입장하는 1 대 1 커스텀 모드는 아직 연결되지 않았습니다.',
-          items: [
-            '<b>현재 상태</b> — 로비의 친구 목록에 <b>dongjun</b>이 표시되지만, 실제 초대·방 코드·실시간 동기화 서버는 포함되어 있지 않습니다.',
-            '<b>다음 단계</b> — 같은 맵에 두 플레이어가 접속하는 네트워크 세션과 방 코드가 준비되면 이 슬롯에서 바로 실행할 예정입니다.',
-            '<b>솔직한 안내</b> — 지금은 이 메뉴를 눌러도 매치가 생성되지 않으며, 사격장 훈련만 제공됩니다.'
-          ]
+          lead: '준비 중입니다. 방 코드·실시간 네트워크 미연결.',
+          items: []
         });
       }
     });
@@ -1509,9 +1532,13 @@ function setupUi() {
   $('modal-close').addEventListener('click', () => closeModal());
   dom.modal.addEventListener('pointerdown', e => { if (e.target === dom.modal) closeModal(); });
 
-  // global first gesture unlocks WebAudio (and starts pending lobby BGM)
+  // global first gesture unlocks WebAudio (and starts pending lobby BGM / intro boom)
   // iOS Safari needs resume() inside a real touch/click gesture — listen to all of them.
-  const unlockAudio = () => { if (audio) audio.unlock(); };
+  const unlockAudio = () => {
+    if (!audio) return;
+    const fromIntro = state === 'intro';
+    audio.unlock().then(() => { if (fromIntro) playIntroBoom(); });
+  };
   window.addEventListener('pointerdown', unlockAudio, { capture: true, passive: true });
   window.addEventListener('touchstart', unlockAudio, { capture: true, passive: true });
   window.addEventListener('touchend', unlockAudio, { capture: true, passive: true });
@@ -1528,7 +1555,7 @@ function setupInput() {
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
     if (state === 'intro') {
-      if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); skipIntro(); }
+      if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape') { e.preventDefault(); skipIntro(); }
       return;
     }
     if (e.code === 'Escape') {
@@ -1629,6 +1656,21 @@ async function loadAllObjs() {
   return objs;
 }
 
+// v0.7.0: load the 7 local GLB files (6 firearms + Phantom suppressor) with the vendored r160 GLTFLoader
+async function loadWeaponGlbs() {
+  const loader = new GLTFLoader();
+  const out = {};
+  await Promise.all(Object.entries(GLB_FILES).map(async ([key, url]) => {
+    try {
+      out[key] = await loader.loadAsync(url);
+    } catch (e) {
+      glbLoadErrors.push(key);
+      console.warn('[glb] load failed — legacy OBJ fallback will be used for', key, e && e.message ? e.message : e);
+    }
+  }));
+  return out;
+}
+
 async function boot() {
   loadSettings();
   applyCrosshair();
@@ -1663,15 +1705,17 @@ async function boot() {
   runIntro();
 
   try {
-    const [tex, objs] = await Promise.all([
+    const [tex, objs, , glbs] = await Promise.all([
       loadWorldTextures(renderer),
       loadAllObjs(),
-      audio.preload()
+      audio.preload(),
+      loadWeaponGlbs()
     ]);
 
     const envTex = makeEnvTexture();
     const muzzleTex = makeMuzzleTexture();
-    const assets = { tex, objs, envTex, muzzleTex };
+    const assets = { tex, objs, envTex, muzzleTex, glbs };
+    if (state === 'intro') playIntroBoom();
 
     world = buildWorld(scene, envTex, assets);
     viewScene.environment = envTex;
@@ -1713,7 +1757,8 @@ async function boot() {
     const sub = dom.intro.querySelector('.intro-sub');
     if (title) title.textContent = '에셋 로드에 실패했습니다';
     if (sub) sub.textContent = `${err && err.message ? err.message : err} — 네트워크를 확인한 뒤 새로고침해 주세요.`;
-    dom.intro.classList.add('phase2');
+    dom.intro.classList.add('phase2', 'error');
+    dom.intro.classList.remove('run');
   }
 
   lastFrame = performance.now();
@@ -1785,7 +1830,11 @@ window.__PZ = {
         walk: touch.state.walk, crouch: touch.state.crouch, firePointers: touch.firePointers.size, aimPointers: touch.aimPointers.size
       } : null,
       subtitle: dom.subtitle.textContent,
-      loading: { active: state === 'loading', progress: loadT }
+      loading: { active: state === 'loading', progress: loadT },
+      glb: weapons ? weapons.glbInfo() : null,
+      glbLoadErrors: [...glbLoadErrors],
+      intro: { boomPlayed: introBoomPlayed, phase2: dom.intro.classList.contains('phase2') },
+      audioState: audio && audio.ctx ? audio.ctx.state : null
     };
   },
   forcePlay() {
@@ -1802,6 +1851,18 @@ window.__PZ = {
   },
   skipIntro,
   finishIntro,
+  // v0.7.0 QA hook: freeze the intro on a specific stage ('logo' | 'rating') for screenshots
+  introPhase(phase = 'logo') {
+    introTimers.forEach(clearTimeout); introTimers = [];
+    state = 'intro'; introDone = false; introBoomPlayed = false;
+    dom.lobby.classList.add('hidden');
+    dom.loading.classList.add('hidden');
+    dom.intro.classList.remove('hidden', 'fade-out', 'error', 'phase2');
+    void dom.intro.offsetWidth;
+    dom.intro.classList.add('run');
+    if (phase === 'rating') dom.intro.classList.add('phase2');
+    return state;
+  },
   startLoading,
   updateLoadingForTest(dt) { updateLoading(dt); },
   switchWeapon(n) { weapons.switchTo(n); },

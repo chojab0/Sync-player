@@ -7,7 +7,7 @@
   <title>PROJECT ZERO — NC</title>
   <meta name="description" content="Project Zero — WebGL 기반 전술 FPS 프로토타입. 사격장 훈련, 6종 무기, 스파이크 설치·해체.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230F1923'/%3E%3Cpath d='M12 46V18h8l12 17V18h7v28h-8L19 29v17z' fill='%23ECE8E1'/%3E%3Cpath d='M45 18h7v28h-7z' fill='%23FF4655'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./css/style.css?v=0.6.2">
+  <link rel="stylesheet" href="./css/style.css?v=0.7.0">
 </head>
 <body>
 <div id="app">
@@ -17,34 +17,65 @@
   <section id="intro" class="screen" aria-label="인트로">
     <div class="intro-grid" aria-hidden="true"></div>
     <div class="intro-frame" aria-hidden="true">
-      <span>NC STUDIO</span><span>PROJECT ZERO / PROTOTYPE 0.6.2</span><span>37°31'N 126°39'E</span>
+      <span>NC STUDIO</span><span>PROJECT ZERO / PROTOTYPE 0.7.0</span><span>37°31'N 126°39'E</span>
     </div>
     <div class="intro-center">
-      <div class="nc-mark nc-mark--xl" aria-label="NC">
-        <span class="nc-letter">N</span><span class="nc-letter nc-letter--c">C</span><i class="nc-slash"></i>
+      <div class="intro-brand">
+        <div class="nc-mark nc-mark--xl" aria-label="NC">
+          <span class="nc-letter">N</span><span class="nc-letter nc-letter--c">C</span><i class="nc-slash"></i>
+        </div>
+        <div class="intro-wordmark">PROJECT ZERO</div>
+        <div class="intro-line"><i></i></div>
       </div>
-      <div class="intro-line"><i></i></div>
       <div class="intro-caption" id="intro-caption">
         <div class="intro-kicker">TACTICAL TRAINING PROTOCOL</div>
         <div class="intro-title">헤드폰 착용을 권장합니다</div>
-        <div class="intro-sub">RANGE / SITE-A — 6종 무기 · 스파이크 훈련장</div>
+        <div class="intro-sub">RANGE / SITE-A</div>
+      </div>
+      <div class="intro-rating" id="intro-rating" aria-label="등급 안내">
+        <div class="rating-cards">
+          <div class="rating-card rating-card--age">
+            <div class="rating-badge">12</div>
+            <div class="rating-name">12세 이용가</div>
+          </div>
+          <div class="rating-card rating-card--violence">
+            <div class="rating-badge rating-badge--icon">
+              <svg viewBox="0 0 64 64" aria-hidden="true">
+                <path d="M32 5 55 16v14c0 13-9 23.5-23 29C18 53.5 9 43 9 30V16z" fill="none" stroke="currentColor" stroke-width="4"/>
+                <path d="M35 17 21 36h10l-3 13 15-21H33z" fill="currentColor"/>
+              </svg>
+            </div>
+            <div class="rating-name">폭력성</div>
+          </div>
+        </div>
+        <p class="rating-lead">본 게임물은 <b>12세 이용가</b>에 해당하며 <b>폭력성</b> 표현이 포함되어 있습니다.</p>
+        <p class="rating-note">비공식 프로토타입 자체 등급 안내 · 게임물관리위원회 정식 심의 아님</p>
       </div>
     </div>
-    <div class="intro-skip">클릭 또는 <kbd>SPACE</kbd> 로 건너뛰기</div>
+    <div class="intro-skip">클릭 · <kbd>SPACE</kbd> · <kbd>ESC</kbd> 건너뛰기</div>
+    <div class="pz-loader" aria-hidden="true">
+      <svg class="pz-loader-gear" viewBox="0 0 72 72">
+        <polygon class="pl-hex" points="36,6 61,20.5 61,51.5 36,66 11,51.5 11,20.5"/>
+        <polygon class="pl-hex pl-hex--in" points="36,16 52,25.5 52,46.5 36,56 20,46.5 20,25.5"/>
+        <path class="pl-cross" d="M36 0v11M36 61v11M0 36h11M61 36h11"/>
+        <circle class="pl-dot" cx="36" cy="36" r="2.6"/>
+      </svg>
+      <div class="pz-loader-copy"><b>NC</b><span>PROJECT ZERO</span></div>
+    </div>
   </section>
 
   <!-- ================================================================ LOBBY -->
   <section id="lobby" class="screen hidden" aria-label="로비">
     <div class="lobby-wash" aria-hidden="true"></div>
     <div class="lobby-slash" aria-hidden="true"></div>
-    <div class="lobby-wipe" aria-hidden="true"></div>
+    <div class="lobby-hairline" aria-hidden="true"></div>
 
     <header class="topbar">
       <div class="brand">
         <div class="nc-mark nc-mark--sm" aria-label="NC"><span class="nc-letter">N</span><span class="nc-letter nc-letter--c">C</span><i class="nc-slash"></i></div>
         <span class="brand-rule"></span>
         <span class="brand-name">PROJECT ZERO</span>
-        <span class="brand-build">KOR / P0.6.2</span>
+        <span class="brand-build">KOR / P0.7.0</span>
       </div>
       <nav class="mainnav" aria-label="주 메뉴">
         <button class="nav-item active" data-nav="play" type="button">플레이</button>
@@ -61,78 +92,71 @@
 
     <main class="lobby-grid">
       <aside class="mode-rail" aria-label="게임 모드">
-        <div class="rail-heading"><span>모드</span><span class="rail-count">01 / 03</span></div>
         <button class="mode-card active" data-mode="range" type="button">
           <span class="mode-index">01</span>
-          <span class="mode-copy"><strong>사격장</strong><em>자유 사격 · 전술 훈련</em></span>
-          <span class="mode-state">활성</span>
+          <span class="mode-copy"><strong>사격장</strong></span>
         </button>
         <button class="mode-card" data-mode="unrated" type="button">
           <span class="mode-index">02</span>
-          <span class="mode-copy"><strong>일반전</strong><em>5 VS 5 · 라운드제</em></span>
-          <span class="mode-state mode-state--muted">준비 중</span>
+          <span class="mode-copy"><strong>일반전</strong></span>
         </button>
         <button class="mode-card" data-mode="custom" type="button">
           <span class="mode-index">03</span>
-          <span class="mode-copy"><strong>커스텀 1v1</strong><em>친구와 코드로 입장</em></span>
-          <span class="mode-state mode-state--muted">안내</span>
+          <span class="mode-copy"><strong>커스텀 1v1</strong></span>
         </button>
-        <div class="mode-note">
-          <span class="mode-note-line"></span>
-          <p>현재 빌드는 <b>사격장 훈련</b>을 제공합니다. 구매 시간 없이 <b>0초부터</b> 바로 이동하고 사격할 수 있습니다.</p>
-        </div>
-        <div class="mode-keys">
-          <span><kbd>1</kbd>–<kbd>7</kbd> 무기·스파이크</span>
-          <span><kbd>E</kbd> 홀드 설치 / 해체</span>
-        </div>
       </aside>
 
-      <section class="lobby-stage" aria-label="플레이 선택">
-        <div class="stage-top">
-          <div class="stage-eyebrow"><i></i><span>RANGE / SITE-A</span><span class="eyebrow-tag">BUY 0:00</span></div>
-          <h1 class="stage-title">PROJECT <span>ZERO</span></h1>
-          <p class="stage-sub">노스킬 정통 전술 FPS — <b>프로토타입</b></p>
-        </div>
-
-        <div class="party-wrap">
-          <div class="party-head"><span>파티</span><span class="party-count">1 / 5</span></div>
-          <div class="party" role="list">
-            <div class="party-slot filled active" role="listitem" data-slot="1">
-              <div class="slot-inner">
-                <div class="slot-top"><span class="slot-num">01</span><span class="slot-ready">준비됨</span></div>
-                <div class="slot-emblem"><span class="nc-letter">N</span><span class="nc-letter nc-letter--c">C</span><i class="nc-slash"></i></div>
-                <div class="slot-name">ch_jab</div>
-                <div class="slot-role">리더 · 듀얼리스트</div>
-                <div class="slot-tail" aria-hidden="true"><i></i><i></i></div>
-              </div>
+      <!-- v0.7.0: centered V-formation party banners — [04] [02] [01 ch_jab] [03] [05] -->
+      <div class="party-wrap" aria-label="파티">
+        <div class="party-head"><span class="party-count">1 / 5</span></div>
+        <div class="party" role="list">
+          <div class="party-slot empty" role="listitem" data-slot="4" data-depth="outer">
+            <div class="slot-inner">
+              <div class="slot-top"><span class="slot-num">04</span></div>
+              <div class="slot-plus" aria-hidden="true"><i></i><i></i></div>
+              <div class="slot-tail" aria-hidden="true"><i></i><i></i></div>
             </div>
-            <div class="party-slot empty" role="listitem" data-slot="2"><div class="slot-inner"><div class="slot-top"><span class="slot-num">02</span></div><div class="slot-plus"><i></i><i></i></div><div class="slot-empty-text">빈 슬롯</div><div class="slot-tail" aria-hidden="true"><i></i><i></i></div></div></div>
-            <div class="party-slot empty" role="listitem" data-slot="3"><div class="slot-inner"><div class="slot-top"><span class="slot-num">03</span></div><div class="slot-plus"><i></i><i></i></div><div class="slot-empty-text">빈 슬롯</div><div class="slot-tail" aria-hidden="true"><i></i><i></i></div></div></div>
-            <div class="party-slot empty" role="listitem" data-slot="4"><div class="slot-inner"><div class="slot-top"><span class="slot-num">04</span></div><div class="slot-plus"><i></i><i></i></div><div class="slot-empty-text">빈 슬롯</div><div class="slot-tail" aria-hidden="true"><i></i><i></i></div></div></div>
-            <div class="party-slot empty" role="listitem" data-slot="5"><div class="slot-inner"><div class="slot-top"><span class="slot-num">05</span></div><div class="slot-plus"><i></i><i></i></div><div class="slot-empty-text">빈 슬롯</div><div class="slot-tail" aria-hidden="true"><i></i><i></i></div></div></div>
+          </div>
+          <div class="party-slot empty" role="listitem" data-slot="2" data-depth="inner">
+            <div class="slot-inner">
+              <div class="slot-top"><span class="slot-num">02</span></div>
+              <div class="slot-plus" aria-hidden="true"><i></i><i></i></div>
+              <div class="slot-tail" aria-hidden="true"><i></i><i></i></div>
+            </div>
+          </div>
+          <div class="party-slot filled active" role="listitem" data-slot="1" data-depth="center">
+            <div class="slot-inner">
+              <div class="slot-top"><span class="slot-num">01</span><span class="slot-ready">준비됨</span></div>
+              <div class="slot-emblem"><span class="nc-letter">N</span><span class="nc-letter nc-letter--c">C</span><i class="nc-slash"></i></div>
+              <div class="slot-name">ch_jab</div>
+              <div class="slot-tail" aria-hidden="true"><i></i><i></i></div>
+            </div>
+          </div>
+          <div class="party-slot empty" role="listitem" data-slot="3" data-depth="inner">
+            <div class="slot-inner">
+              <div class="slot-top"><span class="slot-num">03</span></div>
+              <div class="slot-plus" aria-hidden="true"><i></i><i></i></div>
+              <div class="slot-tail" aria-hidden="true"><i></i><i></i></div>
+            </div>
+          </div>
+          <div class="party-slot empty" role="listitem" data-slot="5" data-depth="outer">
+            <div class="slot-inner">
+              <div class="slot-top"><span class="slot-num">05</span></div>
+              <div class="slot-plus" aria-hidden="true"><i></i><i></i></div>
+              <div class="slot-tail" aria-hidden="true"><i></i><i></i></div>
+            </div>
           </div>
         </div>
-
-        <div class="stage-bottom">
-          <div class="selected-mode">
-            <span class="selected-label">선택한 모드</span>
-            <strong>사격장 <em>· RANGE SITE-A</em></strong>
-            <span class="selected-desc">무갑·경갑·중갑 타깃 5기 · 6종 무기 완전 개방</span>
-          </div>
+        <div class="party-cta">
           <button id="btn-start" class="cta-skew" type="button">
-            <span class="cta-kicker">ENTER RANGE</span>
             <span class="cta-label">시작</span>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>
           </button>
         </div>
-        <div class="stage-footnote">
-          <span>조작 — <kbd>WASD</kbd> 이동 · <kbd>Shift</kbd> 무음 걷기 · <kbd>LMB</kbd> 사격 · <kbd>RMB</kbd> ADS / 3점사 / 스코프 토글</span>
-          <span class="touch-note">터치 조작 지원 · 두 엄지로 이동 · 사격</span>
-        </div>
-      </section>
+      </div>
     </main>
 
-    <!-- v0.6 friends drawer: closed by default, hover-peek + click-open on PC, tap toggle on mobile -->
+    <!-- v0.7.0 friends drawer: closed by default, hover-peek (38px) + click-open on PC, tap toggle on mobile -->
     <button id="friends-tab" class="friends-tab" type="button" aria-expanded="false" aria-controls="social-rail" aria-label="친구 탭 열기 또는 닫기">
       <span class="friends-tab-label">친구</span>
       <span class="friends-tab-count" id="friends-count">1</span>
@@ -149,12 +173,6 @@
         <div class="social-net"><span>NC NETWORK</span><span>ONLINE</span></div>
       </div>
     </aside>
-
-    <footer class="lobby-footer">
-      <span>© NC STUDIO — PROTOTYPE BUILD</span>
-      <span>THREE.JS / WEBGL 2 · NO SKILLS · NO ABILITIES</span>
-      <span>PROJECT ZERO 0.6.2</span>
-    </footer>
   </section>
 
   <!-- ============================================================== LOADING -->
@@ -171,7 +189,15 @@
     </div>
     <div class="loading-foot">
       <span>NC STUDIO PROTOCOL</span>
-      <span>무기 6종 · 스파이크 훈련 · BUY 0:00</span>
+    </div>
+    <div class="pz-loader" aria-hidden="true">
+      <svg class="pz-loader-gear" viewBox="0 0 72 72">
+        <polygon class="pl-hex" points="36,6 61,20.5 61,51.5 36,66 11,51.5 11,20.5"/>
+        <polygon class="pl-hex pl-hex--in" points="36,16 52,25.5 52,46.5 36,56 20,46.5 20,25.5"/>
+        <path class="pl-cross" d="M36 0v11M36 61v11M0 36h11M61 36h11"/>
+        <circle class="pl-dot" cx="36" cy="36" r="2.6"/>
+      </svg>
+      <div class="pz-loader-copy"><b>NC</b><span>PROJECT ZERO</span></div>
     </div>
   </section>
 
@@ -358,6 +384,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </div>
-<script type="module" src="./js/main.js?v=0.6.2"></script>
+<script type="module" src="./js/main.js?v=0.7.0"></script>
 </body>
 </html>

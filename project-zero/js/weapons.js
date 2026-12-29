@@ -27,6 +27,9 @@ export class WeaponSystem {
     this.callbacks = callbacks;
     this.assetsEnv = assets.envTex || null;
     this.muzzleTex = assets.muzzleTex;
+    // v0.7.0: real 3D GLB firearms (Quaternius CC0) — loaded in main.js boot()
+    this.glbs = assets.glbs || {};
+    this.gunMeta = [];
 
     this.slots = WEAPONS.map(w => ({ ammo: w.mag, reserve: w.reserve }));
     this.currentIndex = 0;
@@ -126,7 +129,8 @@ export class WeaponSystem {
     this.coralAccent = new THREE.MeshStandardMaterial({ color: 0xff4655, emissive: 0xff4655, emissiveIntensity: 0.7, roughness: 0.4, metalness: 0.3 });
     this.yellowGlow = new THREE.MeshStandardMaterial({ color: 0xffd23f, emissive: 0xffc22e, emissiveIntensity: 1.5, roughness: 0.35, metalness: 0.3 });
     this.orangeGlow = new THREE.MeshStandardMaterial({ color: 0xff8a2a, emissive: 0xff7a1a, emissiveIntensity: 1.6, roughness: 0.35, metalness: 0.2 });
-    this.lensMat = new THREE.MeshStandardMaterial({ color: 0x7fb3d9, roughness: 0.06, metalness: 0.85, emissive: 0x2a5478, emissiveIntensity: 0.65, envMapIntensity: 1.6 });
+    // v0.7.0: dark, low-glare scope glass (the GLB scope lens sits right in view in hip fire)
+    this.lensMat = new THREE.MeshStandardMaterial({ color: 0x263c52, roughness: 0.28, metalness: 0.35, emissive: 0x0d1b28, emissiveIntensity: 0.35, envMapIntensity: 0.55 });
     this.suppressorMat = new THREE.MeshStandardMaterial({ color: 0x1f2429, roughness: 0.64, metalness: 0.45, envMapIntensity: 0.55 });
     this.brassMat = new THREE.MeshStandardMaterial({ color: 0xe2ab3e, roughness: 0.26, metalness: 0.9, emissive: 0x6a4408, emissiveIntensity: 0.95, envMapIntensity: 1.5 });
 
@@ -139,11 +143,22 @@ export class WeaponSystem {
       this.groups.push(root);
 
       let muzzleLocal = [0, 0, -0.5];
+      let ejectLocal = null;
       let flashScale = 0.36;
       let flashPower = 18;
+      let usedGlb = false;
+      let glbInfo = null;
 
       if (w.type === 'spike') {
         this._buildSpikeViewmodel(root);
+      } else if (this._hasGlb(w)) {
+        // ---- v0.7.0 real GLB model path ----
+        usedGlb = true;
+        glbInfo = this._buildGlbWeapon(w, root);
+        muzzleLocal = glbInfo.muzzle;
+        ejectLocal = glbInfo.eject;
+        flashScale = w.id === 'operator' ? 0.8 : (w.type === 'pistol' ? 0.34 : (w.suppressed ? 0.26 : 0.56));
+        flashPower = w.id === 'operator' ? 48 : (w.type === 'pistol' ? 19 : (w.suppressed ? 9 : 28));
       } else {
         const cfg = w.model;
         muzzleLocal = cfg.muzzle || muzzleLocal;
@@ -194,7 +209,166 @@ export class WeaponSystem {
       light.position.set(...muzzleLocal);
       root.add(light);
       this.flashes.push({ flash, light, scale: flashScale, power: flashPower, t: 0 });
+      this.gunMeta.push({ usedGlb, muzzle: muzzleLocal, eject: ejectLocal, info: glbInfo });
     }
+  }
+
+  // =========================================================================
+  // v0.7.0 GLB firearms
+  // =========================================================================
+  _hasGlb(w) {
+    const g = w.model && w.model.glb;
+    if (!g) return false;
+    const gltf = this.glbs[g.key];
+    if (!gltf || !gltf.scene) return false;
+    if (g.silencer) {
+      const s = this.glbs[g.silencer.key];
+      if (!s || !s.scene) return false;
+    }
+    return true;
+  }
+
+  // Value-first matte two-tone tactical PBR palette (no garish gloss)
+  _buildGlbPalette() {
+    const mk = (color, roughness, metalness, envMapIntensity) => new THREE.MeshStandardMaterial({ color, roughness, metalness, envMapIntensity });
+    this.pbr = {
+      gunmetal:   mk(0x232C37, 0.60, 0.55, 0.55),  // #1B222B~#2A3440 main receiver / body
+      deepmetal:  mk(0x1B222B, 0.64, 0.50, 0.45),  // dark gunmetal (barrel core, rails, dark parts)
+      steel:      mk(0x3A4759, 0.44, 0.72, 0.80),  // slightly brighter satin steel (barrel / slide / cylinder)
+      brightsteel:mk(0x566682, 0.34, 0.80, 1.00),  // knife blade / small metal accents
+      polymer:    mk(0x171C23, 0.86, 0.14, 0.30),  // matte black grip / stock furniture
+      accent:     mk(0x2B3642, 0.70, 0.32, 0.45),  // grey detail parts
+      lens:       this.lensMat || mk(0x7fb3d9, 0.08, 0.8, 1.4)
+    };
+  }
+
+  _glbMaterial(w, rawName) {
+    const pbr = this.pbr || (this._buildGlbPalette(), this.pbr);
+    const n = String(rawName || '').toLowerCase();
+    if (n.includes('glass')) return pbr.lens;
+    if (n.includes('silencer')) return pbr.deepmetal;
+
+    if (w.id === 'knife') {
+      if (n.includes('lightmetal')) return pbr.brightsteel;
+      if (n.includes('green')) return pbr.accent;
+      return pbr.polymer; // Black handle
+    }
+    if (w.type === 'pistol') {
+      if (n.includes('wood')) return pbr.polymer;          // grip panels
+      if (n.includes('lightmetal')) return pbr.steel;      // slide top / cylinder accents
+      if (n.includes('grey')) return pbr.deepmetal;        // revolver frame
+      if (n.includes('metal')) return pbr.gunmetal;        // slide / barrel body
+      return pbr.deepmetal;                                // Black lower frame
+    }
+    // rifles + sniper
+    if (n === 'metal') return pbr.steel;                   // barrel / front sight
+    if (n === 'lightmetal' || n === 'mainlight') return pbr.steel;
+    if (n === 'darkmetal' || n === 'maindark') return pbr.deepmetal;
+    if (n === 'grey') return pbr.accent;
+    if (n === 'wood' || n === 'darkwood' || n === 'green') return pbr.polymer;
+    if (n === 'main' || n === 'black') return pbr.gunmetal;
+    return pbr.gunmetal;
+  }
+
+  // Builds a GLB weapon inside `root` (root-local view space: -Z forward, +Y up, +X right).
+  // The GLB raw frame is X-forward / Y-up / Z-right; we normalize its bounding box so the
+  // barrel axis points exactly at the camera forward (-Z), the grip anchor lands on the
+  // authoring point and the model length matches cfg.glb.length (metres).
+  _buildGlbWeapon(w, root) {
+    const cfg = w.model, g = cfg.glb;
+    if (!this.pbr) this._buildGlbPalette();
+    const gltf = this.glbs[g.key];
+    const anchor = g.anchor || [0, 0, 0];
+    const anchorAt = g.anchorAt || [0, -0.085, -0.02];
+
+    // Authoring pivot: same convention as the legacy mount (+Z muzzle, +Y up, +X screen-left),
+    // rotated 180° around Y so it faces the camera forward (-Z) in root space.
+    const pivot = new THREE.Group();
+    pivot.name = `glb-pivot-${w.id}`;
+    pivot.rotation.y = Math.PI;
+    root.add(pivot);
+
+    // Raw GLB frame → pivot: rotate Y -90° (raw +X → pivot +Z, raw +Z → pivot -X) + scale + anchor offset
+    const raw = new THREE.Group();
+    raw.name = `glb-raw-${w.id}`;
+    raw.rotation.y = -Math.PI / 2;
+    pivot.add(raw);
+
+    const body = gltf.scene;
+    body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); body.scale.setScalar(1);
+    body.traverse(o => {
+      if (!o.isMesh) return;
+      const mn = (o.material && o.material.name) || o.name || '';
+      o.material = this._glbMaterial(w, mn);
+      o.frustumCulled = false; o.castShadow = false; o.receiveShadow = false;
+    });
+    raw.add(body);
+
+    body.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(body);
+    const rawLen = Math.max(0.0001, box.max.x - box.min.x);
+    const S = g.length / rawLen;
+
+    // Muzzle bore centre (raw): tip x = measured model max, y = bore centre from analysis
+    let tip = [g.muzzle[0], g.muzzle[1], g.muzzle[2] || 0];
+
+    // Phantom: mount the long suppressor coaxially on the muzzle (same raw frame, no gap / offset)
+    if (g.silencer) {
+      const sg = g.silencer;
+      const silGltf = this.glbs[sg.key];
+      const sil = silGltf.scene;
+      sil.position.set(0, 0, 0); sil.rotation.set(0, 0, 0); sil.scale.setScalar(1);
+      sil.traverse(o => {
+        if (!o.isMesh) return;
+        o.material = this._glbMaterial(w, 'silencer');
+        o.frustumCulled = false; o.castShadow = false; o.receiveShadow = false;
+      });
+      sil.updateMatrixWorld(true);
+      const sbox = new THREE.Box3().setFromObject(sil);
+      const rel = sg.rel;                                   // suppressor scale relative to the rifle raw units
+      const backPlane = tip[0] - sg.overlap;                // sleeve wraps slightly over the barrel tip
+      const mountX = backPlane - sbox.min.x * rel;
+      sil.scale.setScalar(rel);
+      sil.position.set(mountX, tip[1], 0);
+      raw.add(sil);
+      tip = [mountX + sbox.max.x * rel, tip[1], 0];
+    }
+
+    // raw → pivot placement: pivot = anchorAt + S * R(raw - anchor), R(x,y,z) = (-z, y, x)
+    raw.scale.setScalar(S);
+    raw.position.set(
+      anchorAt[0] + S * anchor[2],
+      anchorAt[1] - S * anchor[1],
+      anchorAt[2] - S * anchor[0]
+    );
+
+    const toRoot = (p) => {
+      const px = anchorAt[0] - S * (p[2] - anchor[2]);
+      const py = anchorAt[1] + S * (p[1] - anchor[1]);
+      const pz = anchorAt[2] + S * (p[0] - anchor[0]);
+      return [-px, py, -pz]; // pivot → root (rotate Y 180°)
+    };
+
+    // v0.7.0 GLB guns are shown bare (the legacy capsule hands looked like grey sausages around the
+    // detailed models and hid them) — the OBJ fallback path in _buildAllViewmodels keeps them.
+    return {
+      key: g.key,
+      scale: S,
+      rawLen,
+      length: g.length,
+      muzzle: toRoot(tip),
+      eject: g.eject ? toRoot(g.eject) : null,
+      sightY: anchorAt[1] + S * ((g.sightY || 0) - anchor[1])
+    };
+  }
+
+  glbInfo() {
+    return WEAPONS.map((w, i) => ({
+      id: w.id,
+      glb: this.gunMeta[i] ? this.gunMeta[i].usedGlb : false,
+      loaded: !!(w.model && w.model.glb && this.glbs[w.model.glb.key] && this.glbs[w.model.glb.key].scene),
+      info: this.gunMeta[i] ? this.gunMeta[i].info : null
+    }));
   }
 
   // -------------------------------------------------------------------------
@@ -355,11 +529,13 @@ export class WeaponSystem {
 
   _ejectCasing() {
     const cfg = this.current.model;
-    if (!cfg || !cfg.eject) return;
+    const meta = this.gunMeta[this.currentIndex];
+    const eject = (meta && meta.eject) || (cfg && cfg.eject);
+    if (!eject) return;
     const root = this.groups[this.currentIndex];
     const c = this.casings[this.casingCursor++ % this.casings.length];
     root.updateMatrixWorld(true);
-    const p = _v1.set(cfg.eject[0], cfg.eject[1], cfg.eject[2]).applyMatrix4(root.matrixWorld);
+    const p = _v1.set(eject[0], eject[1], eject[2]).applyMatrix4(root.matrixWorld);
     c.mesh.position.copy(p).x += 0.035;
     c.mesh.position.y += 0.012;
     c.mesh.rotation.set(rand(0, 6.28), rand(0, 6.28), rand(0, 6.28));

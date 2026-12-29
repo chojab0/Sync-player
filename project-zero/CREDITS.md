@@ -137,3 +137,41 @@
 | Freesound CC0 음원 (기존 17종 + 신규/교체 712084·865984·514228·344142) | 포함 (가공·MP3) |
 | 자체 생성 아나운서 재합성 10줄 · 자체 합성 BGM 1곡 | 포함 |
 | 자체 절차 생성 OBJ v6 10종 · v0.4 텍스처/OBJ 재사용분 | 포함 |
+
+---
+
+## 7. v0.7.0 GLB 총기 모델 · 로더 (라이엇 원본 0건)
+
+### 7.1 3D 총기 모델 7종 (`models/glb/*.glb`) — Quaternius, CC0 1.0 Universal (Public Domain)
+- 출처: **Quaternius** (https://quaternius.com, `q-guns50-*` 배포분) — **CC0 1.0 Universal (Public Domain Dedication)**. 저작자 표시 의무는 없으나 출처를 투명하게 남깁니다.
+- 원본 다운로드: `downloads/pz_guns_preview/selected_glb/`의 7개 파일을 이름만 바꿔 `project-zero/models/glb/`에 그대로 복사했습니다(기하 수정 없음).
+
+| 게임 파일 | 원본 파일 | 게임 내 무기 | 비고 |
+|---|---|---|---|
+| `vandal.glb` | `q-guns50-assaultrifle-2.glb` | Vandal (소총) | 1.30K tris · 5 머티리얼 |
+| `phantom.glb` | `q-guns50-assaultrifle2-1.glb` | Phantom (소총) | 1.93K tris |
+| `phantom_silencer.glb` | `q-guns50-silencer-long.glb` | Phantom 소음기 | 총구에 동축 장착(rel 0.60) |
+| `operator.glb` | `q-guns50-sniperrifle-3.glb` | Operator (저격소총, 스코프 포함) | 1.72K tris |
+| `classic.glb` | `q-guns50-pistol-3.glb` | Classic (권총) | 1.44K tris |
+| `sheriff.glb` | `q-guns50-revolver-3.glb` | Sheriff (리볼버) | 1.44K tris |
+| `knife.glb` | `q-guns50-bayonet-2.glb` | Knife (총검) | 368 tris |
+
+- v0.7.0 런타임에서는 **GLB 6종이 실제로 로드·렌더링**되며, 기존 v0.6 자체 생성 OBJ(`models/v6_*`)는 GLB 로드 실패 시 폴백으로만 남아 있습니다.
+- GLB의 원본 머티리얼(단색 baseColor)은 무시하고, 런타임에 이 프로젝트용 무광 투톤 PBR 팔레트(`js/weapons.js` `_buildGlbPalette`)로 재질을 매핑했습니다(다크 거메탈 `#1B222B~#2A3440` / 새틴 스틸 / 무광 블랙 폴리머 / 스코프 글래스).
+
+### 7.2 GLTF 로더 (`vendor/GLTFLoader.js`, `vendor/BufferGeometryUtils.js`)
+- three.js r160 예제 모듈(`https://unpkg.com/three@0.160.0/examples/jsm/loaders/GLTFLoader.js`, `.../utils/BufferGeometryUtils.js`)을 내려받아 import 경로만 로컬(`./three.module.min.js`)로 바꿔 벤더링했습니다. **MIT License, Copyright 2010-2023 Three.js Authors** — `vendor/THREE-LICENSE.txt` 적용. 외부 CDN 요청 없음.
+
+### 7.3 인트로 서브베이스 붐 `audio/sfx_intro_sub.mp3` — 자체 합성 오리지널
+- numpy DSP로 이 프로젝트를 위해 새로 합성(샘플·기존 음원 0): 48 kHz 모노 2.40초(MP3 링잉 방지용 0.06초 무음 패드 포함 2.46초), 55→42→34 Hz 사인+트라이앵글 서브 글라이드, 2차 하모닉, 95 Hz 로우패스 노이즈 에어, 저역 리버브 테일(합성 IR 컨볼루션), 피크 −3.26 dBFS · 클리핑 0 · 끝 30ms 피크 0.000. `ffmpeg libmp3lame 192 kbps`.
+- **라이엇/발로란트 원본 음원 아님.**
+
+### 7.4 v0.7.0 라이선스 요약
+| 구분 | 포함 여부 |
+|---|---|
+| 라이엇 게임즈 / 발로란트 원본 음원·아트·모델 | **미포함 (0건)** |
+| Quaternius CC0 1.0 GLB 총기 7종 | 포함 (원본 그대로 복사, 재질만 런타임 매핑) |
+| three.js r160 + GLTFLoader/BufferGeometryUtils | 포함 (MIT) |
+| 자체 합성 `sfx_intro_sub.mp3` | 포함 (오리지널) |
+| 레퍼런스 이미지(`downloads/vcheck/sheet.jpg`, 사용자 피드백 캡처) | 분위기·구도 참고용으로만 보고 CSS/HTML로 새로 작성 |
+
