@@ -1,4 +1,11 @@
-# PROJECT ZERO — Web 3D Tactical FPS (Prototype 0.7.0)
+# PROJECT ZERO — Web 3D Tactical FPS (Prototype 0.7.1)
+
+> **v0.7.1 긴급 핫픽스 — 인트로 "우웅—" 재합성 + iOS Safari 상단 잘림 수정 + 미니맵 겹침 제거**
+> - **"우웅" 소리 재합성 (`audio/sfx_intro_sub.mp3`, 2.50s · 48 kHz 모노 · 192 kbps)**: 기존 34~55 Hz 순수 서브(20-60 Hz 99.1%)는 아이폰·노트북 내장 스피커가 물리적으로 재생하지 못해 무음처럼 들렸습니다. 이번엔 **D 마이너 파워코드(D1 36.7 / D2 73.4 / A2 110.0 / D3 146.8 + F3 174.6·D4 294·A4 440)** 기반의 **분명한 음정**의 시네마틱 베이스 드롭으로 재합성 — 디튠 아날로그 쏘우/트라이앵글 레이어 + 따뜻한 로우패스 필터 스윕(1100→190 Hz), 시작 +2.0 세미톤에서 1.35s에 걸쳐 D까지 내려꽂히는 글라이드, 소프트 포화(tanh), 아주 얇은 어택 노이즈. FFT 에너지 비중 **20-60 Hz 33.3% / 60-120 Hz 28.1% / 120-250 Hz 28.9% / 250-600 Hz 7.8%**(60-250 Hz = 57.0%) · 피크 −1.74 dBFS · RMS −9.5 dBFS · 클리핑 0 · 끝 40ms 피크 0.000.
+> - **재생 타이밍 보장**: iOS Safari의 `suspended` AudioContext에서도 `playIntroBoom()`이 요청을 대기(`boomPending`)했다가 `audio.unlock()`/`audio.resume()`이 끝나는 즉시 반드시 재생합니다. 인트로 중 첫 터치·클릭·키 입력(스킵 포함)과 로비의 `시작` 탭(로딩 진입) 모두에서 재생되며, `AudioEngine.playSfx()`도 suspended 상태면 `resume()` 후 소스를 시작합니다.
+> - **"위에가 잘렸어" iOS Safari 상단 띠 수정**: iOS 26 Safari(Dynamic Island iPhone 가로)가 브라우저 바/visual viewport 때문에 고정(fixed) 레이아웃을 아래로 밀어 62 px `#0F1923` 빈 띠가 생기던 문제. ① `#app`을 visual viewport rect(`offsetLeft/offsetTop/width/height`)에 맞춰 고정하는 `syncViewportShell()`(+프레임 가드 `viewportShellStale()`), ② `env(safe-area-inset-*)`를 새 프로브로 재측정해 `--safe-t/r/b/l`에 쓰는 `syncSafeAreaVars()`(회전 후 캐시 고착 방지), ③ 아이폰 Safari 가로에서 브라우저 바가 아직 화면을 먹고 있으면(`vvH + vvTop < 화면 짧은 변 − 24px`) 페이지를 잠깐 스크롤 가능하게 하고 `↑ 밀면 전체 화면` 필을 띄워 한 번 쓸어올리면 바가 접히며 전체 화면으로 재고정되는 `SafariChromeAssist`. `#hud`·`.screen`·`.modal`·`.toast`를 `position:absolute`로 바꿔 고정된 `#app` 안에서 함께 따라가게 했습니다.
+> - **미니맵 ↔ `발사 보조` 겹침 제거**: 터치 가로에서 미니맵을 `top: 62px + safe-t`, 크기 `clamp(54px, 16vh, 80px)`로 살짝 올리고 줄여, 하단 safe-area 21px가 있는 iPhone 16 Pro Max 가로(높이 378·390·440)에서 `발사 보조` 버튼과의 겹침 면적이 **0 px²**입니다.
+> - 표기: `PROTOTYPE 0.7.1` · `KOR / P0.7.1` · `style.css?v=0.7.1` · `main.js?v=0.7.1` (모듈 임포트 `weapons.js?v=0.7.1`).
 
 > **v0.7.0 — GLB 총기 6종 · 정중앙 V자 방패 로비 · 담백한 입장 애니메이션 · 12세 등급 안내 · 인트로 서브베이스 붐 · 전용 로딩 아이콘**
 > - **진짜 3D GLB 총기 6종**: Quaternius CC0 `.glb` 7개(`models/glb/` — vandal / phantom + phantom_silencer / operator / classic / sheriff / knife)를 로컬 벤더 `vendor/GLTFLoader.js`(three r160 예제, MIT · `vendor/BufferGeometryUtils.js` 동봉, CDN 0)로 비동기 로드. 원본 프레임(X 정면·Y 위·Z 오른쪽)을 바운딩 박스 기준으로 정규화해 총구가 정확히 `-Z`(카메라 정면)를 향하도록 회전·스케일(실측 길이 0.86 / 0.86+소음기 / 1.10 / 0.25 / 0.31 / 0.40 m), 그립 앵커를 저작점에 배치합니다. Phantom은 `assaultrifle2-1` 총구에 `silencer-long`을 동축(root `z=-0.869`, 라이플 대비 연장 +0.28 m, 총열 끝 0.08 raw 겹침, 스케일 0.60)으로 장착합니다. 머티리얼은 `#1B222B~#2A3440` 다크 거메탈 / 슬라이드·총열 새틴 스틸 / 그립·스톡 무광 블랙 2톤 PBR(과한 광택 없음, 스코프 렌즈는 어두운 글래스). 머즐 플래시·포인트라이트·탄피 배출 좌표는 `gunMeta`의 GLB 총구·약실 좌표에서 생성하며, ADS 조준선은 `sightY`로 시점을 정렬합니다(Operator는 스코프 시 뷰모델 숨김+2.5× 오버레이 유지, Phantom ADS 노란 육각 홀로 유지). GLB 로드 실패 시에만 기존 OBJ 경로로 폴백합니다.
@@ -243,3 +250,22 @@ project-zero/
   - **회귀(v0.6.2 유지)**: 보빙 — 달리기 5.40 m/s **8.55 rad/s(2.721 steps/s)**, Shift 걷기 2.97 m/s 6.355 rad/s(2.023 steps/s · 발소리 0), 앉기 2.70 m/s 5.616 rad/s(1.788 steps/s). 휠 — 아래=다음(0→1), 위=이전(1→0), 같은 틱 4회=1칸, 2px×20 무시, deltaMode=1 3줄=1칸. 844×390 리사이즈 시 캔버스 버퍼 844×390 == CSS 844×390, 인라인 스타일 없음(가로 반쪽 잘림 핫픽스 유지). 터치(844×390 hasTouch) — `시작` 탭 → 로딩 → 게임, 터치 HUD block, 발사 탭 1발(0→1, 25→24), 레일 탭 Operator 전환, 보조(스코프) 토글 ON/OFF, 재장전·점프 동작.
 - **스크린샷**(`/workspace/tmp/project-zero-shots/`): `v07-intro-logo.png`, `v07-intro-rating.png`, `v07-lobby-desktop.png`, `v07-lobby-mobile-landscape.png`(844×390), `v07-lobby-mobile-956x440.png`, `v07-lobby-mobile-portrait.png`, `v07-lobby-friends-peek.png`, `v07-lobby-friends-open.png`, `v07-loading.png`, `v07-intro-rating-mobile.png`, `v07-range-vandal-glb.png` … `v07-range-knife-glb.png` 6종, `v07-ads-vandal.png`, `v07-ads-phantom.png`, `v07-ads-operator.png`, `v07-fire-vandal.png`.
 - **미검증 / 한계**: 실제 아이폰 Safari 실기기에서의 GLB 로드 속도·발열·터치 손맛·오디오 출력은 이 환경에서 확인하지 못했습니다(Chromium SwiftShader 에뮬레이션으로만 검증). 소프트웨어 WebGL 환경에서는 프레임률이 매우 낮아 체감 속도·애니메이션 촉감은 계산 스타일/결정론적 스텝으로 검증했습니다. `sfx_intro_sub.mp3`는 스펙(길이·주파수·피크·끝 피크) 수치로만 검증했고 실제 스피커 청취는 하지 않았습니다.
+
+## v0.7.1 검증 로그 (실제 수행 · 2026-12-29)
+
+- **구문 검사**: `node v22.14.0 --input-type=module --check` — `js/main.js`·`js/audio.js`·`js/weapons.js`·`js/touch.js`·`js/config.js` OK, `esprima.parseModule` OK. CSS 중괄호 균형 OK.
+- **`sfx_intro_sub.mp3` 실측** (48 kHz 모노 192 kbps · 2.500s · 120,000 샘플 · 61,676 bytes):
+  - FFT 대역 비중: **20-60 Hz 33.3% · 60-120 Hz 28.1% · 120-250 Hz 28.9% · 250-500 Hz 7.2% · 250-600 Hz 7.8% · 500-2000 Hz 2.5% · 2000 Hz+ 0.0%** · <20 Hz 0.04%. 아이폰 스피커가 내는 60-250 Hz가 57.0%.
+  - 레벨: RMS −9.50 dBFS · 피크 **−1.74 dBFS**(−2.5~−1.0 범위) · 클리핑 0 · 끝 40ms 피크 **0.0000000**.
+  - 음정/글라이드: 초반(0.08-0.35s) D2 81.5 Hz · A2 122.2 Hz · D3 163.0 Hz → 후반(1.0-1.6s) D1 36.7 · D2 73.3 · A2 110.0 · D3 146.7 Hz(약 −2 세미톤 하강 후 D 마이너 파워코드 안착). 최대 피크: 36.8 / 81.2 / 147.6 / 110.0 / 175.2 / 294 / 328 Hz.
+- **재생 타이밍 (iOS suspended AudioContext 시뮬레이션, 844×390 touch)**:
+  - 로드 직후: `audioState=suspended`, `intro.boomPlayed=false · boomPending=true` → 인트로 첫 탭(스킵): `running` + `boomPlayed=true` + 버퍼 소스 `intro_sub`(2.50s) 시작 확인.
+  - 인트로를 손대지 않아 조용히 지나간 뒤 로비에서 `시작` 탭: 탭 직후 `running` + `boomPlayed=true` + `intro_sub`(2.50s) 시작 확인(예전엔 `unlock()` 미대기로 건너뛰던 케이스).
+- **iOS Safari 뷰포트 가드 (Playwright Chromium SwiftShader, iPhone UA · hasTouch)**:
+  - 956×440: 상단 빈 띠 **0.0 px** · 미니맵(10,62,70×70) ↔ `발사 보조`(28,212,64×64) 겹침 **0 px²** · pageerror/console error 0 · HTTP 4xx 0.
+  - 844×390: 상단 빈 띠 **0.0 px** · 미니맵(10,62,62×62) ↔ `발사 보조`(28,162) 겹침 **0 px²**.
+  - safe-area 시뮬레이션(L/R 62 · B 21 · T 0): `--safe-l/r=62px · --safe-b=21px` 적용, 미니맵(72,62,70×70) ↔ `발사 보조`(90,191) 겹침 **0 px²**, 상단 빈 띠 0.0 px.
+  - visualViewport 변위 시뮬레이션(`offsetTop=62 · height=378` inside 956×440): `#app`이 (0,62,956×378)에 고정(pinned), 캔버스 버퍼 1673×661, 크로스헤어 (478,251)=62+378/2, 보이는 영역(y≥62) 안의 상단 빈 띠 **0.0 px**. 정상으로 돌아오면 자동 해제(핀 제거, 956×440 복귀).
+  - Safari 가로 브라우저 바 감지(가짜 vv 378/440 · iPhone Safari UA): `fs-assist` ON → `#fs-hint`·`#fs-spacer` 표시, vv 440 복귀 시 자동 OFF·해제.
+- **터치 플로우 회귀(956×440 hasTouch)**: 인트로 탭 → 로비 → `시작` 탭 → 로딩 → 게임(`touch.enabled=true`, 발사 홀드 25→24→23, 무기 레일 탭 → SHERIFF, 일시정지 화면 956×440 전체 덮음). 세로 440×956·데스크톱 1440×900(모달 포함) 회귀 정상.
+- **미검증 / 한계**: 실제 아이폰 16 Pro Max Safari 실기기에서의 청취(아이폰 스피커 음색)·상단 띠 해소·`↑ 밀면 전체 화면` 스크롤 제스처 동작은 이 환경에서 확인하지 못했습니다(Chromium SwiftShader·visualViewport/AudioContext 모사로만 검증). 상단 띠가 Safari 브라우저 바 영역 자체인 경우 페이지가 그 영역을 직접 칠할 수 없어, 실기기에서는 필을 쓸어올려 바를 접는 동작이 필요합니다.

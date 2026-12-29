@@ -63,7 +63,7 @@ export class AudioEngine {
 
   async unlock() {
     this.init();
-    if (this.ctx.state === 'suspended') {
+    if (this.ctx.state !== 'running') {
       try { await this.ctx.resume(); } catch (e) { /* stays suspended until next gesture */ }
     }
     this.unlocked = this.ctx.state === 'running';
@@ -71,6 +71,7 @@ export class AudioEngine {
       this.bgmPending = false;
       this.startLobbyBgm();
     }
+    return this.unlocked;
   }
 
   setVolume(v) {
@@ -118,14 +119,23 @@ export class AudioEngine {
     if (!this.ctx) return;
     const buf = this.buffers.get(key);
     if (!buf) return;
-    if (this.ctx.state === 'suspended') { this.ctx.resume().catch(() => {}); }
-    const src = this.ctx.createBufferSource();
-    src.buffer = buf;
-    src.playbackRate.value = rate;
-    const g = this.ctx.createGain();
-    g.gain.value = volume;
-    src.connect(g); g.connect(this.sfxGain);
-    src.start(0);
+    const start = () => {
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = rate;
+      const g = this.ctx.createGain();
+      g.gain.value = volume;
+      src.connect(g); g.connect(this.sfxGain);
+      src.start(0);
+    };
+    // v0.7.1: iOS Safari — if a sound is requested while the context is still suspended, resume
+    // inside this gesture and start the source right after the context is actually running.
+    if (this.ctx.state !== 'running') {
+      this.ctx.resume().then(start).catch(() => {});
+    } else {
+      start();
+    }
   }
 
   startLobbyBgm() {

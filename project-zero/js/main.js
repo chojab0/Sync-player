@@ -11,7 +11,7 @@ import { AudioEngine, ANNOUNCER_CUES } from './audio.js';
 import { FxManager } from './fx.js';
 import { BotManager } from './bots.js';
 import { SpikeManager } from './spike.js';
-import { WeaponSystem } from './weapons.js?v=0.7.0';
+import { WeaponSystem } from './weapons.js?v=0.7.1';
 import { TouchControls } from './touch.js';
 import { Minimap } from './minimap.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
@@ -187,9 +187,14 @@ function getViewportSize() {
     w = rect ? Math.round(rect.width) : 0;
     h = rect ? Math.round(rect.height) : 0;
   }
+  // v0.7.1: while #app is pinned to the visual viewport (see syncViewportShell), the canvas box
+  // already equals the visible viewport — use the same rounded numbers for buffer and aspect.
+  const vv = window.visualViewport;
+  if (appEl && appEl.classList.contains('vv-pinned') && vv && vv.width >= 1 && vv.height >= 1) {
+    w = Math.round(vv.width); h = Math.round(vv.height);
+  }
   // iOS Safari can keep the layout box in the old orientation for a few frames after rotating —
   // if the visual viewport already flipped orientation, follow it immediately.
-  const vv = window.visualViewport;
   if (vv && vv.width >= 1 && vv.height >= 1 && w >= 1 && h >= 1) {
     const vw = Math.round(vv.width), vh = Math.round(vv.height);
     if ((w > h) !== (vw > vh)) { w = vw; h = vh; }
@@ -242,6 +247,7 @@ function setupRenderer() {
 }
 
 function onResize() {
+  updateViewportEnvironment();
   if (!renderer || !camera || !viewCamera) return;
   const { w, h } = getViewportSize();
   renderer.setPixelRatio(currentDpr());
@@ -258,6 +264,152 @@ function viewportStale() {
   renderer.getSize(sizeTmp);
   if (Math.round(sizeTmp.x) !== w || Math.round(sizeTmp.y) !== h) return true;
   return Math.abs(renderer.getPixelRatio() - currentDpr()) > 0.001;
+}
+
+// ---------------------------------------------------------------------------
+// v0.7.1 — iOS Safari viewport guard ("위에가 잘렸어" hotfix)
+//   iOS 26 Safari on Dynamic Island iPhones can (a) seat the web viewport below the landscape
+//   browser strip while the portrait safe-area value is still cached in :root custom properties,
+//   or (b) displace the visual viewport from the layout viewport (fixed boxes then sit off the
+//   visible screen). Either way the whole game — 3D canvas + #hud — gets pushed down and a
+//   #0F1923 band shows at the top. This guard:
+//     * re-reads env(safe-area-inset-*) through a fresh probe and writes px values to --safe-*,
+//     * pins #app to the visual viewport rect whenever the native fixed box does not match it,
+//     * on iPhone Safari landscape with the browser bars still showing, lets the page scroll a
+//       little and shows a tiny "밀면 전체 화면" pill so the bars can collapse (then re-locks).
+// ---------------------------------------------------------------------------
+const UA_STRING = navigator.userAgent || '';
+const IS_IOS_DEVICE = /iP(hone|ad|od)/.test(UA_STRING) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IS_IOS_SAFARI = IS_IOS_DEVICE && /Safari\//.test(UA_STRING) &&
+  !/(CriOS|FxiOS|Edgios|EdgiOS|OPiOS|GSA\/|KAKAOTALK|NAVER|DaumApps|Instagram|FBAN|FBAV|Line\/|Discord)/i.test(UA_STRING);
+
+let safeAreaProbe = null;
+let fsAssistOn = false;
+let fsAssistEls = null;
+let lastShellKey = '';
+
+function syncSafeAreaVars() {
+  const root = document.documentElement;
+  if (!root) return;
+  if (!safeAreaProbe || !safeAreaProbe.isConnected) {
+    safeAreaProbe = document.createElement('div');
+    safeAreaProbe.id = 'safe-area-probe';
+    safeAreaProbe.setAttribute('aria-hidden', 'true');
+    safeAreaProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);';
+    document.body.appendChild(safeAreaProbe);
+  }
+  // Toggle display to force a fresh style recalc (Safari can keep stale env() in :root vars).
+  safeAreaProbe.style.display = 'none';
+  void safeAreaProbe.offsetWidth;
+  safeAreaProbe.style.display = '';
+  const cs = getComputedStyle(safeAreaProbe);
+  const t = parseFloat(cs.paddingTop) || 0;
+  const r = parseFloat(cs.paddingRight) || 0;
+  const b = parseFloat(cs.paddingBottom) || 0;
+  const l = parseFloat(cs.paddingLeft) || 0;
+  root.style.setProperty('--safe-t', `${t}px`);
+  root.style.setProperty('--safe-r', `${r}px`);
+  root.style.setProperty('--safe-b', `${b}px`);
+  root.style.setProperty('--safe-l', `${l}px`);
+}
+
+function clearViewportPin(appEl) {
+  if (!appEl || !appEl.classList.contains('vv-pinned')) return;
+  appEl.style.left = ''; appEl.style.top = ''; appEl.style.width = ''; appEl.style.height = '';
+  appEl.style.right = ''; appEl.style.bottom = '';
+  appEl.classList.remove('vv-pinned');
+}
+
+// Lock #app to the visible (visual) viewport whenever Safari's fixed box is off from it.
+function syncViewportShell() {
+  const appEl = dom.app;
+  if (!appEl) return;
+  if (fsAssistOn) { clearViewportPin(appEl); return; }
+  const vv = window.visualViewport;
+  if (!vv || !(vv.width >= 1) || !(vv.height >= 1)) { clearViewportPin(appEl); return; }
+  const iw = Math.round(window.innerWidth || 0), ih = Math.round(window.innerHeight || 0);
+  const l = Math.max(0, Math.round(vv.offsetLeft || 0));
+  const t = Math.max(0, Math.round(vv.offsetTop || 0));
+  const w = Math.max(1, Math.round(vv.width));
+  const h = Math.max(1, Math.round(vv.height));
+  const displaced = l > 0 || t > 0 || Math.abs(w - iw) > 1 || Math.abs(h - ih) > 1;
+  if (!displaced) { clearViewportPin(appEl); return; }
+  appEl.style.right = 'auto'; appEl.style.bottom = 'auto';
+  appEl.style.left = `${l}px`; appEl.style.top = `${t}px`;
+  appEl.style.width = `${w}px`; appEl.style.height = `${h}px`;
+  appEl.classList.add('vv-pinned');
+}
+
+function mountFsAssist() {
+  if (!fsAssistEls) {
+    const spacer = document.createElement('div');
+    spacer.id = 'fs-spacer';
+    spacer.setAttribute('aria-hidden', 'true');
+    const hint = document.createElement('button');
+    hint.id = 'fs-hint';
+    hint.type = 'button';
+    hint.setAttribute('aria-label', '화면을 위로 밀어 전체 화면으로 보기');
+    hint.innerHTML = '<span class="fs-hint-arrow" aria-hidden="true">↑</span><span>밀면 전체 화면</span>';
+    hint.addEventListener('click', () => { try { window.scrollBy(0, 120); } catch (e) {} });
+    fsAssistEls = { spacer, hint };
+  }
+  if (!fsAssistEls.spacer.isConnected) document.body.appendChild(fsAssistEls.spacer);
+  if (!fsAssistEls.hint.isConnected) document.body.appendChild(fsAssistEls.hint);
+  try { window.scrollTo(0, 1); } catch (e) { /* gesture-driven scroll usually required */ }
+}
+
+function unmountFsAssist() {
+  if (fsAssistEls) {
+    if (fsAssistEls.spacer.parentNode) fsAssistEls.spacer.parentNode.removeChild(fsAssistEls.spacer);
+    if (fsAssistEls.hint.parentNode) fsAssistEls.hint.parentNode.removeChild(fsAssistEls.hint);
+  }
+  try { window.scrollTo(0, 0); } catch (e) {}
+}
+
+// iPhone Safari landscape: if the visual viewport is still shorter than the screen's short side
+// by more than 24px, the tab/address bars are occupying the screen. Enable the scroll assist.
+function updateSafariChromeAssist() {
+  if (!IS_IOS_SAFARI) { if (fsAssistOn) { fsAssistOn = false; document.documentElement.classList.remove('fs-assist'); unmountFsAssist(); } return; }
+  const iw = window.innerWidth || 0, ih = window.innerHeight || 0;
+  const landscape = iw > ih;
+  const sw = window.screen ? window.screen.width : 0, sh = window.screen ? window.screen.height : 0;
+  const shortSide = Math.round(Math.min(sw || 0, sh || 0));
+  const vv = window.visualViewport;
+  const vvH = vv && vv.height >= 1 ? vv.height : ih;
+  const vvTop = vv ? Math.max(0, vv.offsetTop || 0) : 0;
+  const barsVisible = landscape && shortSide >= 300 && (vvH + vvTop) < shortSide - 24;
+  if (barsVisible === fsAssistOn) return;
+  fsAssistOn = barsVisible;
+  document.documentElement.classList.toggle('fs-assist', fsAssistOn);
+  if (fsAssistOn) mountFsAssist(); else unmountFsAssist();
+}
+
+function viewportShellKey() {
+  const vv = window.visualViewport;
+  const vvPart = vv ? `${Math.round(vv.offsetLeft || 0)},${Math.round(vv.offsetTop || 0)},${Math.round(vv.width || 0)},${Math.round(vv.height || 0)}` : '-';
+  return `${vvPart}|${window.innerWidth}|${window.innerHeight}|${fsAssistOn ? 1 : 0}`;
+}
+
+function updateViewportEnvironment() {
+  syncSafeAreaVars();
+  updateSafariChromeAssist();
+  syncViewportShell();
+  lastShellKey = viewportShellKey();
+}
+
+function viewportShellStale() {
+  const k = viewportShellKey();
+  if (k === lastShellKey) return false;
+  return true; // do not overwrite lastShellKey here — onResize() does after syncing
+}
+
+function setupViewportGuard() {
+  updateViewportEnvironment();
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('scroll', onResize, { passive: true });
+    window.visualViewport.addEventListener('resize', onResize, { passive: true });
+  }
+  window.addEventListener('scroll', onResize, { passive: true });
 }
 
 function render(withView) {
@@ -292,6 +444,7 @@ function runIntro() {
   state = 'intro';
   introDone = false;
   introBoomPlayed = false;
+  boomPending = false; boomPendingForce = false;
   dom.intro.classList.remove('hidden', 'fade-out', 'phase2', 'error');
   dom.intro.classList.add('run');
   // restart the line animation cleanly
@@ -304,14 +457,43 @@ function runIntro() {
   introTimers.push(setTimeout(() => playIntroBoom(), 160));
 }
 
-// v0.7.0: "우웅—" cinematic sub-bass drop (audio/sfx_intro_sub.mp3). Silent until WebAudio is unlocked;
-// the first click/tap/key resumes the context and plays it immediately inside that gesture.
+// v0.7.1: "우웅—" cinematic D-minor synth drop (audio/sfx_intro_sub.mp3).
+// iOS Safari starts with AudioContext suspended until the first real gesture. The old code called
+// playIntroBoom(true) synchronously right after audio.unlock() (not awaited), so ctx.state was still
+// 'suspended' and the loading boom was silently skipped — "우웅 소리가 안나". Now a request while
+// suspended is queued and played the moment unlock() resolves (first touch/click/skip or 시작).
+let boomPending = false;
+let boomPendingForce = false;
+
+function doPlayIntroBoom(force = false) {
+  if (!audio || !audio.ctx) return false;
+  if (!force && introBoomPlayed) return false;
+  if (!audio.buffers.has('intro_sub')) return false;
+  if (audio.ctx.state !== 'running') return false;
+  audio.playSfx('intro_sub', { volume: force ? 0.85 : 0.95 });
+  introBoomPlayed = true;
+  return true;
+}
+
 function playIntroBoom(force = false) {
   if (!audio || !audio.ctx) return false;
   if (!force && introBoomPlayed) return false;
-  if (audio.ctx.state !== 'running' || !audio.buffers.has('intro_sub')) return false;
-  audio.playSfx('intro_sub', { volume: force ? 0.85 : 0.95 });
-  introBoomPlayed = true;
+  if (doPlayIntroBoom(force)) { boomPending = false; boomPendingForce = false; return true; }
+  // Either the buffer is still loading or the context is suspended — remember and retry on unlock/preload.
+  boomPending = true;
+  boomPendingForce = boomPendingForce || force;
+  if (audio.buffers.has('intro_sub')) {
+    audio.unlock().then(() => flushPendingIntroBoom());
+  }
+  return false;
+}
+
+function flushPendingIntroBoom() {
+  if (!boomPending) return false;
+  if (!audio || !audio.buffers.has('intro_sub')) return false;
+  const f = boomPendingForce;
+  if (!doPlayIntroBoom(f)) return false;
+  boomPending = false; boomPendingForce = false;
   return true;
 }
 
@@ -420,7 +602,7 @@ function startLoading() {
   document.body.classList.remove('is-game', 'is-locked', 'is-scope', 'is-paused');
   audio.stopLobbyBgm(0.45);
   audio.resetQueue();
-  // v0.7.0: loading screen entry re-plays the sub-bass boom when audio is already unlocked
+  // v0.7.1: loading screen entry always re-plays the boom — queued until AudioContext.resume() resolves
   playIntroBoom(true);
   // new training session: fresh scores, spawn, HUD
   round.number = 0; round.scores.attack = 0; round.scores.defense = 0;
@@ -1537,7 +1719,10 @@ function setupUi() {
   const unlockAudio = () => {
     if (!audio) return;
     const fromIntro = state === 'intro';
-    audio.unlock().then(() => { if (fromIntro) playIntroBoom(); });
+    audio.unlock().then(() => {
+      if (boomPending) flushPendingIntroBoom();
+      else if (fromIntro) playIntroBoom();
+    });
   };
   window.addEventListener('pointerdown', unlockAudio, { capture: true, passive: true });
   window.addEventListener('touchstart', unlockAudio, { capture: true, passive: true });
@@ -1674,6 +1859,7 @@ async function loadWeaponGlbs() {
 async function boot() {
   loadSettings();
   applyCrosshair();
+  setupViewportGuard();
   setupRenderer();
   setupInput();
 
@@ -1716,6 +1902,7 @@ async function boot() {
     const muzzleTex = makeMuzzleTexture();
     const assets = { tex, objs, envTex, muzzleTex, glbs };
     if (state === 'intro') playIntroBoom();
+    flushPendingIntroBoom();
 
     world = buildWorld(scene, envTex, assets);
     viewScene.environment = envTex;
@@ -1772,7 +1959,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   // v0.6.1: last line of defence — if the container changed size behind iOS Safari's back
   // (rotation, fullscreen, address bar), re-fit the buffer before drawing this frame.
-  if (renderer && viewportStale()) onResize();
+  if (renderer && (viewportStale() || viewportShellStale())) onResize();
   let rawDt = (now - lastFrame) / 1000;
   lastFrame = now;
   if (!isFinite(rawDt) || rawDt <= 0) rawDt = 1 / 60;
@@ -1833,7 +2020,7 @@ window.__PZ = {
       loading: { active: state === 'loading', progress: loadT },
       glb: weapons ? weapons.glbInfo() : null,
       glbLoadErrors: [...glbLoadErrors],
-      intro: { boomPlayed: introBoomPlayed, phase2: dom.intro.classList.contains('phase2') },
+      intro: { boomPlayed: introBoomPlayed, boomPending, phase2: dom.intro.classList.contains('phase2') },
       audioState: audio && audio.ctx ? audio.ctx.state : null
     };
   },
@@ -1854,7 +2041,7 @@ window.__PZ = {
   // v0.7.0 QA hook: freeze the intro on a specific stage ('logo' | 'rating') for screenshots
   introPhase(phase = 'logo') {
     introTimers.forEach(clearTimeout); introTimers = [];
-    state = 'intro'; introDone = false; introBoomPlayed = false;
+    state = 'intro'; introDone = false; introBoomPlayed = false; boomPending = false; boomPendingForce = false;
     dom.lobby.classList.add('hidden');
     dom.loading.classList.add('hidden');
     dom.intro.classList.remove('hidden', 'fade-out', 'error', 'phase2');
@@ -1939,10 +2126,18 @@ window.__PZ = {
       cssW: dom.canvas.clientWidth, cssH: dom.canvas.clientHeight,
       rectW: dom.canvas.getBoundingClientRect().width, rectH: dom.canvas.getBoundingClientRect().height,
       inlineW: dom.canvas.style.width, inlineH: dom.canvas.style.height,
-      aspect: camera.aspect, viewAspect: viewCamera.aspect
+      aspect: camera.aspect, viewAspect: viewCamera.aspect,
+      appRect: (() => { const r = dom.app.getBoundingClientRect(); return { left: Math.round(r.left), top: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) }; })(),
+      pinned: dom.app.classList.contains('vv-pinned'),
+      vv: window.visualViewport ? { offsetLeft: Math.round(window.visualViewport.offsetLeft), offsetTop: Math.round(window.visualViewport.offsetTop), width: Math.round(window.visualViewport.width), height: Math.round(window.visualViewport.height) } : null,
+      innerW: window.innerWidth, innerH: window.innerHeight,
+      safe: { t: getComputedStyle(document.documentElement).getPropertyValue('--safe-t').trim(), r: getComputedStyle(document.documentElement).getPropertyValue('--safe-r').trim(), b: getComputedStyle(document.documentElement).getPropertyValue('--safe-b').trim(), l: getComputedStyle(document.documentElement).getPropertyValue('--safe-l').trim() },
+      fsAssist: fsAssistOn,
+      isIosSafari: IS_IOS_SAFARI
     };
   },
   resizeNow: onResize,
+  viewportSync: () => { onResize(); return window.__PZ.viewport(); },
   get webs() { return { weapons, bots, spike, world, audio, camera, touch }; }
 };
 
