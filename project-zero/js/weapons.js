@@ -873,10 +873,17 @@ export class WeaponSystem {
     const silentWalk = this.walking;
     const bobScaleFactor = silentWalk ? 0.45 : (this.crouching ? 0.55 : 1);
     const bobTarget = (this.grounded && !this.reloading) ? sp * bobScaleFactor : 0;
-    this.bobWeight = damp(this.bobWeight, bobTarget, 9, dt);
+    // v0.6.2: softer weight ramp (6.5/s) so the weapon eases in/out of the bob instead of snapping.
+    this.bobWeight = damp(this.bobWeight, bobTarget, 6.5, dt);
     if (this.grounded) {
-      const rate = (6.8 + 4.2 * this.moveSpeed) * (0.3 + this.bobWeight) * (silentWalk ? 0.82 : 1);
-      this.bobPhase += dt * rate;
+      // v0.6.2: stride cadence in rad/s of bobPhase (one footstep per π rad).
+      // Scales sub-linearly with speed (sp^0.32): full run (≈5.4–6.0 m/s) sits at ~2.7 steps/sec
+      // and the knife's 6.75 m/s can never run away (sp is clamped to 1). Shift walk is a touch
+      // slower, crouch walk slower still; as sp → 0 the cadence eases to 0 with no start/stop pop.
+      // (v0.6 had `(6.8 + 4.2 * moveSpeed) * (0.3 + bobWeight)` ≈ 38 rad/s = 12.4 steps/sec.)
+      const strideMul = silentWalk ? 0.9 : (this.crouching ? 0.82 : 1);
+      const cadence = 8.6 * Math.pow(sp, 0.32) * strideMul;
+      this.bobPhase += dt * cadence;
     }
     // phase-locked footsteps
     const stepIndex = Math.floor((this.bobPhase - Math.PI / 2) / Math.PI);
@@ -894,23 +901,28 @@ export class WeaponSystem {
       this.lastStepIndex = stepIndex;
     }
 
+    // v0.6.2: heavier Valorant-style figure-8 — lateral sway (sin φ) against a double-frequency
+    // dip (cos 2φ - 1, lowest at foot contact φ = π/2 + kπ), with a restrained roll and a gentle
+    // pitch that peaks mid-stride (sin 2φ) so the weapon reads as shoulder/arm inertia, not a jitter.
     const bobScale = (1 - ads * 0.78);
-    const bobX = Math.sin(this.bobPhase) * 0.0105 * this.bobWeight * bobScale;
-    const bobY = (Math.cos(this.bobPhase * 2) * 0.5 - 0.5) * 0.009 * this.bobWeight * bobScale;
+    const bobW = this.bobWeight * bobScale;
+    const bobX = Math.sin(this.bobPhase) * 0.0095 * bobW;
+    const bobY = (Math.cos(this.bobPhase * 2) - 1) * 0.5 * 0.0085 * bobW;
     px += bobX; py += bobY;
-    rz += Math.sin(this.bobPhase) * 0.016 * this.bobWeight * bobScale;
+    rz += Math.sin(this.bobPhase) * 0.0105 * bobW;
+    rx += Math.sin(this.bobPhase * 2) * 0.005 * bobW;
 
-    // look sway (spring-damped)
-    this.swayPos.x = damp(this.swayPos.x, clamp(this.lookSway.x, -24, 24), 10, dt);
-    this.swayPos.y = damp(this.swayPos.y, clamp(this.lookSway.y, -20, 20), 10, dt);
-    this.swayRot.x = damp(this.swayRot.x, clamp(this.lookSway.x, -30, 30), 10, dt);
-    this.swayRot.y = damp(this.swayRot.y, clamp(this.lookSway.y, -24, 24), 10, dt);
-    this.lookSway.x = damp(this.lookSway.x, 0, 12, dt);
-    this.lookSway.y = damp(this.lookSway.y, 0, 12, dt);
-    px += -this.swayRot.x * 0.0011 * bobScale;
-    py += this.swayRot.y * 0.0009 * bobScale;
-    ry += -this.swayRot.x * 0.0011 * bobScale;
-    rx += -this.swayRot.y * 0.0009 * bobScale;
+    // look sway (spring-damped — heavier follow, lags the mouse a touch instead of snapping)
+    this.swayPos.x = damp(this.swayPos.x, clamp(this.lookSway.x, -20, 20), 7.5, dt);
+    this.swayPos.y = damp(this.swayPos.y, clamp(this.lookSway.y, -16, 16), 7.5, dt);
+    this.swayRot.x = damp(this.swayRot.x, clamp(this.lookSway.x, -26, 26), 7.5, dt);
+    this.swayRot.y = damp(this.swayRot.y, clamp(this.lookSway.y, -20, 20), 7.5, dt);
+    this.lookSway.x = damp(this.lookSway.x, 0, 10, dt);
+    this.lookSway.y = damp(this.lookSway.y, 0, 10, dt);
+    px += -this.swayRot.x * 0.00085 * bobScale;
+    py += this.swayRot.y * 0.0007 * bobScale;
+    ry += -this.swayRot.x * 0.00095 * bobScale;
+    rx += -this.swayRot.y * 0.00075 * bobScale;
     py += Math.sin(time * 1.55) * 0.0022 * (1 - ads * 0.6);
     px += Math.sin(time * 0.8 + 0.5) * 0.0012 * (1 - ads * 0.6);
 

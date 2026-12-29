@@ -11,7 +11,7 @@ import { AudioEngine, ANNOUNCER_CUES } from './audio.js';
 import { FxManager } from './fx.js';
 import { BotManager } from './bots.js';
 import { SpikeManager } from './spike.js';
-import { WeaponSystem } from './weapons.js';
+import { WeaponSystem } from './weapons.js?v=0.6.2';
 import { TouchControls } from './touch.js';
 import { Minimap } from './minimap.js';
 
@@ -816,7 +816,10 @@ function updateGameCamera(dt) {
   document.body.classList.toggle('is-hex', w.id === 'phantom' && weapons.adsT > 0.6 && !weapons.reloading);
 
   const sp = clamp(currentSpeed / 5.5, 0, 1);
-  const bob = player.grounded ? Math.sin(weapons ? weapons.bobPhase : camBobPhase) * 0.014 * sp * (1 - weapons.adsT * 0.7) : 0;
+  // v0.6.2: restrained camera bob (0.0052 m at full run, down from 0.014) and scaled by the
+  // damped bobWeight so the camera eases in/out with the viewmodel instead of popping on start/stop.
+  const camBobW = weapons ? weapons.bobWeight : sp;
+  const bob = player.grounded ? Math.sin(weapons ? weapons.bobPhase : camBobPhase) * 0.0052 * sp * camBobW * (1 - weapons.adsT * 0.78) : 0;
   camera.position.set(player.pos.x, player.pos.y + player.eye + bob, player.pos.z);
 
   let rx = pitch + viewKickPitch;
@@ -1555,6 +1558,28 @@ function setupInput() {
   });
   window.addEventListener('keyup', e => { keys[e.code] = false; });
   window.addEventListener('blur', () => { keys = {}; if (weapons) { weapons.triggerHeld = false; weapons.aiming = false; } });
+
+  // v0.6.2: Valorant-style mouse-wheel weapon cycle — scroll down = next slot, up = previous.
+  // Wheel notches are normalised to pixels first (deltaMode 0: ±100/120, deltaMode 1: ±3 lines,
+  // deltaMode 2: ±1 page) so the 4px dead-zone ignores trackpad jitter without dropping a real
+  // notch; a 130 ms lock-out keeps a fast spin or trackpad flick to a single slot. preventDefault
+  // only runs while actually playing, so lobby / modal scrolling is untouched.
+  let wheelLockUntil = 0;
+  window.addEventListener('wheel', e => {
+    if (state !== 'game' || !weapons) return;
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    e.preventDefault(); // block page scroll / pinch-zoom while playing
+    if (e.ctrlKey) return; // never turn a pinch-zoom gesture into a weapon swap
+    const dy = e.deltaY * (e.deltaMode === 1 ? 33 : (e.deltaMode === 2 ? 100 : 1));
+    if (Math.abs(dy) < 4) return;
+    const now = performance.now();
+    if (now < wheelLockUntil) return;
+    wheelLockUntil = now + 130;
+    const n = WEAPONS.length;
+    const next = (weapons.currentIndex + (dy > 0 ? 1 : -1) + n) % n;
+    weapons.switchTo(next);
+  }, { passive: false });
 
   dom.canvas.addEventListener('mousedown', e => {
     if (touchActive()) return; // touch controls own all input on touch devices

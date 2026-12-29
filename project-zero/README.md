@@ -1,4 +1,11 @@
-# PROJECT ZERO — Web 3D Tactical FPS (Prototype 0.6.1)
+# PROJECT ZERO — Web 3D Tactical FPS (Prototype 0.6.2)
+
+> **v0.6.2 — 총 흔들림·발소리 템포 수정 + 마우스 휠 무기 전환**
+> - **보빙/발소리 속도 정상화**: 원인은 `weapons.js`의 `rate = (6.8 + 4.2 * moveSpeed) * (0.3 + bobWeight)`가 풀 런에서 **약 38 rad/s = 12.4 steps/sec**까지 치솟던 것. `bobPhase` 진행 속도를 `cadence = 8.6 * sp^0.32 * strideMul`(걷기 0.9 · 앉기 0.82)로 바꿔 풀 런 **8.5 rad/s ≈ 2.7 steps/sec**, 나이프(6.75 m/s)도 8.6 rad/s로 상한, `Shift` 걷기 ≈ 6.4 rad/s(2.0 steps/sec), 앉기 ≈ 5.6 rad/s(1.8 steps/sec). 멈추면 `sp → 0`에 따라 cadence가 0으로 자연 감속합니다. `stepIndex = floor((bobPhase − π/2)/π)`와 `onFootstep` 최저점 1:1 동기화는 그대로입니다(Shift는 기존대로 발소리 0회).
+> - **묵직한 8자 궤적**: `bobX = sin φ · 0.0095`, `bobY = (cos 2φ − 1)/2 · 0.0085`(발 디딤 = 최저점), `rz = sin φ · 0.0105`, `rx = sin 2φ · 0.005`, `bobWeight` 댐핑 9 → 6.5. `lookSway`는 댐핑 10 → 7.5, 클램프/계수 소폭 축소로 과한 튐을 줄였습니다.
+> - **카메라 바빙 절제**: `main.js` 세로 바빙 0.014 → **0.0052** m, `bobWeight`를 곱해 출발·정지 시 튐 방지(`adsT` 감쇠 0.7 → 0.78).
+> - **마우스 휠 무기 전환**: 플레이 중(`state === 'game'`) 휠 아래 = 다음 슬롯, 위 = 이전 슬롯 순환. `deltaMode`를 픽셀로 정규화한 뒤 4px 임계값 + 130ms 쓰로틀, `preventDefault`는 플레이 중에만(`{ passive: false }`). 로비·모달 스크롤은 그대로입니다.
+> - 표기: `PROTOTYPE 0.6.2` · `KOR / P0.6.2` · footer `PROJECT ZERO 0.6.2`, `style.css?v=0.6.2` · `main.js?v=0.6.2` (모듈 임포트 `weapons.js?v=0.6.2`로 캐시 무효화).
 
 > **v0.6.1 긴급 핫픽스**
 > - **iOS Safari 가로 화면 반쪽 잘림 수정**: `renderer.setSize(w, h, false)`(`updateStyle=false`)로 전환해 Three.js가 캔버스에 inline `width/height`를 쓰지 않게 했습니다(CSS `width:100%; height:100%` 유지). `getViewportSize()`가 캔버스 실제 표시 크기(`clientWidth/clientHeight`, `#app` rect, `visualViewport`, `innerWidth/Height`)를 읽고, `resize`·`orientationchange`(+120ms·+350ms)·`visualViewport.resize`·`screen.orientation.change`·`pageshow`·`visibilitychange`에서 재측정합니다. 렌더 루프(`frame()`) 맨 앞에서도 버퍼 크기/DPR이 컨테이너와 다르면 즉시 `onResize()`를 실행해 회전·전체화면·주소창 변화 타이밍에도 반쪽 잘림이 생기지 않습니다.
@@ -29,7 +36,7 @@ Three.js + WebGL2로 만든 **노스킬 정통 전술 FPS 사격장 프로토타
 
 1. 인트로에서 클릭 · `Space` · 터치로 넘어가면 다크 대각선 셔터 와이프와 함께 로비가 열립니다(약 0.8초 리빌, 3.4초 자동 진행).
 2. 로비에서 `시작`을 누르면 1.3초 로딩 화면 뒤 **사격장**으로 들어갑니다. 구매 시간 없이 바로 이동·사격할 수 있습니다.
-3. 사격장에서는 6종 무기와 스파이크가 모두 열려 있습니다. 숫자키 `1`~`7`(모바일은 하단 무기 슬롯 탭)로 즉시 전환합니다.
+3. 사격장에서는 6종 무기와 스파이크가 모두 열려 있습니다. 숫자키 `1`~`7`·마우스 휠(모바일은 하단 무기 슬롯 탭)로 즉시 전환합니다.
 
 ### 조작
 
@@ -44,6 +51,7 @@ Three.js + WebGL2로 만든 **노스킬 정통 전술 FPS 사격장 프로토타
 | 우클릭 | Vandal/Phantom/Sheriff ADS · Operator 2.5× 스코프 **토글(클릭 유지/재클릭 해제)** · Classic 3점사 · 나이프 강공격 |
 | `R` | 재장전 |
 | `1`~`7` | Vandal / Phantom / Operator / Classic / Sheriff / Knife / Spike |
+| 마우스 휠 | 다음 슬롯(아래) / 이전 슬롯(위) 순환 — 130ms 쓰로틀 |
 | `E` 홀드 | A·B 사이트에서 스파이크 설치(4.0초) · 설치된 스파이크 해체(7.0초, 3.5초 체크포인트) |
 | `T` | 타깃 봇 5기 전체 리스폰 (라운드 중) |
 | `Esc` | Pointer Lock 해제 → 일시정지 메뉴 (계속하기 / 설정 / 사격장 나가기) |
