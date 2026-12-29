@@ -1,17 +1,17 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {
   WEAPONS, CROSSHAIRS, SPAWN, ROUND_TIME, PLANT_TIME, BOMB_TIME, DEFUSE_TIME,
-  DEFUSE_CHECKPOINT, ROUND_RESET_DELAY, SITES
-} from './config.js';
+  DEFUSE_CHECKPOINT, ROUND_RESET_DELAY, SITES, ANNOUNCER_DEFAULT_ENABLED
+} from './config.js?v=0.7.2';
 import {
   clamp, damp, lerp, rand, easeOutCubic, easeInOutQuad, formatTime, loadOBJ, makeMuzzleTexture
 } from './utils.js';
 import { loadWorldTextures, buildWorld, makeEnvTexture } from './world.js';
-import { AudioEngine, ANNOUNCER_CUES } from './audio.js';
+import { AudioEngine, ANNOUNCER_CUES } from './audio.js?v=0.7.2';
 import { FxManager } from './fx.js';
 import { BotManager } from './bots.js';
 import { SpikeManager } from './spike.js';
-import { WeaponSystem } from './weapons.js?v=0.7.1';
+import { WeaponSystem } from './weapons.js?v=0.7.2';
 import { TouchControls } from './touch.js';
 import { Minimap } from './minimap.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
@@ -91,7 +91,8 @@ const dom = {
 // ---------------------------------------------------------------------------
 // Persistent-ish settings
 // ---------------------------------------------------------------------------
-const settings = { volume: 0.8, sensitivity: 1.0, crosshair: 0 };
+// v0.7.2: announcer voice (TTS mp3) defaults to OFF — subtitles & SFX always stay on.
+const settings = { volume: 0.8, sensitivity: 1.0, crosshair: 0, announcer: ANNOUNCER_DEFAULT_ENABLED };
 
 function loadSettings() {
   try {
@@ -99,6 +100,7 @@ function loadSettings() {
     if (typeof raw.volume === 'number') settings.volume = clamp(raw.volume, 0, 1);
     if (typeof raw.sensitivity === 'number') settings.sensitivity = clamp(raw.sensitivity, 0.2, 3);
     if (Number.isInteger(raw.crosshair) && raw.crosshair >= 0 && raw.crosshair < CROSSHAIRS.length) settings.crosshair = raw.crosshair;
+    if (typeof raw.announcer === 'boolean') settings.announcer = raw.announcer;
   } catch (e) { /* storage blocked — defaults */ }
 }
 function saveSettings() {
@@ -1412,6 +1414,13 @@ function renderSettingsModal() {
       <input id="set-vol" type="range" min="0" max="100" step="1" value="${Math.round(settings.volume * 100)}">
     </div>
     <div class="setting-row">
+      <label for="set-announcer"><span>아나운서 음성</span></label>
+      <div class="toggle-row">
+        <button id="set-announcer" type="button" class="toggle-switch${settings.announcer ? ' on' : ''}" role="switch" aria-checked="${settings.announcer}" aria-label="아나운서 음성"><i></i></button>
+        <span class="toggle-state" id="set-announcer-val">${settings.announcer ? '켜짐' : '꺼짐 · 자막만 표시'}</span>
+      </div>
+    </div>
+    <div class="setting-row">
       <label for="set-sens"><span>${touchActive() ? '시점 감도 (마우스 · 터치)' : '마우스 감도'}</span><em id="set-sens-val">${settings.sensitivity.toFixed(2)}</em></label>
       <input id="set-sens" type="range" min="0.20" max="3.00" step="0.05" value="${settings.sensitivity.toFixed(2)}">
     </div>
@@ -1425,11 +1434,25 @@ function renderSettingsModal() {
   `;
   const vol = $('set-vol'), volVal = $('set-vol-val');
   const sens = $('set-sens'), sensVal = $('set-sens-val');
+  const ann = $('set-announcer'), annVal = $('set-announcer-val');
   vol.addEventListener('input', () => {
     settings.volume = Number(vol.value) / 100;
     volVal.textContent = vol.value;
     audio.setVolume(settings.volume);
     saveSettings();
+  });
+  ann.addEventListener('click', async () => {
+    settings.announcer = !settings.announcer;
+    ann.classList.toggle('on', settings.announcer);
+    ann.setAttribute('aria-checked', String(settings.announcer));
+    annVal.textContent = settings.announcer ? '켜짐' : '꺼짐 · 자막만 표시';
+    saveSettings();
+    audio.setAnnouncerEnabled(settings.announcer);
+    if (settings.announcer) {
+      annVal.textContent = '불러오는 중…';
+      await audio.loadAnnouncers();
+      if (settings.announcer) annVal.textContent = '켜짐';
+    }
   });
   sens.addEventListener('input', () => {
     settings.sensitivity = Number(sens.value);
@@ -1863,7 +1886,7 @@ async function boot() {
   setupRenderer();
   setupInput();
 
-  audio = new AudioEngine();
+  audio = new AudioEngine({ announcerEnabled: settings.announcer });
   audio.setVolume(settings.volume);
   audio.onSubtitle = ({ text, duration }) => {
     if (state === 'game') showSubtitle(text, duration);
@@ -2017,6 +2040,14 @@ window.__PZ = {
         walk: touch.state.walk, crouch: touch.state.crouch, firePointers: touch.firePointers.size, aimPointers: touch.aimPointers.size
       } : null,
       subtitle: dom.subtitle.textContent,
+      announcerEnabled: audio ? audio.announcerEnabled : false,
+      announcer: audio ? {
+        enabled: audio.announcerEnabled,
+        buffered: ANNOUNCER_CUES.filter(c => audio.buffers.has(c.file)).length,
+        current: audio.currentCue ? audio.currentCue.def.id : null,
+        queued: audio.cueQueue.map(q => q.def.id),
+        speaking: !!(audio.currentCue && audio.currentCue.source)
+      } : null,
       loading: { active: state === 'loading', progress: loadT },
       glb: weapons ? weapons.glbInfo() : null,
       glbLoadErrors: [...glbLoadErrors],
@@ -2093,6 +2124,7 @@ window.__PZ = {
   setKey(code, down) { keys[code] = down; },
   enterPause, resumeGame, leaveToLobby, openModal, closeModal,
   openSettings: () => { openModal(); renderSettingsModal(); },
+  setAnnouncerEnabled(v) { settings.announcer = !!v; audio.setAnnouncerEnabled(settings.announcer); saveSettings(); },
   openCareer: () => { openModal(); renderCareerModal(); },
   openCollection: () => { openModal(); renderCollectionModal(); },
   setStateForTest(s) { state = s; },

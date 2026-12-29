@@ -1,8 +1,8 @@
 # Project Zero — Web 빌드 출처와 라이선스 (CREDITS)
 
 > **저작권 안내**: 이 프로젝트의 어떤 음원에도 **라이엇 게임즈 / 발로란트의 원본 음성·효과음·음악은 포함되지 않았습니다.**
-> 모든 효과음은 **Freesound**의 **Creative Commons 0 (CC0, 퍼블릭 도메인)** 실제 녹음/제작 음원을 v0.4에서 내려받아(공개 HQ 미리듣기 MP3) `ffmpeg`로 다듬은 것을, 이 웹 빌드에서 **MP3(192 kbps SFX · 160 kbps 아나운서/BGM)**로 다시 인코딩해 포함했습니다.
-> 아나운서 음성과 로비 BGM은 v0.4에서 이 프로젝트를 위해 **새로 생성한 오리지널**입니다.
+> 모든 효과음은 **Freesound**의 **Creative Commons 0 (CC0, 퍼블릭 도메인)** 실제 녹음/제작 음원을 v0.4에서 내려받아(공개 HQ 미리듣기 MP3) `ffmpeg`로 다듬은 것을, 이 웹 빌드에서 **MP3(192 kbps SFX · 160 kbps 아나운서)**로 다시 인코딩해 포함했습니다.
+> **로비 OST(v0.7.2~)**: **Aim To Head — `STEALTH`** (YouTube `https://www.youtube.com/watch?v=FxjMwR71RAU`, Aim To Head Official). 제작자 허용 조건(비영리 사용 + YouTube 채널 링크 크레딧)에 따라 출처를 표기하고 사용합니다 — 3장·8장 참고. 아나운서 음성은 v0.6에서 만든 오리지널 생성 TTS이며 v0.7.2부터 **기본 OFF**입니다.
 
 ---
 
@@ -44,6 +44,7 @@
 - **오리지널 생성 음성**: v0.4에서 Pickle `speech` TTS(한국어 남성 `ko-kr-assistant-5`)로 생성, 70 Hz 하이패스 · 210 Hz / 3.3 kHz EQ · 경량 컴프레서 · 피크 -3 dBFS · 페이드 아웃 80 ms 처리.
 - 이 웹 빌드: 160 kbps MP3로 변환. 10줄 모두 끝 5 ms 피크 ≈ 0 확인.
 - **라이엇/발로란트 원본 음성 아님.** 파일만 교체하면 실제 성우 녹음으로 바꿔 끼울 수 있습니다(`js/audio.js`의 `ANNOUNCER_CUES` 순서 유지).
+- **v0.7.2부터 기본 OFF**: 이 TTS 음성은 기본으로 재생되지 않고 화면 자막만 표시됩니다(설정 모달 `아나운서 음성` 토글, 기본 꺼짐). 파일과 `ANNOUNCER_CUES` 슬롯은 실제 녹음으로 1:1 교체할 수 있도록 그대로 보존합니다 — 대본·규격·교체 방법은 `ANNOUNCER_SCRIPT.md`.
 
 | 인덱스 | 파일 | 자막 | 대사 |
 |---|---|---|---|
@@ -60,11 +61,17 @@
 
 ---
 
-## 3. 로비 BGM (`audio/bgm_lobby.mp3`)
+## 3. 로비 OST (`audio/bgm_lobby.mp3`) — **Aim To Head — `STEALTH`** (v0.7.2~)
 
-- **오리지널 생성 인스트루멘탈**: v0.4에서 Pickle `music` 생성(보컬 없음, 다크 전술 신스 루프, 약 80초) → 60초 루프로 편집. 44.1 kHz · 16-bit 스테레오 WAV, 2.5초 등파워 크로스페이드로 끝→처음이 이어지는 **심리스 루프**, 피크 -2 dBFS.
-- 이 웹 빌드: 160 kbps MP3로 변환. `AudioBufferSourceNode.loop = true`로 재생하며, 로비 진입 시 1.8초 페이드 인 / `시작` 시 0.45초 페이드 아웃.
-- **라이엇/발로란트 음악 아님.**
+- **곡**: **Aim To Head — `STEALTH`** (Dark Cyberpunk / EBM / Industrial Type Beat)
+- **출처**: Aim To Head Official, YouTube https://www.youtube.com/watch?v=FxjMwR71RAU (2021-06-05 공개, 원곡 4:02)
+- **무료 MP3**: 영상 설명의 Google Drive 링크(https://drive.google.com/file/d/1DWj-k1tA8tDq4d83Y37aSSM3Kr47oQ_j/view?usp=drivesdk)에서 내려받은 320 kbps · 44.1 kHz 스테레오 원본 (9,711,351 bytes · MD5 `626e86b1eb94588793906890c596ab83`).
+- **사용 조건(영상 설명 FAQ)**: "You are completely free to use this beat for any purpose … the only thing we ask you back is to link our YouTube channel." · YouTube 수익화 가능(크레딧 표기) · YouTube 밖 **비영리 사용 가능(크레딧 표기)** · 보컬을 입혀 재배포하거나 자신의 창작물로 재업로드하는 것은 불가. → 이 프로토타입은 **비영리 사용 + 출처(YouTube 채널) 링크 크레딧 표기**로 사용하며, 곡을 재판매·재배포하지 않습니다.
+- **편집**: 원본 0.80s~115.55s 구간(인트로 18.3초 → 드롭 1 → 브레이크 → 드롭 2 끝, 약 100 BPM)을 잘라 **114.75초**로 편집. 앞 0.6초 페이드 인 · 끝 0.8초 페이드 아웃, 48 kHz 스테레오 리샘플(`aresample=soxr`).
+- **음량**: `ffmpeg loudnorm` 선형 정규화 → **−15.0 LUFS** (디코딩 후 MP3 측정 −15.3 LUFS · LRA 7.4 LU) · **True Peak −3.0 dBFS** · 샘플 피크 −3.53 dBFS · 클리핑 0 (목표: −16~−14 LUFS · 피크 ≤ −1.0 dBFS).
+- **인코딩**: `libmp3lame 128 kbps · 48 kHz 스테레오 · 114.75초 · 1,837,548 bytes` · MD5 `18514c4add1cfc160fdd34c540251288`. ID3: title `STEALTH` / artist `Aim To Head` / comment에 출처 링크.
+- 재생: `AudioBufferSourceNode.loop = true`, 로비 진입 시 1.8초 페이드 인 / `시작` 시 0.45초 페이드 아웃.
+- **라이엇/발로란트 음악 아님.** v0.6에서 쓰던 자체 합성 68.6초 루프는 v0.7.2에서 교체되어 더 이상 포함되지 않습니다.
 
 ---
 
@@ -88,7 +95,7 @@
 | 라이엇 게임즈 / 발로란트 원본 효과음·아나운서·음악 | **미포함 (0건)** |
 | 라이엇 게임즈 아트·모델·UI 이미지 | **미포함** (UI는 CSS/HTML로 새로 작성) |
 | Freesound CC0 효과음 17종 | 포함 (MP3 변환) |
-| 오리지널 생성 아나운서 10줄 · 로비 BGM 1곡 | 포함 (MP3 변환) |
+| 오리지널 생성 아나운서 10줄(v0.7.2~ 기본 OFF) · Aim To Head `STEALTH` 로비 OST 1곡(비영리·크레딧) | 포함 |
 | Pretendard · Barlow Condensed | 포함 (SIL OFL 1.1, 라이선스 원문 동봉) |
 | Three.js | 포함 (MIT) |
 | 절차적 텍스처 8종 · OBJ 메쉬 30종 | 포함 (v0.4 오리지널 생성물 재사용) |
@@ -174,4 +181,27 @@
 | three.js r160 + GLTFLoader/BufferGeometryUtils | 포함 (MIT) |
 | 자체 합성 `sfx_intro_sub.mp3` | 포함 (오리지널) |
 | 레퍼런스 이미지(`downloads/vcheck/sheet.jpg`, 사용자 피드백 캡처) | 분위기·구도 참고용으로만 보고 CSS/HTML로 새로 작성 |
+
+---
+
+## 8. v0.7.2 로비 OST 교체 · 아나운서 기본 OFF (라이엇 원본 0건)
+
+### 8.1 로비 OST `audio/bgm_lobby.mp3` — **Aim To Head — `STEALTH`**
+- v0.6의 자체 합성 로비 BGM(112 BPM · 68.6초)을 **실제 프로듀서 곡으로 교체**했습니다: **Aim To Head — `STEALTH`** · YouTube https://www.youtube.com/watch?v=FxjMwR71RAU (Aim To Head Official, 2021-06-05).
+- 출처·라이선스 조건·편집 구간·음량·인코딩 수치는 3장에 기재했습니다. 요약: 비영리 사용 + YouTube 채널 링크 크레딧 표기 조건으로 사용, 원곡 무료 MP3(Google Drive)에서 0.80~115.55초 구간을 잘라 114.75초 · 48 kHz 스테레오 · 128 kbps MP3 · −15.3 LUFS · True Peak −3.0 dBFS.
+- **라이엇 게임즈 / 발로란트 음악이 아닙니다.**
+
+### 8.2 아나운서 음성 — 기본 OFF (슬롯 보존)
+- v0.6에서 재합성한 TTS 아나운서 10줄(`audio/announcer/announcer_XX_*.mp3`)은 **기본 재생하지 않습니다** (`ANNOUNCER_DEFAULT_ENABLED = false`).
+- 화면 자막(`라운드 시작`, `전투 시작`, `폭탄 설치됨`, `미쳐 날뛰고 있습니다!` 등)과 효과음(SFX)은 그대로 동작합니다. 음성을 꺼도 우선순위 큐·쿨다운·자막 유지 시간은 동일하게 동작합니다.
+- 설정 모달의 `아나운서 음성` 토글(기본 꺼짐)을 켜면 그때 `audio/announcer/*.mp3` 10개를 불러와 재생합니다.
+- 파일명·`ANNOUNCER_CUES` 슬롯은 **동준(`@seodongjun4`)님이 직접 녹음한 실제 음성으로 1:1 교체**할 수 있도록 보존합니다(`ANNOUNCER_SCRIPT.md`).
+
+### 8.3 v0.7.2 라이선스 요약
+| 구분 | 포함 여부 |
+|---|---|
+| 라이엇 게임즈 / 발로란트 원본 음원·아트·모델 | **미포함 (0건)** |
+| Aim To Head — `STEALTH` (로비 OST, 비영리·크레딧 표기) | 포함 (114.75초 구간 편집 · 128 kbps MP3) |
+| 오리지널 생성 TTS 아나운서 10줄 | 파일 보존 · **기본 OFF** (자막만 재생) |
+| Freesound CC0 SFX · Quaternius CC0 GLB · three.js MIT · OFL 폰트 | 포함 (기존과 동일) |
 

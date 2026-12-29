@@ -157,6 +157,10 @@ export const DEFUSE_TIME = 7.0;
 export const DEFUSE_CHECKPOINT = 3.5;
 export const ROUND_RESET_DELAY = 5.5;
 
+// v0.7.2: the TTS announcer voice is OFF by default (subtitles + SFX stay on).
+// audio/announcer/*.mp3 slots stay in place so recorded lines can replace them 1:1 later.
+export const ANNOUNCER_DEFAULT_ENABLED = false;
+
 export const CROSSHAIRS = [
   { id: 'cross', label: '크로스', gap: 6, len: 9, thick: 2, dot: false, color: '#ECE8E1' },
   { id: 'tight', label: '타이트', gap: 3, len: 7, thick: 2, dot: true, color: '#ECE8E1' },

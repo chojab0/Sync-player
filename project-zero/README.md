@@ -1,4 +1,10 @@
-# PROJECT ZERO — Web 3D Tactical FPS (Prototype 0.7.1)
+# PROJECT ZERO — Web 3D Tactical FPS (Prototype 0.7.2)
+
+> **v0.7.2 — 로비 OST를 실제 프로듀서 곡 `Aim To Head — STEALTH`로 교체 + 기계음 TTS 아나운서 음성 기본 OFF**
+> - **로비 OST 교체 (`audio/bgm_lobby.mp3`)**: 자체 합성 68.6초 루프를 **Aim To Head — `STEALTH`** (Dark Cyberpunk / EBM / Industrial Type Beat · https://www.youtube.com/watch?v=FxjMwR71RAU · Aim To Head Official)로 교체했습니다. 영상 설명의 무료 Google Drive MP3(320 kbps·44.1 kHz, 9.7 MB) 원본에서 0.80~115.55초(인트로 → 드롭 1 → 브레이크 → 드롭 2 끝, 약 100 BPM)를 잘라 **114.75초 · 48 kHz 스테레오 · 128 kbps MP3 · 1,837,548 bytes**로 인코딩했습니다. 앞 0.6초 페이드 인 · 끝 0.8초 페이드 아웃, 선형 `loudnorm`으로 **−15.3 LUFS(디코딩 후 MP3) · True Peak −3.0 dBFS · 샘플 피크 −3.53 dBFS · 클리핑 0**. 사용 조건(비영리 사용 + YouTube 채널 링크 크레딧)에 따라 `CREDITS.md`·`README.md`에 출처를 표기했습니다.
+> - **아나운서 TTS 음성 기본 OFF**: 기계음 티가 나던 TTS 아나운서(`audio/announcer/*.mp3`)는 **기본으로 재생하지 않습니다** (`js/config.js` `ANNOUNCER_DEFAULT_ENABLED = false`, `AudioEngine.announcerEnabled`). **화면 자막(`라운드 시작`, `전투 시작`, `30초 남았습니다`, `폭탄 설치됨`, `미쳐 날뛰고 있습니다!`, `공격팀 승리` 등)과 모든 UI·게임 SFX는 그대로** 동작합니다 — 음성이 꺼져 있으면 같은 우선순위 큐·쿨다운·자막 유지 시간(`hold` 1.8~2.4초)으로 자막만 표시합니다.
+> - **설정 모달에 `아나운서 음성` 토글 추가**(기본 꺼짐 · `꺼짐 · 자막만 표시`): 켜면 그때 `audio/announcer/*.mp3` 10개를 불러와 재생합니다. `audio/announcer/*.mp3` 파일 슬롯과 대본 `ANNOUNCER_SCRIPT.md`는 나중에 동준(`@seodongjun4`)님이 직접 녹음한 실제 음성 파일로 **이름 그대로 1:1 교체**할 수 있도록 보존했습니다.
+> - 표기: `PROTOTYPE 0.7.2` · `KOR / P0.7.2` · `style.css?v=0.7.2` · `main.js?v=0.7.2` (모듈 임포트 `config.js?v=0.7.2` · `audio.js?v=0.7.2` · `weapons.js?v=0.7.2`).
 
 > **v0.7.1 긴급 핫픽스 — 인트로 "우웅—" 재합성 + iOS Safari 상단 잘림 수정 + 미니맵 겹침 제거**
 > - **"우웅" 소리 재합성 (`audio/sfx_intro_sub.mp3`, 2.50s · 48 kHz 모노 · 192 kbps)**: 기존 34~55 Hz 순수 서브(20-60 Hz 99.1%)는 아이폰·노트북 내장 스피커가 물리적으로 재생하지 못해 무음처럼 들렸습니다. 이번엔 **D 마이너 파워코드(D1 36.7 / D2 73.4 / A2 110.0 / D3 146.8 + F3 174.6·D4 294·A4 440)** 기반의 **분명한 음정**의 시네마틱 베이스 드롭으로 재합성 — 디튠 아날로그 쏘우/트라이앵글 레이어 + 따뜻한 로우패스 필터 스윕(1100→190 Hz), 시작 +2.0 세미톤에서 1.35s에 걸쳐 D까지 내려꽂히는 글라이드, 소프트 포화(tanh), 아주 얇은 어택 노이즈. FFT 에너지 비중 **20-60 Hz 33.3% / 60-120 Hz 28.1% / 120-250 Hz 28.9% / 250-600 Hz 7.8%**(60-250 Hz = 57.0%) · 피크 −1.74 dBFS · RMS −9.5 dBFS · 클리핑 0 · 끝 40ms 피크 0.000.
@@ -102,7 +108,7 @@ Three.js + WebGL2로 만든 **노스킬 정통 전술 FPS 사격장 프로토타
   - **로비 입장 연출(v0.7.0)**: 카메라 0.55s ease-out 안착 → 방패 정중앙→안쪽→바깥 스태거(총 0.43s) → 상단 레드 헤어라인 스윕 0.46s.
   - **친구 드로어(v0.6)**: PC — 마우스를 오른쪽 `친구` 탭에 올리면 패널이 38px peek, 클릭하면 완전히 열림(외부 클릭 시 닫힘). 모바일 — 탭으로 열기/닫기 토글. 친구 줄 클릭 시 패널은 그대로 있고 `전적 보기·파티 초대·1v1 신청·친구 추가` 인라인 메뉴가 열립니다.
   - **모바일 로비**: 가로(844×390 등)는 PC와 같은 3단 풀 로비(모드 레일 + 5칸 파티 + 친구 레일)를 컴팩트하게, 세로는 모드 전환 3버튼 + 파티 1~5 슬롯 전부가 잘림 없이 보이도록 정리.
-- **설정 모달**: 마스터 볼륨, 마우스 감도, 크로스헤어 4종. `localStorage` 저장. 일시정지 메뉴에서도 열림.
+- **설정 모달**: 마스터 볼륨, 아나운서 음성 토글(기본 꺼짐 · 자막만 표시), 마우스 감도, 크로스헤어 4종. `localStorage` 저장. 일시정지 메뉴에서도 열림.
 - **커리어/컬렉션 모달**: 현재 세션 통계, 6종 무기 + 스파이크 밸런스/가격표.
 - **로딩 화면**: `RANGE / SITE-A` + `37°31'N 126°39'E` + 진행 바 + `NC STUDIO PROTOCOL` + 우측 하단 전용 로딩 아이콘 + 페이드.
 - **인게임 HUD**: 상단 공격/수비 점수·라운드 타이머(스파이크 설치 시 레드 전환), 하단 체력 100·방어구 50 바, 탄창/예비탄, 우측 무기 슬롯 레일 1~7, 동적 크로스헤어, 히트마커(헤드 옐로/킬 레드), 설치·해체 게이지, 킬 피드, 아나운서 자막, 라운드 결과 배너. **중앙 스킬·궁극기 칸은 없음.**
@@ -146,9 +152,9 @@ Three.js + WebGL2로 만든 **노스킬 정통 전술 FPS 사격장 프로토타
 
 ### 오디오
 - Web Audio API 버퍼 풀: 발사할 때마다 새 `AudioBufferSourceNode`를 만들어 **연사 중에도 이전 총소리 테일이 잘리지 않음**. 최대 동시 발음 제한으로 컷하지 않음.
-- 모든 효과음 17종 + 아나운서 10줄 + 로비 BGM 1곡을 로컬 MP3로 포함. 파일 누락 0(브라우저 테스트에서 `missingAudio: []`).
-- 아나운서: 우선순위 큐, 높은 우선순위만 현재 큐를 인터럽트, 같은 큐 중복 방지, 쿨다운, 자막 콜백, 우선순위→FIFO 정렬.
-- 로비 BGM: 60초 심리스 루프, 로비 진입 1.8초 페이드 인, `시작` 시 0.45초 페이드 아웃.
+- 모든 효과음 17종 + 인트로 서브 + 로비 BGM 1곡 + 아나운서 10줄을 로컬 MP3로 포함. 아나운서 음성은 v0.7.2부터 **기본 OFF**라서 기본 상태에서는 내려받지 않고, 설정에서 켤 때만 10개를 불러옵니다. 기본 상태 파일 누락 0(브라우저 테스트에서 `missingAudio: []`).
+- 아나운서: 우선순위 큐, 높은 우선순위만 현재 큐를 인터럽트, 같은 큐 중복 방지, 쿨다운, 자막 콜백, 우선순위→FIFO 정렬. **v0.7.2 기본값은 자막 전용(음성 OFF)** 이며, 켜면 TTS 음성 파일을 재생합니다.
+- 로비 BGM: **Aim To Head — `STEALTH`** 114.75초(48 kHz 스테레오 128 kbps, 페이드 인/아웃 루프), 로비 진입 1.8초 페이드 인, `시작` 시 0.45초 페이드 아웃.
 - 원격 다운로드·CDN 없음. 모든 에셋 로컬.
 
 ### 폰트
@@ -168,7 +174,7 @@ project-zero/
 │   ├── bots.js                # 타깃 봇 5기, 히트박스, 방어구 피해, 체력 바, 사망·리스폰
 │   ├── spike.js               # 스파이크 모델·설치/해체·비프·7초 흰 구체·폭발
 │   ├── fx.js                  # 스파크·탄흔·트레이서 풀
-│   ├── audio.js               # Web Audio 버퍼 풀, BGM, 아나운서 우선순위 큐
+│   ├── audio.js               # Web Audio 버퍼 풀, BGM(STEALTH), 아나운서 우선순위 큐(음성 기본 OFF)
 │   ├── touch.js               # 모바일 터치 HUD(조이스틱·멀티터치 시점·발사·ADS·E 홀드·무기 슬롯)
 │   └── utils.js               # OBJ 파서, 캔버스 텍스처(사인·사이트·머즐·데칼), 아치 지오메트리
 ├── vendor/three.module.min.js # Three.js r160 (MIT) 로컬 내장
@@ -177,6 +183,7 @@ project-zero/
 ├── textures/                  # v0.4 절차적 PBR 알베도/노멀 8장
 ├── models/                    # v0.4 절차적 OBJ 30종 + v0.7.0 models/glb/*.glb 7종 (Quaternius CC0)
 ├── audio/                     # sfx_*.mp3 17종 + sfx_intro_sub.mp3, bgm_lobby.mp3, announcer/*.mp3 10종
+├── ANNOUNCER_SCRIPT.md        # 아나운서 10줄 대본·녹음 규격·1:1 교체 가이드 (동준님 실제 녹음용)
 ├── DESIGN.md                  # UI 디자인 시스템·화면 규격·무기표·Electron 가이드
 ├── CREDITS.md                 # 음원·폰트·모델·엔진 출처/라이선스 (라이엇 원본 0건 명시)
 └── README.md
@@ -269,3 +276,24 @@ project-zero/
   - Safari 가로 브라우저 바 감지(가짜 vv 378/440 · iPhone Safari UA): `fs-assist` ON → `#fs-hint`·`#fs-spacer` 표시, vv 440 복귀 시 자동 OFF·해제.
 - **터치 플로우 회귀(956×440 hasTouch)**: 인트로 탭 → 로비 → `시작` 탭 → 로딩 → 게임(`touch.enabled=true`, 발사 홀드 25→24→23, 무기 레일 탭 → SHERIFF, 일시정지 화면 956×440 전체 덮음). 세로 440×956·데스크톱 1440×900(모달 포함) 회귀 정상.
 - **미검증 / 한계**: 실제 아이폰 16 Pro Max Safari 실기기에서의 청취(아이폰 스피커 음색)·상단 띠 해소·`↑ 밀면 전체 화면` 스크롤 제스처 동작은 이 환경에서 확인하지 못했습니다(Chromium SwiftShader·visualViewport/AudioContext 모사로만 검증). 상단 띠가 Safari 브라우저 바 영역 자체인 경우 페이지가 그 영역을 직접 칠할 수 없어, 실기기에서는 필을 쓸어올려 바를 접는 동작이 필요합니다.
+
+## v0.7.2 검증 로그 (실제 수행 · 2026-12-29)
+
+- **구문 검사**: `node v22.14.0 --input-type=module --check` — `js/main.js`·`js/audio.js`·`js/config.js` OK.
+- **`audio/bgm_lobby.mp3` 실측**:
+  - 원본: 영상 설명 Google Drive 무료 MP3 — 320 kbps · 44.1 kHz 스테레오 · 242.78초 · 9,711,351 bytes · MD5 `626e86b1eb94588793906890c596ab83` (Aim To Head — `STEALTH`, https://www.youtube.com/watch?v=FxjMwR71RAU).
+  - 편집: 원본 0.80~115.55초(인트로 → 드롭 1 18.7s → 브레이크 57.6s → 드롭 2 67.2s → 115.35s 끝, 약 100 BPM) → 0.6초 페이드 인 · 0.8초 페이드 아웃 · 48 kHz(`soxr`) 리샘플.
+  - 출력: **MP3 128 kbps · 48 kHz 스테레오 · 114.75초 · 1,837,548 bytes · MD5 `18514c4add1cfc160fdd34c540251288`** (구 68.6초 자체 합성 1.37 MB 대비 +0.46 MB).
+  - 음량(디코딩 후 MP3 `ebur128`/`astats`): **Integrated −15.3 LUFS · LRA 7.4 LU · True Peak −3.0 dBFS · 샘플 피크 −3.53 dBFS · 클리핑 0 · DC offset −0.00005** (정규화 전 WAV: −15.0 LUFS · 선형 `loudnorm`, 목표 −16~−14 LUFS · 피크 ≤ −1.0 dBFS 충족).
+  - ID3: title `STEALTH` · artist `Aim To Head` · comment에 출처 링크.
+- **Playwright Chromium(SwiftShader WebGL2) 자동 QA 36/36 통과** (`tmp/pz072/qa_v072.py` · 결과 `tmp/pz072/qa_v072_result.json`):
+  - HTTP index 200 · `bgm_lobby.mp3` 200 + MD5 일치 · `pageerror` 0 · console error 0 · HTTP 4xx/404 0.
+  - 표기: `PROJECT ZERO / PROTOTYPE 0.7.2` · `KOR / P0.7.2` · `style.css?v=0.7.2` · `main.js?v=0.7.2` (모듈 임포트 `config.js?v=0.7.2` · `audio.js?v=0.7.2` · `weapons.js?v=0.7.2`).
+  - **기본 상태(새 컨텍스트)**: `announcerEnabled === false` · `announcer.buffered === 0` · `speaking === false` · `missingAudio: []` · 로드 중 `audio/announcer/*.mp3` 요청 **0회** · `bgm_lobby.mp3` 1회 요청.
+  - **로비 BGM**: 디코딩 버퍼 duration **114.75s** · 채널 2(컨텍스트 44.1 kHz로 디코딩) · 인트로 클릭(제스처) 후 `AudioContext.state === 'running'` · `bgmSource.loop === true` 재생 시작(1.8s 페이드 인).
+  - **설정 모달**: `아나운서 음성` 전환 스위치(`role=switch` · `aria-checked=false` · 라벨 `꺼짐 · 자막만 표시`) 포함 4행.
+  - **게임플레이(음성 OFF)**: `round_start` → 자막 `라운드 시작` → `combat_start` `전투 시작` → `thirty` `30초 남았습니다` → `ten` `10초 남았습니다` → `bomb_planted` `폭탄 설치됨`(+ SFX `spike_plant` 재생 확인) → `on_fire` `미쳐 날뛰고 있습니다!` → `last_standing` `마지막 생존자입니다` + `attackers_win` 큐 대기 → 자동 진행 후 `공격팀 승리`. 전 구간 `announcer.speaking === false`, `audio/announcer/*.mp3` 요청 **0회**.
+  - **토글 ON**: 켜는 즉시 `audio/announcer/*.mp3` 10개 요청·디코딩(`buffered 10`) → `round_start`에서 `speaking === true`(실제 AudioBufferSource 재생) → 클립 종료 후 자동 해제. **다시 OFF**: `speaking === false`·자막만 표시·`localStorage.pz_settings_v1.announcer === false` 저장. 새 컨텍스트(빈 저장소)에서 다시 기본 OFF 확인.
+  - **모바일 844×390 터치**: 게임 진입 · `라운드 시작` 자막 · 터치 HUD 활성 · 설정 모달 토글 뷰포트 내(281,221 · 52×26).
+- **스크린샷**(`/workspace/tmp/project-zero-shots/`): `v072-intro-desktop.png`, `v072-lobby-desktop.png`, `v072-settings-announcer-off.png`, `v072-settings-announcer-on.png`, `v072-range-subtitle-announcer-off.png`, `v072-range-bomb-planted-subtitle.png`, `v072-range-onfire-subtitle.png`, `v072-mobile-range-subtitle.png`, `v072-mobile-settings-announcer.png`.
+- **미검증 / 한계**: 실제 스피커·헤드폰으로 `STEALTH` 음색·루프 이음새(페이드 인/아웃)를 귀에 대고 듣는 청취 검증은 하지 못했습니다(포맷·길이·음량·피크·끝 페이드 수치와 브라우저 디코딩·재생 상태로만 확인). 실제 아이폰 16 Pro Max Safari에서의 1.8 MB BGM 다운로드·디코딩 시간, 발열, 무음 스위치 동작은 이 환경에서 확인하지 못했습니다(Chromium SwiftShader 에뮬레이션). 음성을 켰을 때 들리는 소리는 여전히 기존 TTS이며, 동준(`@seodongjun4`)님 실제 녹음 파일로의 교체는 아직 받지 못했습니다(`ANNOUNCER_SCRIPT.md`).
